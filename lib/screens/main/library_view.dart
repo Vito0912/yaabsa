@@ -17,6 +17,7 @@ import 'package:yaabsa/database/settings_manager.dart';
 import 'package:yaabsa/provider/common/library_filter_data_provider.dart';
 import 'package:yaabsa/provider/common/library_item_provider.dart';
 import 'package:yaabsa/provider/common/library_provider.dart';
+import 'package:yaabsa/provider/common/primary_library_items_query.dart';
 import 'package:yaabsa/provider/core/server_status_provider.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/util/globals.dart';
@@ -26,13 +27,16 @@ import 'package:yaabsa/util/library_view_subtitle_preferences.dart';
 import 'package:yaabsa/util/library_view_subtitles.dart';
 
 class LibraryView extends HookConsumerWidget {
-  const LibraryView({super.key, this.initialFilter, this.toolbarTitle, this.onToolbarBack});
+  // keep reuse sites unscoped unless explicitly enabled
+  const LibraryView({super.key, this.initialFilter, this.toolbarTitle, this.onToolbarBack, this.persistSort = false});
 
   final String? initialFilter;
   final String? toolbarTitle;
   final VoidCallback? onToolbarBack;
+  final bool persistSort;
 
   @override
+  // resolve the primary or secondary item query
   Widget build(BuildContext context, WidgetRef ref) {
     final scrollController = useScrollController();
     final editingItemId = useState<String?>(null);
@@ -56,7 +60,9 @@ class LibraryView extends HookConsumerWidget {
       LibraryViewSubtitleView.library,
     );
     final managementPreferences = readServerManagementPreferences(ref, currentUser?.id);
-    final collapseSeriesFallback = currentUser == null
+    final useSavedSort = persistSort && currentUser != null;
+    final primaryQuery = useSavedSort ? ref.watch(primaryLibraryItemsQueryProvider) : null;
+    final collapseSeriesFallback = useSavedSort || currentUser == null
         ? false
         : ref
               .read(settingsManagerProvider.notifier)
@@ -70,22 +76,41 @@ class LibraryView extends HookConsumerWidget {
       return ConnectionIssueView.offline();
     }
 
+    // keep secondary views on their existing collapse settings path
     final collapseSeriesStream = useMemoized(
-      () => currentUser == null ? null : appDatabase.watchUserSetting(currentUser.id, SettingKeys.collapseSeries),
-      [appDatabase, currentUser?.id],
+      () => useSavedSort || currentUser == null
+          ? null
+          : appDatabase.watchUserSetting(currentUser.id, SettingKeys.collapseSeries),
+      [appDatabase, currentUser?.id, useSavedSort],
     );
 
     return StreamBuilder<UserSettingEntry?>(
       stream: collapseSeriesStream,
+      // wait for the primary query before requesting items
       builder: (context, snapshot) {
+        // discard a previous account's query while the new one loads
+        if (primaryQuery != null) {
+          // expose failures rather than silently loading the wrong list
+          if (primaryQuery.hasError) {
+            return ConnectionIssueView.requestFailed(
+              error: primaryQuery.error!,
+              title: context.l10n.errorLoadingNamedContent(context.l10n.libraryItems),
+              // retry reading the shared query
+              onRetry: () async {
+                ref.invalidate(primaryLibraryItemsQueryProvider);
+                await ref.read(primaryLibraryItemsQueryProvider.future);
+              },
+            );
+          }
+          // do not build an unscoped query as a loading fallback
+          if (primaryQuery.isLoading || primaryQuery.value == null) return const LoadingView();
+        }
         final collapseSeriesEnabled = SettingsParser.decodeValue<bool>(snapshot.data?.value, collapseSeriesFallback);
         final initialCollapseSeries =
             initialFilter != 'issues' && selectedLibrary.mediaType == 'book' && collapseSeriesEnabled ? 1 : 0;
-        final itemsProvider = libraryItemsProvider(
-          libraryId,
-          initialFilter: initialFilter,
-          initialCollapseSeries: initialCollapseSeries,
-        );
+        final itemsProvider =
+            primaryQuery?.value ??
+            libraryItemsProvider(libraryId, initialFilter: initialFilter, initialCollapseSeries: initialCollapseSeries);
         final libraryItemsStateAsync = ref.watch(itemsProvider);
 
         final content = libraryItemsStateAsync.when(

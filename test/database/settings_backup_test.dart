@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -101,6 +103,30 @@ void main() {
     );
 
     expect((await db.getUserSetting('destination', SettingKeys.rewindInterval))?.value, '25');
+  });
+
+  // keep per-library sorting out of exported and imported settings
+  test('library sort preferences stay on the device', () async {
+    const key = 'library_sort:library';
+    const local = '{"sort":"addedAt","desc":0}';
+    await db.setUserSetting('destination', key, local);
+
+    final exported = jsonDecode(await manager.exportSettings()) as Map<String, dynamic>;
+    expect((exported['users'] as Map)['destination'], isNot(contains(key)));
+
+    final backup = SettingsBackup.decode(
+      jsonEncode({
+        'format': 'yaabsa-settings',
+        'version': 1,
+        'global': <String, String>{},
+        'users': {
+          'destination': {key: '{"sort":"addedAt","desc":1}'},
+        },
+      }),
+    );
+    expect(backup.users['destination'], isEmpty);
+    await manager.importSettings(global: backup.global, users: backup.users);
+    expect((await db.getUserSetting('destination', key))?.value, local);
   });
 
   test('with no saved accounts imports only global preferences', () async {
