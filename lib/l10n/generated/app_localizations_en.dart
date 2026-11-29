@@ -4496,6 +4496,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingCollapseSeriesDescription => 'Collapse books in series into a single entry';
 
   @override
+  String get settingRememberLibrarySort => 'Remember library sorting';
+
+  @override
+  String get settingRememberLibrarySortDescription => 'Keep the last sort order for each library in this account';
+
+  @override
   String get settingViewSubtitles => 'View subtitles';
 
   @override

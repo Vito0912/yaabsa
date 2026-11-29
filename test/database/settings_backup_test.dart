@@ -105,14 +105,14 @@ void main() {
     expect((await db.getUserSetting('destination', SettingKeys.rewindInterval))?.value, '25');
   });
 
-  // keep per-library sorting out of exported and imported settings
-  test('library sort preferences stay on the device', () async {
+  test('backs up the library sort toggle but not individual sorts', () async {
     const key = 'library_sort:library';
     const local = '{"sort":"addedAt","desc":0}';
+    await manager.setUserSetting('destination', SettingKeys.rememberLibrarySort, true);
     await db.setUserSetting('destination', key, local);
 
-    final exported = jsonDecode(await manager.exportSettings()) as Map<String, dynamic>;
-    expect((exported['users'] as Map)['destination'], isNot(contains(key)));
+    final exported = SettingsBackup.decode(await manager.exportSettings());
+    expect(exported.users['destination'], {SettingKeys.rememberLibrarySort: 'true'});
 
     final backup = SettingsBackup.decode(
       jsonEncode({
@@ -120,12 +120,13 @@ void main() {
         'version': 1,
         'global': <String, String>{},
         'users': {
-          'destination': {key: '{"sort":"addedAt","desc":1}'},
+          'destination': {SettingKeys.rememberLibrarySort: 'false', key: '{"sort":"addedAt","desc":1}'},
         },
       }),
     );
-    expect(backup.users['destination'], isEmpty);
+    expect(backup.users['destination'], {SettingKeys.rememberLibrarySort: 'false'});
     await manager.importSettings(global: backup.global, users: backup.users);
+    expect(manager.getUserSetting<bool>('destination', SettingKeys.rememberLibrarySort), isFalse);
     expect((await db.getUserSetting('destination', key))?.value, local);
   });
 

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:yaabsa/util/lru_cache.dart';
@@ -8,6 +9,7 @@ import 'package:yaabsa/api/library/request/library_sort.dart';
 import 'package:yaabsa/api/library_items/episode.dart';
 import 'package:yaabsa/api/library_items/library_item.dart';
 import 'package:yaabsa/database/app_database.dart';
+import 'package:yaabsa/database/settings_manager.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/util/local_cover_path.dart';
 import 'package:yaabsa/util/logger.dart';
@@ -15,7 +17,6 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yaabsa/provider/common/library_item_events.dart';
-import 'package:yaabsa/provider/common/library_sort_preferences.dart';
 
 part 'library_item_provider.freezed.dart';
 part 'library_item_provider.g.dart';
@@ -23,6 +24,8 @@ part 'library_item_details.dart';
 part 'library_item_mutations.dart';
 
 const int _itemsPerPage = 20;
+
+typedef LibrarySortScope = ({String userId, String mediaType});
 
 @freezed
 abstract class LibraryItemState with _$LibraryItemState {
@@ -51,9 +54,7 @@ LibraryItem? getLiveLibraryItemSnapshot(String itemId) {
   return _liveLibraryItemSnapshotById[itemId];
 }
 
-// distinguish obsolete primary queries from request failures
 final class LibraryItemsRequestCancelled implements Exception {
-  // mark cancellation without exposing the transport
   const LibraryItemsRequestCancelled();
 }
 
@@ -66,7 +67,6 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
   CancelToken? _requestToken;
   LibraryItemState? _requestedState;
   LibrarySortSelection? _ordinarySort;
-  bool _restoringSort = false;
   final Map<String, LibraryItemMutation> _pendingMutations = {};
 
   int _beginRequest() {
@@ -105,12 +105,50 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
     state = AsyncData(_resolvePendingMutations(next));
   }
 
-  // keep requests within the account that owns the sort
   bool _isSortAccountCurrent(LibrarySortScope scope) {
     return ref.read(currentUserProvider).value?.id == scope.userId;
   }
 
-  // fetch one page for the active library query
+  String get _sortSettingKey => 'library_sort:$libraryId';
+
+  // series sequence applies only to the current filter
+  LibrarySortSelection? _ordinarySortSelection(String sort, int desc, String mediaType) {
+    final value = LibrarySortValueX.tryParse(sort);
+    if ((desc != 0 && desc != 1) ||
+        !getLibrarySortOptions(libraryMediaType: mediaType, activeFilter: null).contains(value)) {
+      return null;
+    }
+    return LibrarySortSelection(sort: sort, desc: desc);
+  }
+
+  LibrarySortSelection? _readSort(SettingsManager settings, LibrarySortScope scope) {
+    final raw = settings.getUserSetting<String>(scope.userId, _sortSettingKey, defaultValue: '');
+    if (raw.isEmpty) return null;
+    try {
+      if (jsonDecode(raw) case {'sort': final String sort, 'desc': final int desc}) {
+        return _ordinarySortSelection(sort, desc, scope.mediaType);
+      }
+    } on FormatException {
+      return null;
+    }
+    return null;
+  }
+
+  Future<void> _saveSort(LibrarySortScope scope, LibrarySortSelection selection) async {
+    final cache = ref.read(settingsCacheProvider);
+    final key = _sortSettingKey;
+    final previous = cache.get<String>(scope.userId, key);
+    final encoded = jsonEncode({'sort': selection.sort, 'desc': selection.desc});
+    try {
+      await ref.read(settingsManagerProvider.notifier).setUserSetting(scope.userId, key, encoded);
+    } catch (_) {
+      // undo the failed optimistic cache update without replacing a newer choice
+      if (cache.get<String>(scope.userId, key) == encoded) {
+        cache.set<String>(scope.userId, previous, key);
+      }
+    }
+  }
+
   Future<LibraryItemState> _fetchItems(
     String libraryId,
     int page, {
@@ -123,7 +161,6 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
     String? include,
   }) async {
     final scope = sortScope;
-    // avoid sending a retained query through a different account
     if (scope != null && !_isSortAccountCurrent(scope)) {
       throw const LibraryItemsRequestCancelled();
     }
@@ -182,7 +219,6 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
         isLoadingNextPage: false,
       );
     } catch (e, s) {
-      // translate primary request cancellation at the provider boundary
       if (scope != null && e is DioException && CancelToken.isCancel(e)) {
         throw const LibraryItemsRequestCancelled();
       }
@@ -191,7 +227,6 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
   }
 
   @override
-  // restore ordinary sorting before fetching items
   Future<LibraryItemState> build(
     String libraryId, {
     String? initialSort,
@@ -205,7 +240,6 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
     _replacingItems = false;
     _requestedState = null;
     _ordinarySort = null;
-    _restoringSort = false;
 
     final retention = ref.keepAlive();
     Timer? retentionTimer;
@@ -230,14 +264,15 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
 
     final generation = _requestGeneration;
     try {
-      // leave secondary library views on their original bootstrap
       if (sortScope != null) {
-        _restoringSort = true;
-        final restored = await ref.read(librarySortPreferencesProvider).load(libraryId, sortScope);
-        // do not fetch after this bootstrap was superseded
+        final settings = ref.read(settingsManagerProvider.notifier);
+        try {
+          if (!settings.isInitialized) await settings.ensureInitialized();
+        } catch (error) {
+          logger('Could not load library sorting: $error', tag: 'LibraryItemsNotifier', level: InfoLevel.warning);
+        }
         if (!_isCurrentRequest(generation)) throw const LibraryItemsRequestCancelled();
-        _ordinarySort = restored;
-        _restoringSort = false;
+        _ordinarySort = _readSort(settings, sortScope);
       }
       final initial = await _fetchItems(
         libraryId,
@@ -354,7 +389,6 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
     }
   }
 
-  // update the active query and save eligible selections
   Future<bool> _updateAndRefetch({
     String? sort,
     int? desc,
@@ -364,15 +398,7 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
     bool clearFilter = false,
     bool propagateFailure = false,
   }) async {
-    // let a cold start load its saved sort before handling updates
-    if (_restoringSort) {
-      final generation = _requestGeneration;
-      await future;
-      // ignore updates queued for an obsolete bootstrap
-      if (!_isCurrentRequest(generation)) return false;
-    }
     final scope = sortScope;
-    // ignore a late interaction from another account
     if (scope != null && !_isSortAccountCurrent(scope)) return false;
 
     final visibleState = state.asData?.value;
@@ -386,13 +412,11 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
     var newDesc = desc ?? currentLoadedState?.desc ?? _ordinarySort?.desc ?? initialDesc ?? defaultLibrarySortDesc;
 
     Future<void>? sortWrite;
-    // only explicit ordinary choices update the durable preference
     if (scope != null && sort != null) {
-      final selected = validateLibrarySortPreference(sort, newDesc, mediaType: scope.mediaType);
-      // let sequence change only the active query
+      final selected = _ordinarySortSelection(sort, newDesc, scope.mediaType);
       if (selected != null) {
         _ordinarySort = selected;
-        sortWrite = ref.read(librarySortPreferencesProvider).save(targetLibraryId, scope, selected);
+        sortWrite = _saveSort(scope, selected);
       }
     }
 
@@ -432,18 +456,15 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
         collapseseries: newCollapseSeries,
         include: newInclude,
       );
-      // report when results no longer belong to this query
       if (!_isCurrentRequest(generation)) return false;
       _publishItems(newState);
     } catch (e, s) {
-      // cancellation leaves no filter for a link to display
       if (!_isCurrentRequest(generation)) return false;
       if (visibleState != null) {
         state = AsyncData(visibleState.copyWith(isLoadingNextPage: false, error: e, stackTrace: s));
       } else {
         state = AsyncError<LibraryItemState>(e, s);
       }
-      // filter links have no visible list to hold the error
       if (propagateFailure) rethrow;
       return false;
     } finally {
@@ -463,7 +484,6 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
     await _updateAndRefetch(sort: newSort, desc: newDesc);
   }
 
-  // let callers know whether the filter reached visible state
   Future<bool> setFilter(String newFilter, {bool propagateFailure = false}) {
     return _updateAndRefetch(filter: newFilter, propagateFailure: propagateFailure);
   }
@@ -480,13 +500,7 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
     await _updateAndRefetch(include: newInclude);
   }
 
-  // refresh the active query without changing its saved preference
   Future<void> refresh() async {
-    // the first request already uses the restored sort
-    if (_restoringSort) {
-      await future;
-      return;
-    }
     final visibleState = state.asData?.value;
     final currentLoadedState = _requestedState ?? visibleState;
     final targetLibraryId = currentLoadedState?.libraryId ?? libraryId;

@@ -58,7 +58,7 @@ final class LibraryItemsNotifierProvider extends $AsyncNotifierProvider<LibraryI
   }
 }
 
-String _$libraryItemsNotifierHash() => r'b3f6f4335d2d1f8dfc21f34bf56ac3a4d77f4062';
+String _$libraryItemsNotifierHash() => r'994b6b621c6dbae6bedffdb5c3980c90f2cb0c71';
 
 final class LibraryItemsNotifierFamily extends $Family
     with

@@ -195,9 +195,8 @@ class _LayoutHomeState extends ConsumerState<LayoutHome> {
         return const PersonalizedView();
       case HomePrimaryView.latestEpisodes:
         return const LatestEpisodesView();
-      // remember sorting only on the primary library tab
       case HomePrimaryView.library:
-        return const LibraryView(persistSort: true);
+        return const LibraryView(usePrimaryQuery: true);
       case HomePrimaryView.podcastAdd:
         return const PodcastAddView();
       case HomePrimaryView.collections:
