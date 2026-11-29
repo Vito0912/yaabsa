@@ -64,6 +64,12 @@ An unofficial cross-platform app for Audiobookshelf
 
 </details>
 
+## Translations
+
+yaabsa uses [Weblate](https://weblate.org/) for translations. Thanks to Weblate for providing free translation hosting through its [Libre plan](https://weblate.org/en/hosting/).
+
+[![Translation status](https://hosted.weblate.org/widgets/vito0912/-/yaabsa/multi-auto.svg)](https://hosted.weblate.org/projects/vito0912/yaabsa/)
+
 ## Usage of AI
 
 As I myself criticize the lack of disclosure about AI, which most ABS apps now use, I want to be clear that later in the making of the app, AI/LLMs were used in the development process. I still know the API endpoints used very well and have already helped a ton of people with API usage.
