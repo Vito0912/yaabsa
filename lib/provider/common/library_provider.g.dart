@@ -107,7 +107,7 @@ final class UserLibrariesProvider
   }
 }
 
-String _$userLibrariesHash() => r'1ff8db25b7c1cb0464a9f413ad57ff2e4b6ddd05';
+String _$userLibrariesHash() => r'523c81ee152a41b8f3daf00df2a3627763ee668b';
 
 @ProviderFor(SelectedLibraryId)
 final selectedLibraryIdProvider = SelectedLibraryIdProvider._();
@@ -132,7 +132,7 @@ final class SelectedLibraryIdProvider extends $StreamNotifierProvider<SelectedLi
   SelectedLibraryId create() => SelectedLibraryId();
 }
 
-String _$selectedLibraryIdHash() => r'0e8ed3e5f327225bdcd3e5b9b98e95185feac0b9';
+String _$selectedLibraryIdHash() => r'498d6244075be6b33c26497c40685b64a3eac383';
 
 abstract class _$SelectedLibraryId extends $StreamNotifier<String?> {
   Stream<String?> build();
