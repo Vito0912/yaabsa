@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.18.0
+
+### Added
+
+- (Wear OS) Added standalone sign-in, library browsing and playback without phone pairing
+- Added German translations and an option to follow the system language
+- Added proper settings search
+- Added file uploads to existing books
+- Added controls to set listening progress and started and finished dates
+- Added an option to mark the current book or podcast episode as finished from the player menu
+- Added indicators for missing or invalid library items
+- Added an option to start playback from local progress without waiting for the server
+- Added experimental tools to rename a series across its books and find and delete overly long listening sessions
+- Added bulk audiobook chapter matching and quick chapter matching in the chapter editor
+
+### Fixed
+
+- (Android) Fixed playback getting stuck when seeking and improved recovery from playback failures
+- (Windows) Fixed text-to-speech startup and crashes when closing the app
+- (Linux) Fixed Flatpak startup
+- Improved listening progress synchronization and prevented queued sync requests from accumulating
+
+### Changed
+
+- Redesigned the interface with Material 3 Expressive controls, fields and menus
+- Reorganized settings with clearer account, server and device scopes
+- Redesigned the user and library switchers
+- (Wear OS) Redesigned browsing and playback with configurable cover grids, backgrounds and scrolling
+- (Windows) Updated the audio playback backend
+- Improved library loading, search, caching and statistics calculations
+- Improved volume slider interaction
+
 ## 1.17.0
 
 ### Added
