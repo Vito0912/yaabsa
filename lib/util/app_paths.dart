@@ -6,9 +6,9 @@ import 'package:path_provider/path_provider.dart'
     show getApplicationCacheDirectory, getApplicationDocumentsDirectory, getApplicationSupportDirectory;
 
 import 'development_identity.dart';
-import 'globals.dart';
 
-String get _storageDirectoryName => isLinuxDevelopmentBuild ? '${appName}Dev' : appName;
+String get _storageDirectoryName => isLinuxDevelopmentBuild ? 'YaabsaDev' : 'Yaabsa';
+String get _lowercaseStorageDirectoryName => isLinuxDevelopmentBuild ? 'yaabsaDev' : 'yaabsa';
 
 String? _resolveLinuxBasePath({required String envKey, required String dotFolderName}) {
   if (kIsWeb) {
@@ -54,15 +54,36 @@ Future<Directory> resolveDefaultConfigDirectory() async {
   if (Platform.isLinux) {
     final basePath = _resolveLinuxBasePath(envKey: 'XDG_CONFIG_HOME', dotFolderName: '.config');
     if (basePath != null) {
-      return Directory(p.join(basePath, _storageDirectoryName));
+      return _selectConfigDirectory(basePath: basePath);
     }
   }
 
+  final Directory supportDirectory;
+
   try {
-    final supportDirectory = await getApplicationSupportDirectory();
-    return Directory(p.join(supportDirectory.path, _storageDirectoryName));
+    supportDirectory = await getApplicationSupportDirectory();
   } catch (_) {
     final documentsDirectory = await getApplicationDocumentsDirectory();
-    return Directory(p.join(documentsDirectory.path, _storageDirectoryName, 'config'));
+    return _selectConfigDirectory(basePath: documentsDirectory.path, childDirectory: 'config');
   }
+
+  return _selectConfigDirectory(basePath: supportDirectory.path);
+}
+
+Future<Directory> _selectConfigDirectory({required String basePath, String? childDirectory}) async {
+  final stableDirectory = Directory(p.join(basePath, _storageDirectoryName, childDirectory));
+  final stableDatabase = File(p.join(stableDirectory.path, 'app_db.sqlite'));
+
+  if (await stableDatabase.exists()) {
+    return stableDirectory;
+  }
+
+  final lowercaseDirectory = Directory(p.join(basePath, _lowercaseStorageDirectoryName, childDirectory));
+  final lowercaseDatabase = File(p.join(lowercaseDirectory.path, 'app_db.sqlite'));
+
+  if (await lowercaseDatabase.exists()) {
+    return lowercaseDirectory;
+  }
+
+  return stableDirectory;
 }

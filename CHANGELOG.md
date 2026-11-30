@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.18.1
+
+### Fixed
+
+- Fixed saved accounts, settings and downloads appearing missing after updating to 1.18.0
+
+### Changed
+
+- Restores the original local database when available. Changes saved in the separate 1.18.0 database are not merged.
+
 ## 1.18.0
 
 ### Added
