@@ -15,6 +15,7 @@ import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/database/auth_secret_store.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/provider/core/user_scope_invalidation.dart';
+import 'package:yaabsa/util/development_identity.dart';
 import 'package:yaabsa/util/globals.dart' show audioHandler;
 import 'package:yaabsa/util/logger.dart';
 import 'package:yaabsa/util/network/dio_factory.dart';
@@ -54,7 +55,7 @@ class OidcState extends _$OidcState {
   }
 
   void _handleIncomingUri(Uri uri) {
-    if (uri.scheme == 'yaabsa' && uri.host == 'oauth') {
+    if (uri.scheme == oidcCallbackScheme && uri.host == 'oauth') {
       logger('Received yaabsa OAuth callback link.', tag: 'OidcProvider');
       unawaited(handleCallbackUri(uri));
       return;
@@ -85,6 +86,7 @@ class OidcState extends _$OidcState {
 
       final headers = buildRequestHeaders(serverHeaders: customHeaders);
       final dio = createNativeDio(
+        usePlatformCookies: false,
         options: BaseOptions(
           baseUrl: serverUrl,
           connectTimeout: const Duration(milliseconds: 5000),
@@ -93,21 +95,26 @@ class OidcState extends _$OidcState {
         ),
       );
 
-      final response = await dio.get<dynamic>(
-        '/auth/openid',
-        queryParameters: <String, dynamic>{
-          'code_challenge': codeChallenge,
-          'code_challenge_method': 'S256',
-          'redirect_uri': 'yaabsa://oauth',
-          'client_id': 'Yaabsa',
-          'response_type': 'code',
-          'state': sessionState,
-        },
-        options: Options(
-          followRedirects: false,
-          validateStatus: (status) => status != null && status >= 200 && status < 400,
-        ),
-      );
+      final Response<dynamic> response;
+      try {
+        response = await dio.get<dynamic>(
+          '/auth/openid',
+          queryParameters: <String, dynamic>{
+            'code_challenge': codeChallenge,
+            'code_challenge_method': 'S256',
+            'redirect_uri': oidcCallbackUri,
+            'client_id': 'Yaabsa',
+            'response_type': 'code',
+            'state': sessionState,
+          },
+          options: Options(
+            followRedirects: false,
+            validateStatus: (status) => status != null && status >= 200 && status < 400,
+          ),
+        );
+      } finally {
+        dio.close();
+      }
 
       final location = response.headers.value('location');
       if (location == null || location.isEmpty) {
@@ -115,6 +122,12 @@ class OidcState extends _$OidcState {
       }
 
       final setCookie = _parseSetCookieHeaders(response.headers['set-cookie']);
+      final hasSessionCookie = setCookie?.split(';').any((cookie) => cookie.trim().startsWith('connect.sid=')) ?? false;
+      if (!hasSessionCookie) {
+        throw Exception(
+          'The server did not return an OpenID login session cookie. Please check the server and proxy settings.',
+        );
+      }
 
       final session = <String, dynamic>{
         'serverUrl': serverUrl,
@@ -146,7 +159,7 @@ class OidcState extends _$OidcState {
   }
 
   Future<void> handleCallbackUri(Uri uri) async {
-    if (uri.scheme != 'yaabsa' || uri.host != 'oauth') {
+    if (uri.scheme != oidcCallbackScheme || uri.host != 'oauth') {
       return;
     }
 
@@ -198,6 +211,7 @@ class OidcState extends _$OidcState {
       }
 
       final dio = createNativeDio(
+        usePlatformCookies: false,
         options: BaseOptions(
           baseUrl: serverUrl,
           connectTimeout: const Duration(milliseconds: 5000),
@@ -207,10 +221,15 @@ class OidcState extends _$OidcState {
       );
 
       logger('Requesting callback token exchange at: $serverUrl/auth/openid/callback', tag: 'OidcProvider');
-      final response = await dio.get<dynamic>(
-        '/auth/openid/callback',
-        queryParameters: <String, dynamic>{'code': code, 'state': stateValue, 'code_verifier': codeVerifier},
-      );
+      final Response<dynamic> response;
+      try {
+        response = await dio.get<dynamic>(
+          '/auth/openid/callback',
+          queryParameters: <String, dynamic>{'code': code, 'state': stateValue, 'code_verifier': codeVerifier},
+        );
+      } finally {
+        dio.close();
+      }
 
       final responseData = response.data;
       if (responseData == null || responseData is! Map<String, dynamic>) {
@@ -318,7 +337,7 @@ Object formatOidcError(Object e) {
       final serverMessage = message is String ? message.trim() : null;
       if (serverMessage == 'Invalid redirect_uri') {
         return Exception(
-          'HTTP 400 Bad Request: Invalid redirect_uri. Please make sure "yaabsa://oauth" is added under Allowed Mobile Redirect URIs in the Auth settings of ABS.',
+          'HTTP 400 Bad Request: Invalid redirect_uri. Please make sure "$oidcCallbackUri" is added under Allowed Mobile Redirect URIs in the Auth settings of ABS.',
         );
       }
 
@@ -352,37 +371,25 @@ String _toBase64UrlNoPadding(List<int> data) {
 }
 
 String? _parseSetCookieHeaders(List<String>? setCookieHeaders) {
-  if (setCookieHeaders == null || setCookieHeaders.isEmpty) return null;
+  if (setCookieHeaders == null || setCookieHeaders.isEmpty) {
+    return null;
+  }
 
-  final parsedCookies = <String>[];
+  final cookieBoundary = RegExp(r",(?=\s*[!#$%&'*+\-.^_`|~0-9A-Za-z]+=)");
+  final parsedCookies = <String, String>{};
   for (final header in setCookieHeaders) {
-    final parts = header.split(';');
-    for (var i = 0; i < parts.length; i++) {
-      final part = parts[i].trim();
-      if (part.isEmpty) continue;
-
-      if (i == 0) {
-        if (part.contains('=')) {
-          parsedCookies.add(part);
-        }
-      } else {
-        if (part.contains(',')) {
-          final subparts = part.split(',');
-          for (var j = 0; j < subparts.length; j++) {
-            final sub = subparts[j].trim();
-            if (sub.isEmpty) continue;
-            if (j > 0 && sub.contains('=')) {
-              final key = sub.split('=').first.trim().toLowerCase();
-              final knownAttributes = {'path', 'domain', 'max-age', 'expires', 'samesite', 'secure', 'httponly'};
-              if (!knownAttributes.contains(key)) {
-                parsedCookies.add(sub);
-              }
-            }
-          }
-        }
+    final cookieHeaders = header.split(cookieBoundary);
+    for (final cookieHeader in cookieHeaders) {
+      final cookiePair = cookieHeader.split(';').first.trim();
+      final separator = cookiePair.indexOf('=');
+      if (separator <= 0) {
+        continue;
       }
+
+      final name = cookiePair.substring(0, separator);
+      parsedCookies[name] = cookiePair;
     }
   }
 
-  return parsedCookies.isEmpty ? null : parsedCookies.join('; ');
+  return parsedCookies.isEmpty ? null : parsedCookies.values.join('; ');
 }
