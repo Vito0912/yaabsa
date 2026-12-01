@@ -63,10 +63,7 @@ class MainActivity : AudioServiceFragmentActivity() {
 	private var pendingWearSignInNotification = false
 	private var wearMessageListener: MessageClient.OnMessageReceivedListener? = null
 
-	// stage a cold library shortcut
 	override fun onCreate(savedInstanceState: Bundle?) {
-		// reject activity recreation replay
-		if (savedInstanceState == null) LibraryShortcuts.stage(this, intent)
 		super.onCreate(savedInstanceState)
 		handleWidgetLaunchIntent(intent)
 		handleAaosIntent(intent)
@@ -88,11 +85,9 @@ class MainActivity : AudioServiceFragmentActivity() {
 		}
 	}
 
-	// stage a warm library shortcut
 	override fun onNewIntent(intent: Intent) {
 		super.onNewIntent(intent)
 		setIntent(intent)
-		LibraryShortcuts.stage(this, intent)
 		handleWidgetLaunchIntent(intent)
 		handleAaosIntent(intent)
 		handleSignInIntent(intent)
@@ -102,12 +97,6 @@ class MainActivity : AudioServiceFragmentActivity() {
 		if (maybeLaunchMediaCenterFromMainIntent(intent)) {
 			return
 		}
-	}
-
-	// refresh dart on foreground entry
-	override fun onResume() {
-		super.onResume()
-		LibraryShortcuts.notifyChanged()
 	}
 
 	override fun onRequestPermissionsResult(
@@ -243,7 +232,6 @@ class MainActivity : AudioServiceFragmentActivity() {
 		})
 	}
 
-	// configure native feature bridges
 	override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
 		super.configureFlutterEngine(flutterEngine)
 		if (!flutterEngine.plugins.has(LiveUpdatesPlugin::class.java)) {
@@ -252,7 +240,6 @@ class MainActivity : AudioServiceFragmentActivity() {
 		if (!flutterEngine.plugins.has(UploadSafPlugin::class.java)) {
 			flutterEngine.plugins.add(UploadSafPlugin())
 		}
-		LibraryShortcuts.configure(applicationContext, flutterEngine)
 
 		MethodChannel(flutterEngine.dartExecutor.binaryMessenger, WIDGET_CHANNEL)
 			.setMethodCallHandler { call, result ->

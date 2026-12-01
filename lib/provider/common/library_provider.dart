@@ -22,10 +22,13 @@ final Set<String> _selectedLibrarySnapshotHydratedUserIds = <String>{};
 
 const String _selectedLibrarySnapshotSettingKey = 'selectedLibrarySnapshot';
 
+// let a new picker choice supersede earlier shortcut work in this container
+final librarySelectionIntentProvider = Provider<Object>((_) => Object());
+
 final launcherCatalogEnabledProvider = NotifierProvider<LauncherCatalogEnabled, bool>(LauncherCatalogEnabled.new);
 
 class LauncherCatalogEnabled extends Notifier<bool> {
-  // wait for the native handset gate before using live results in the picker
+  // wait for handset startup before using live results in the picker
   @override
   bool build() => false;
 
@@ -33,13 +36,10 @@ class LauncherCatalogEnabled extends Notifier<bool> {
   void enable() => state = true;
 }
 
-// match opaque IDs published by the handset launcher
-String shortcutLibraryHash(String value) => sha256.convert(utf8.encode(value)).toString();
-
-// identify the configured server independently of its current network alias
+// bind the account to its configured server rather than its current network alias
 String? shortcutLibraryScope(User user) {
   final server = user.server;
-  return server == null ? null : shortcutLibraryHash(jsonEncode([user.id, server.externalUrl]));
+  return server == null ? null : sha256.convert(utf8.encode(jsonEncode([user.id, server.externalUrl]))).toString();
 }
 
 // never use a profile retained across an account change or reload
@@ -376,10 +376,13 @@ class SelectedLibraryId extends _$SelectedLibraryId {
     }
   }
 
+  // write an explicit picker selection
   Future<void> set(String? libraryId) async {
     final db = ref.read(appDatabaseProvider);
     final userId = ref.read(currentUserProvider).value?.id;
+    // skip incomplete picker choices
     if (userId == null || libraryId == null) return;
+    ref.invalidate(librarySelectionIntentProvider);
     logger(
       'SelectedLibraryIdNotifier: Setting selected library ID to $libraryId for user $userId.',
       tag: 'SelectedLibraryId',
@@ -387,7 +390,9 @@ class SelectedLibraryId extends _$SelectedLibraryId {
     await db.setUserSetting(userId, 'selectedLibraryId', libraryId);
 
     final libraries = ref.read(userLibrariesProvider).value ?? const <Library>[];
+    // update the snapshot only for the chosen library
     for (final library in libraries) {
+      // keep the persisted id and offline snapshot in sync
       if (library.id == libraryId) {
         _selectedLibraryCacheByUserId[userId] = library;
         await _persistSelectedLibrarySnapshot(userId: userId, library: library);

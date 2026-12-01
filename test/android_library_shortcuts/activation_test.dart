@@ -31,7 +31,28 @@ Library _library(String id) {
 
 // locks the platform-independent activation contract
 void main() {
-  const activeScope = (account: 'account-a', scope: 'server/credential with spaces');
+  final user = User(
+    id: 'active',
+    username: 'active',
+    email: null,
+    type: 'user',
+    token: null,
+    permissions: const Permissions(
+      download: false,
+      update: false,
+      delete: false,
+      upload: false,
+      accessAllLibraries: true,
+      accessAllTags: true,
+      accessExplicitContent: true,
+    ),
+    server: Server.fromExternalAddress(externalAddress: 'https://example.invalid'),
+  );
+  final activeScope = shortcutLibraryScope(user)!;
+  final otherAccount = shortcutLibraryScope(user.copyWith(id: 'other'))!;
+  final oldServer = shortcutLibraryScope(
+    user.copyWith(server: Server.fromExternalAddress(externalAddress: 'https://old.example.invalid')),
+  )!;
   final selected = _library('selected');
   final target = _library('target');
 
@@ -45,48 +66,30 @@ void main() {
     expect(orderUserLibraries(libraries, '{}'), libraries);
   });
 
-  // rejects untyped platform payloads before touching app state
-  test('rejects a malformed payload', () async {
-    final accepted = await activateLibraryShortcut(
-      {'account': activeScope.account, 'scope': activeScope.scope},
-      readScope: () => fail('scope must not be read'),
-      fetchLibraries: () => fail('libraries must not be fetched'),
-      selectLibrary: (_, _) => fail('selection must not run'),
-      canActivate: () => true,
-    );
-
-    expect(accepted, isFalse);
-  });
-
-  // rejects shortcuts issued for another active account
-  test('rejects an account mismatch', () async {
-    final accepted = await activateLibraryShortcut(
-      {'account': 'account-b', 'scope': activeScope.scope, 'libraryId': target.id},
-      readScope: () async => activeScope,
-      fetchLibraries: () => fail('libraries must not be fetched'),
-      selectLibrary: (_, _) => fail('selection must not run'),
-      canActivate: () => true,
-    );
-
-    expect(accepted, isFalse);
-  });
-
-  // rejects shortcuts issued for an obsolete server scope
-  test('rejects a scope mismatch', () async {
-    final accepted = await activateLibraryShortcut(
-      {'account': activeScope.account, 'scope': 'old-scope', 'libraryId': target.id},
-      readScope: () async => activeScope,
-      fetchLibraries: () => fail('libraries must not be fetched'),
-      selectLibrary: (_, _) => fail('selection must not run'),
-      canActivate: () => true,
-    );
-
-    expect(accepted, isFalse);
-  });
+  // scope binds the account and configured server even when the library id matches
+  for (final (reason, type, scope) in [
+    ('unrelated action', 'other_action', null),
+    ('missing library id', '["scope"]', null),
+    ('empty library id', libraryShortcutType(activeScope, ''), null),
+    ('wrong account', libraryShortcutType(otherAccount, target.id), activeScope),
+    ('obsolete server', libraryShortcutType(oldServer, target.id), activeScope),
+  ]) {
+    // malformed types do not even need to resolve the active scope
+    test('rejects $reason before fetching libraries', () async {
+      final accepted = await activateLibraryShortcut(
+        type,
+        readScope: () async => scope ?? fail('scope must not be read'),
+        fetchLibraries: () => fail('libraries must not be fetched'),
+        selectLibrary: (_, _) => fail('selection must not run'),
+        canActivate: () => true,
+      );
+      expect(accepted, isFalse);
+    });
+  }
 
   // fails closed when membership cannot be verified
   test('rejects unavailable and missing libraries', () async {
-    final payload = {'account': activeScope.account, 'scope': activeScope.scope, 'libraryId': target.id};
+    final payload = libraryShortcutType(activeScope, target.id);
 
     final unavailable = await activateLibraryShortcut(
       payload,
@@ -114,7 +117,7 @@ void main() {
     final libraries = Completer<List<Library>?>();
 
     final activation = activateLibraryShortcut(
-      {'account': activeScope.account, 'scope': activeScope.scope, 'libraryId': target.id},
+      libraryShortcutType(activeScope, target.id),
       readScope: () async => currentScope,
       fetchLibraries: () {
         fetchStarted.complete();
@@ -125,7 +128,7 @@ void main() {
     );
 
     await fetchStarted.future;
-    currentScope = (account: 'account-b', scope: 'new-scope');
+    currentScope = otherAccount;
     libraries.complete([selected, target]);
 
     expect(await activation, isFalse);
@@ -135,7 +138,7 @@ void main() {
   test('rejects a superseded activation for the same account', () async {
     var current = true;
     final accepted = await activateLibraryShortcut(
-      {'account': activeScope.account, 'scope': activeScope.scope, 'libraryId': target.id},
+      libraryShortcutType(activeScope, target.id),
       readScope: () async => activeScope,
       fetchLibraries: () async {
         current = false;
@@ -151,7 +154,7 @@ void main() {
   // respects the caller's departure guard before selection
   test('rejects activation when the current screen cannot leave', () async {
     final accepted = await activateLibraryShortcut(
-      {'account': activeScope.account, 'scope': activeScope.scope, 'libraryId': target.id},
+      libraryShortcutType(activeScope, target.id),
       readScope: () async => activeScope,
       fetchLibraries: () async => [selected, target],
       selectLibrary: (_, _) => fail('selection must not run'),
@@ -163,11 +166,12 @@ void main() {
 
   // commits the exact verified library through the selection owner
   test('accepts a current verified library after selection commits', () async {
+    final target = _library('target/书:"');
     Library? committed;
     bool? currentAtCommit;
 
     final accepted = await activateLibraryShortcut(
-      {'account': activeScope.account, 'scope': activeScope.scope, 'libraryId': target.id},
+      libraryShortcutType(activeScope, target.id),
       readScope: () async => activeScope,
       fetchLibraries: () async => [selected, target],
       selectLibrary: (library, isCurrent) async {
@@ -186,7 +190,7 @@ void main() {
   // propagates a cancelled or failed selection commit
   test('rejects a selection that does not commit', () async {
     final accepted = await activateLibraryShortcut(
-      {'account': activeScope.account, 'scope': activeScope.scope, 'libraryId': target.id},
+      libraryShortcutType(activeScope, target.id),
       readScope: () async => activeScope,
       fetchLibraries: () async => [target],
       selectLibrary: (_, isCurrent) async {
@@ -236,26 +240,40 @@ void main() {
     expect(Library.fromJson(jsonDecode(snapshot!) as Map<String, dynamic>), target);
   });
 
+  // retain the later explicit choice even when earlier shortcut verification finishes
+  test('a picker choice retires a pending shortcut selection', () async {
+    final db = AppDatabase.connect(DatabaseConnection(NativeDatabase.memory()));
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        currentUserProvider.overrideWith((_) => Stream.value(user)),
+        userLibrariesProvider.overrideWith((_) async => [selected, target]),
+      ],
+    );
+    addTearDown(() async {
+      container.dispose();
+      await db.close();
+    });
+    await db.setGlobalSetting('activeUserId', user.id);
+    await db.setUserSetting(user.id, 'selectedLibraryId', target.id);
+    container.listen(selectedLibraryIdProvider, (_, _) {});
+    await container.read(currentUserProvider.future).timeout(const Duration(seconds: 2));
+    await container.read(userLibrariesProvider.future).timeout(const Duration(seconds: 2));
+    final intent = container.read(librarySelectionIntentProvider);
+    final selection = container.read(selectedLibraryIdProvider.notifier);
+
+    await selection.set(selected.id);
+    // a retired shortcut must not change either setting
+    bool isCurrent() => identical(container.read(librarySelectionIntentProvider), intent);
+    expect(await selection.selectFromShortcut(user.id, target, isCurrent), isFalse);
+    expect((await db.getUserSetting(user.id, 'selectedLibraryId'))?.value, selected.id);
+    final snapshot = (await db.getUserSetting(user.id, 'selectedLibrarySnapshot'))?.value;
+    expect(Library.fromJson(jsonDecode(snapshot!) as Map<String, dynamic>), selected);
+  });
+
   // keep a saved target until live membership can prove that it was removed
   test('cached membership cannot replace the saved selection', () async {
     final db = AppDatabase.connect(DatabaseConnection(NativeDatabase.memory()));
-    final user = User(
-      id: 'active',
-      username: 'active',
-      email: null,
-      type: 'user',
-      token: null,
-      permissions: const Permissions(
-        download: false,
-        update: false,
-        delete: false,
-        upload: false,
-        accessAllLibraries: true,
-        accessAllTags: true,
-        accessExplicitContent: true,
-      ),
-      server: Server.fromExternalAddress(externalAddress: 'https://example.invalid'),
-    );
     final live = Completer<({String scope, List<Library> libraries})>();
     final container = ProviderContainer(
       overrides: [

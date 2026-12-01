@@ -132,7 +132,7 @@ final class SelectedLibraryIdProvider extends $StreamNotifierProvider<SelectedLi
   SelectedLibraryId create() => SelectedLibraryId();
 }
 
-String _$selectedLibraryIdHash() => r'498d6244075be6b33c26497c40685b64a3eac383';
+String _$selectedLibraryIdHash() => r'9266beacf07fa10a798d887ce19150054c30f4fe';
 
 abstract class _$SelectedLibraryId extends $StreamNotifier<String?> {
   Stream<String?> build();
