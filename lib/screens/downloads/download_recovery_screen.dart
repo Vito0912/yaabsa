@@ -230,6 +230,15 @@ class _DownloadRecoveryScreenState extends ConsumerState<DownloadRecoveryScreen>
     }
   }
 
+  void _handleBack() {
+    if (context.canPop()) {
+      context.pop();
+      return;
+    }
+
+    context.go('/?tab=downloads');
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -238,7 +247,14 @@ class _DownloadRecoveryScreenState extends ConsumerState<DownloadRecoveryScreen>
 
     if (kIsWeb) {
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.downloadRecoveryTitle)),
+        appBar: AppBar(
+          leading: IconButton(
+            tooltip: l10n.actionBack,
+            onPressed: _handleBack,
+            icon: const Icon(Icons.arrow_back_rounded),
+          ),
+          title: Text(l10n.downloadRecoveryTitle),
+        ),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -255,6 +271,11 @@ class _DownloadRecoveryScreenState extends ConsumerState<DownloadRecoveryScreen>
 
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          tooltip: l10n.actionBack,
+          onPressed: _handleBack,
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
         title: Text(l10n.downloadRecoveryTitle),
         actions: [
           IconButton(

@@ -16267,7 +16267,7 @@ abstract class AppLocalizations {
   /// Banner message shown on the sign-in screen when reauthentication is required without losing local data
   ///
   /// In en, this message translates to:
-  /// **'Sign in again. Your local data has been preserved.'**
+  /// **'Sign in again'**
   String get authReauthenticationPreservedMessage;
 
   /// Button label allowing a user needing reauthentication to browse downloaded items offline

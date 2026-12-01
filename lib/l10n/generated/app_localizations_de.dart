@@ -10468,66 +10468,63 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get authReauthenticationPreservedMessage => 'Sign in again. Your local data has been preserved.';
+  String get authReauthenticationPreservedMessage => 'Erneut anmelden';
 
   @override
-  String get actionViewDownloadsOffline => 'View downloads offline';
+  String get actionViewDownloadsOffline => 'Downloads offline ansehen';
 
   @override
-  String get actionRecoverDownloads => 'Recover downloads';
+  String get actionRecoverDownloads => 'Downloads wiederherstellen';
 
   @override
-  String get settingRecoverDownloadsDescription => 'Find and restore local downloads not shown in your library';
+  String get settingRecoverDownloadsDescription =>
+      'Lokale Downloads finden und wiederherstellen, die nicht in deiner Bibliothek angezeigt werden';
 
   @override
-  String get downloadRecoveryTitle => 'Recover downloads';
+  String get downloadRecoveryTitle => 'Downloads wiederherstellen';
 
   @override
-  String get downloadRecoveryScanAgain => 'Scan again';
+  String get downloadRecoveryScanAgain => 'Erneut durchsuchen';
 
   @override
-  String get downloadRecoveryFilterIgnored => 'Ignored';
+  String get downloadRecoveryFilterIgnored => 'Ignoriert';
 
   @override
-  String get downloadRecoveryStatusRecoverable => 'Ready to restore';
+  String get downloadRecoveryStatusRecoverable => 'Bereit zur Wiederherstellung';
 
   @override
-  String get downloadRecoveryStatusReauthRequired => 'Sign in again to restore metadata';
+  String get downloadRecoveryStatusReauthRequired => 'Melde dich erneut an, um Metadaten wiederherzustellen';
 
   @override
-  String get downloadRecoveryStatusMissingAccount => 'Account or server no longer exists';
+  String get downloadRecoveryStatusMissingAccount => 'Konto oder Server existiert nicht mehr';
 
   @override
-  String get downloadRecoveryStatusUnverified => 'Unverified files without metadata';
+  String get downloadRecoveryStatusUnverified => 'Ungeprüfte Dateien ohne Metadaten';
 
   @override
-  String get downloadRecoveryActionIgnore => 'Ignore';
+  String get downloadRecoveryActionIgnore => 'Ignorieren';
 
   @override
-  String get downloadRecoveryActionUnignore => 'Unignore';
+  String get downloadRecoveryActionUnignore => 'Nicht mehr ignorieren';
 
   @override
-  String get downloadRecoveryEmptyTitle => 'No unindexed downloads found';
+  String get downloadRecoveryEmptyTitle => 'Keine nicht erfassten Downloads gefunden';
 
   @override
-  String get downloadRecoveryEmptySubtitle => 'All scanned download folders match your current library';
+  String get downloadRecoveryEmptySubtitle =>
+      'Alle durchsuchten Downloadordner stimmen mit deiner aktuellen Bibliothek überein';
 
   @override
   String downloadRecoveryInaccessibleRoots(int count) {
     final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$countString folders could not be accessed',
-      one: '1 folder could not be accessed',
-    );
-    return '$_temp0';
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$countString Ordner', one: '1 Ordner');
+    return 'Auf $_temp0 konnte nicht zugegriffen werden';
   }
 
   @override
-  String get downloadRecoveryDeleteConfirmTitle => 'Delete local files?';
+  String get downloadRecoveryDeleteConfirmTitle => 'Lokale Dateien löschen?';
 
   @override
   String downloadRecoveryDeleteConfirmBody(int count, String size) {
@@ -10537,20 +10534,20 @@ class AppLocalizationsDe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString local files',
-      one: '1 local file',
+      other: 'werden $countString lokale Dateien',
+      one: 'wird 1 lokale Datei',
     );
-    return 'This permanently deletes $_temp0 ($size) from this device.';
+    return 'Dadurch $_temp0 ($size) dauerhaft von diesem Gerät gelöscht.';
   }
 
   @override
   String downloadRecoveryRestoredSnackbar(String title) {
-    return 'Restored \"$title\"';
+    return '\"$title\" wiederhergestellt';
   }
 
   @override
   String downloadRecoveryRestoreFailedSnackbar(String title) {
-    return 'Could not restore \"$title\". Check your connection or sign in again.';
+    return '\"$title\" konnte nicht wiederhergestellt werden. Prüfe deine Verbindung oder melde dich erneut an.';
   }
 
   @override
@@ -10558,8 +10555,8 @@ class AppLocalizationsDe extends AppLocalizations {
     final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$countString files', one: '1 file');
-    return 'Deleted $_temp0';
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$countString Dateien', one: '1 Datei');
+    return '$_temp0 gelöscht';
   }
 
   @override
@@ -10569,21 +10566,24 @@ class AppLocalizationsDe extends AppLocalizations {
     final intl.NumberFormat failedNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String failedString = failedNumberFormat.format(failed);
 
-    return 'Deleted $deletedString, failed to remove $failedString file(s)';
+    return '$deletedString gelöscht, $failedString Datei(en) konnten nicht entfernt werden';
   }
 
   @override
-  String get downloadRecoveryWebUnsupported => 'Download recovery is only available on native platforms';
+  String get downloadRecoveryWebUnsupported =>
+      'Die Wiederherstellung von Downloads ist nur auf nativen Plattformen verfügbar';
 
   @override
-  String get downloadRecoveryOfflineBanner => 'You are browsing downloads offline. Sign in again to restore full sync.';
+  String get downloadRecoveryOfflineBanner =>
+      'Du siehst dir Downloads offline an. Melde dich erneut an, um die vollständige Synchronisierung wiederherzustellen.';
 
   @override
-  String get downloadRecoveryActionScanServer => 'Scan server';
+  String get downloadRecoveryActionScanServer => 'Server durchsuchen';
 
   @override
-  String get downloadRecoveryScanServerMatchedSnackbar => 'Found matching item on server';
+  String get downloadRecoveryScanServerMatchedSnackbar => 'Passenden Eintrag auf dem Server gefunden';
 
   @override
-  String get downloadRecoveryScanServerNotFoundSnackbar => 'No matching item or files found on server';
+  String get downloadRecoveryScanServerNotFoundSnackbar =>
+      'Keinen passenden Eintrag und keine passenden Dateien auf dem Server gefunden';
 }

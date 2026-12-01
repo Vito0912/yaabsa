@@ -14506,7 +14506,7 @@
       }
     }
   },
-  "authReauthenticationPreservedMessage": "Sign in again. Your local data has been preserved.",
+  "authReauthenticationPreservedMessage": "Sign in again",
   "@authReauthenticationPreservedMessage": {
     "description": "Banner message shown on the sign-in screen when reauthentication is required without losing local data"
   },

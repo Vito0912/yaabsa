@@ -10304,7 +10304,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get authReauthenticationPreservedMessage => 'Sign in again. Your local data has been preserved.';
+  String get authReauthenticationPreservedMessage => 'Sign in again';
 
   @override
   String get actionViewDownloadsOffline => 'View downloads offline';

@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.18.2
+
+Sorry for the many updates! This release ensures that downloads are cleaned up correctly and can be re-added, for example, after reinstalling the app. It also allows items to be linked to existing downloads, including those in custom download locations, as long as the folder name matches the item ID and the filenames remain unchanged or/and with the correct sidecar.
+
+Additionally, this update resolves any remaining download-related issues for users who previously had version 1.18.0 installed.
+
+### Added
+
+- Added download recovery to find and restore local downloads missing from the library
+- Added offline access to downloads when signing in again is required
+
+### Fixed
+
+- Fixed sign-in and session refresh issues while preserving local account data
+- Fixed access to existing downloads after changes to the default download folder
+
 ## 1.18.1
 
 ### Fixed
