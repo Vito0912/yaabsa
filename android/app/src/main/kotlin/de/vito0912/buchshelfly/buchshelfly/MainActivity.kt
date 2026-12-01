@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.DocumentsContract
 import androidx.core.app.NotificationManagerCompat
 import androidx.documentfile.provider.DocumentFile
 import com.google.android.gms.wearable.MessageClient
@@ -22,6 +23,8 @@ import com.ryanheise.audioservice.AudioServicePlugin
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.Executors
 
 class MainActivity : AudioServiceFragmentActivity() {
 	companion object {
@@ -42,6 +45,8 @@ class MainActivity : AudioServiceFragmentActivity() {
 	}
 
 	private val widgetCommandHandler = Handler(Looper.getMainLooper())
+	private val safMainHandler = Handler(Looper.getMainLooper())
+	private val safExecutor = Executors.newSingleThreadExecutor()
 
 	private fun isWidgetSupportEnabled(): Boolean {
 		return WidgetRuntimeSupport.isWidgetSupportEnabled(applicationContext)
@@ -257,6 +262,9 @@ class MainActivity : AudioServiceFragmentActivity() {
 			.setMethodCallHandler { call, result ->
 				when (call.method) {
 					"prepareDownloadFile" -> handlePrepareDownloadFile(call, result)
+					"listTreeEntries" -> handleListSafTreeEntries(call, result)
+					"readTextFile" -> handleReadSafTextFile(call, result)
+					"deleteDocumentUri" -> handleDeleteSafDocumentUri(call, result)
 					else -> result.notImplemented()
 				}
 			}
@@ -523,6 +531,137 @@ class MainActivity : AudioServiceFragmentActivity() {
 		return current
 	}
 
+	private fun runSafUriTask(
+		call: MethodCall,
+		result: MethodChannel.Result,
+		argName: String,
+		errorCode: String,
+		action: (Uri) -> Any?,
+	) {
+		val rawUri = call.argument<String>(argName)?.trim().orEmpty()
+		if (rawUri.isEmpty()) {
+			result.error("invalid_args", "${call.method} expects non-empty $argName.", null)
+			return
+		}
+
+		val uri = try {
+			Uri.parse(rawUri)
+		} catch (e: Exception) {
+			result.error("invalid_uri", "Invalid $argName: ${e.message}", null)
+			return
+		}
+
+		if (uri.scheme != "content") {
+			result.error("invalid_uri", "$argName must be a content:// URI.", null)
+			return
+		}
+
+		safExecutor.execute {
+			try {
+				val value = action(uri)
+				safMainHandler.post { result.success(value) }
+			} catch (e: SecurityException) {
+				safMainHandler.post { result.error("permission_revoked", "SAF permission denied: ${e.message}", null) }
+			} catch (e: IllegalArgumentException) {
+				safMainHandler.post { result.error("file_too_large", e.message, null) }
+			} catch (e: Exception) {
+				safMainHandler.post { result.error(errorCode, "${call.method} failed: ${e.message}", null) }
+			}
+		}
+	}
+
+	private fun handleListSafTreeEntries(call: MethodCall, result: MethodChannel.Result) {
+		val maxDepth = (call.argument<Int>("maxDepth") ?: 4).coerceIn(1, 8)
+		runSafUriTask(call, result, "rootTreeUri", "saf_list_failed") { rootTreeUri ->
+			val rootDirectory = DocumentFile.fromTreeUri(applicationContext, rootTreeUri)
+			if (rootDirectory == null || !rootDirectory.exists() || !rootDirectory.isDirectory || !rootDirectory.canRead()) {
+				throw SecurityException("Selected SAF root directory is not accessible.")
+			}
+
+			val entries = ArrayList<Map<String, Any?>>()
+			val visitedUris = HashSet<String>()
+
+			fun walk(directory: DocumentFile, prefix: String, depth: Int) {
+				if (depth > maxDepth) {
+					return
+				}
+
+				val children = try {
+					directory.listFiles()
+				} catch (_: SecurityException) {
+					emptyArray()
+				}
+
+				for (child in children) {
+					val childUri = child.uri.toString()
+					if (!visitedUris.add(childUri)) {
+						continue
+					}
+
+					val name = child.name ?: continue
+					val relativePath = if (prefix.isEmpty()) name else "$prefix/$name"
+					val isDirectory = child.isDirectory
+
+					entries.add(
+						mapOf(
+							"uri" to childUri,
+							"name" to name,
+							"relativePath" to relativePath,
+							"isDirectory" to isDirectory,
+							"size" to (if (isDirectory) 0L else child.length()),
+						)
+					)
+
+					if (isDirectory && depth < maxDepth) {
+						walk(child, relativePath, depth + 1)
+					}
+				}
+			}
+
+			walk(rootDirectory, "", 0)
+			entries
+		}
+	}
+
+	private fun handleReadSafTextFile(call: MethodCall, result: MethodChannel.Result) {
+		val maxBytes = (call.argument<Int>("maxBytes") ?: 2097152).coerceIn(1024, 16777216)
+		runSafUriTask(call, result, "documentUri", "read_failed") { documentUri ->
+			val input = contentResolver.openInputStream(documentUri)
+				?: throw IllegalStateException("Could not open SAF document stream.")
+
+			input.use { stream ->
+				val buffer = ByteArray(8192)
+				val output = ByteArrayOutputStream()
+				var total = 0
+
+				while (true) {
+					val read = stream.read(buffer)
+					if (read < 0) {
+						break
+					}
+					total += read
+					if (total > maxBytes) {
+						throw IllegalArgumentException("SAF document exceeds maxBytes ($maxBytes).")
+					}
+					output.write(buffer, 0, read)
+				}
+
+				output.toString(Charsets.UTF_8.name())
+			}
+		}
+	}
+
+	private fun handleDeleteSafDocumentUri(call: MethodCall, result: MethodChannel.Result) {
+		runSafUriTask(call, result, "documentUri", "delete_failed") { documentUri ->
+			val doc = DocumentFile.fromSingleUri(applicationContext, documentUri)
+			if (doc == null || !doc.exists()) {
+				true
+			} else {
+				doc.delete() || DocumentsContract.deleteDocument(contentResolver, documentUri)
+			}
+		}
+	}
+
 	private fun handleWidgetLaunchIntent(intent: Intent?) {
 		if (!isWidgetSupportEnabled()) {
 			return
@@ -748,6 +887,7 @@ class MainActivity : AudioServiceFragmentActivity() {
 	}
 
 	override fun onDestroy() {
+		safExecutor.shutdown()
 		wearMessageListener?.let { messageClient?.removeListener(it) }
 
 		val isServiceRunning = try {

@@ -5,12 +5,13 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:background_downloader/background_downloader.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:yaabsa/util/globals.dart';
 import 'package:yaabsa/util/logger.dart';
 import 'package:yaabsa/util/l10n.dart';
 
 const applicationDocumentsDownloadBase = 'application-documents';
 const systemDownloadsDownloadBase = 'system-downloads';
+const defaultDownloadDirectoryName = 'yaabsa';
+const legacyUppercaseDownloadDirectoryName = 'Yaabsa';
 
 class DownloadTaskDestination {
   const DownloadTaskDestination._({
@@ -229,7 +230,7 @@ Future<DownloadTaskDestination> resolveDownloadTaskDestination(
     if (downloadsDir != null) {
       return DownloadTaskDestination.path(
         baseDirectory: BaseDirectory.root,
-        directory: p.join(downloadsDir.path, appName, itemId),
+        directory: p.join(downloadsDir.path, defaultDownloadDirectoryName, itemId),
         storageBasePath: systemDownloadsDownloadBase,
       );
     }
@@ -237,7 +238,40 @@ Future<DownloadTaskDestination> resolveDownloadTaskDestination(
 
   return DownloadTaskDestination.path(
     baseDirectory: BaseDirectory.applicationDocuments,
-    directory: '$appName/$itemId',
+    directory: '$defaultDownloadDirectoryName/$itemId',
     storageBasePath: applicationDocumentsDownloadBase,
   );
+}
+
+Future<List<({String baseToken, String basePath})>> resolveDefaultDownloadBaseRoots() async {
+  if (kIsWeb) {
+    return const <({String baseToken, String basePath})>[];
+  }
+
+  final roots = <({String baseToken, String basePath})>[];
+  final seenPaths = <String>{};
+
+  if (Platform.isLinux || Platform.isWindows) {
+    try {
+      final downloadsDir = await getDownloadsDirectory();
+      if (downloadsDir != null && downloadsDir.path.isNotEmpty) {
+        final normalized = p.normalize(downloadsDir.path);
+        if (seenPaths.add(normalized)) {
+          roots.add((baseToken: systemDownloadsDownloadBase, basePath: downloadsDir.path));
+        }
+      }
+    } catch (_) {}
+  }
+
+  try {
+    final documentsDir = await getApplicationDocumentsDirectory();
+    if (documentsDir.path.isNotEmpty) {
+      final normalized = p.normalize(documentsDir.path);
+      if (seenPaths.add(normalized)) {
+        roots.add((baseToken: applicationDocumentsDownloadBase, basePath: documentsDir.path));
+      }
+    }
+  } catch (_) {}
+
+  return roots;
 }

@@ -3,8 +3,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:yaabsa/util/development_identity.dart';
+import 'package:yaabsa/util/logger.dart';
 
 part 'auth_secret_store.g.dart';
+
+String? nonEmptyAuthSecret(String? value) {
+  if (value == null || value.trim().isEmpty) {
+    return null;
+  }
+
+  return value;
+}
 
 class AuthSecrets {
   const AuthSecrets({this.legacyToken, this.accessToken, this.refreshToken, this.apiKey});
@@ -14,9 +23,23 @@ class AuthSecrets {
   final String? refreshToken;
   final String? apiKey;
 
-  bool get hasAny => legacyToken != null || accessToken != null || refreshToken != null || apiKey != null;
+  bool get hasLegacyToken => nonEmptyAuthSecret(legacyToken) != null;
 
-  String? get preferredAuthToken => apiKey ?? accessToken ?? legacyToken;
+  bool get hasAccessToken => nonEmptyAuthSecret(accessToken) != null;
+
+  bool get hasRefreshToken => nonEmptyAuthSecret(refreshToken) != null;
+
+  bool get hasApiKey => nonEmptyAuthSecret(apiKey) != null;
+
+  bool get hasAny => hasLegacyToken || hasAccessToken || hasRefreshToken || hasApiKey;
+
+  String? get preferredAuthToken {
+    return nonEmptyAuthSecret(apiKey) ?? nonEmptyAuthSecret(accessToken) ?? nonEmptyAuthSecret(legacyToken);
+  }
+
+  String presenceSummary() {
+    return 'legacy=$hasLegacyToken access=$hasAccessToken refresh=$hasRefreshToken apiKey=$hasApiKey';
+  }
 }
 
 class AuthSecretsUnavailableException implements Exception {
@@ -62,8 +85,22 @@ class AuthSecretStore {
   static const String _refreshTokenKey = 'refreshToken';
   static const String _apiKeyKey = 'apiKey';
   static const MethodChannel _iosKeychainMigrationChannel = MethodChannel('de.vito0912.yaabsa/auth_secret_migration');
+  final Map<String, String> _lastLoggedPresenceByUser = <String, String>{};
 
   String _key(String userId, String field) => '${developmentStoragePrefix}auth.$userId.$field';
+
+  String _errorCategory(Object error) {
+    if (isKeyringLockedError(error)) {
+      return 'keyringLocked';
+    }
+    if (error is PlatformException) {
+      final code = error.code.trim();
+      if (code.isNotEmpty) {
+        return 'platformError:$code';
+      }
+    }
+    return 'storageUnavailable';
+  }
 
   Future<String?> readSpeechProviderApiKey(String providerId) async {
     try {
@@ -100,8 +137,25 @@ class AuthSecretStore {
         _readField(_key(userId, _apiKeyKey)),
       ]);
 
-      return AuthSecrets(legacyToken: values[0], accessToken: values[1], refreshToken: values[2], apiKey: values[3]);
+      final secrets = AuthSecrets(
+        legacyToken: values[0],
+        accessToken: values[1],
+        refreshToken: values[2],
+        apiKey: values[3],
+      );
+      final summary = secrets.presenceSummary();
+      if (_lastLoggedPresenceByUser[userId] != summary) {
+        _lastLoggedPresenceByUser[userId] = summary;
+        logger('credentialRead=success $summary', tag: 'AuthSecretStore', level: InfoLevel.debug);
+      }
+      return secrets;
     } catch (error, stackTrace) {
+      _lastLoggedPresenceByUser.remove(userId);
+      logger(
+        'credentialRead=unavailable category=${_errorCategory(error)}',
+        tag: 'AuthSecretStore',
+        level: InfoLevel.warning,
+      );
       throw AuthSecretsUnavailableException(error: error, stackTrace: stackTrace);
     }
   }
@@ -114,25 +168,43 @@ class AuthSecretStore {
     String? apiKey,
     bool clearMissing = false,
   }) async {
+    _lastLoggedPresenceByUser.remove(userId);
     try {
       await _writeField(userId, _legacyTokenKey, legacyToken, clearMissing);
       await _writeField(userId, _accessTokenKey, accessToken, clearMissing);
       await _writeField(userId, _refreshTokenKey, refreshToken, clearMissing);
       await _writeField(userId, _apiKeyKey, apiKey, clearMissing);
     } catch (error, stackTrace) {
+      logger(
+        'credentialWrite=unavailable category=${_errorCategory(error)}',
+        tag: 'AuthSecretStore',
+        level: InfoLevel.warning,
+      );
       throw AuthSecretsUnavailableException(error: error, stackTrace: stackTrace);
     }
   }
 
   Future<void> deleteForUser(String userId) async {
+    _lastLoggedPresenceByUser.remove(userId);
+    final keys = <String>[
+      _key(userId, _legacyTokenKey),
+      _key(userId, _accessTokenKey),
+      _key(userId, _refreshTokenKey),
+      _key(userId, _apiKeyKey),
+    ];
+
     try {
       await Future.wait<void>([
-        _storage.delete(key: _key(userId, _legacyTokenKey)),
-        _storage.delete(key: _key(userId, _accessTokenKey)),
-        _storage.delete(key: _key(userId, _refreshTokenKey)),
-        _storage.delete(key: _key(userId, _apiKeyKey)),
+        for (final key in keys) _storage.delete(key: key),
+        if (!identical(_storage, _legacyStorage))
+          for (final key in keys) _legacyStorage.delete(key: key),
       ]);
     } catch (error, stackTrace) {
+      logger(
+        'credentialDelete=unavailable category=${_errorCategory(error)}',
+        tag: 'AuthSecretStore',
+        level: InfoLevel.warning,
+      );
       throw AuthSecretsUnavailableException(error: error, stackTrace: stackTrace);
     }
   }
@@ -150,6 +222,9 @@ class AuthSecretStore {
 
     if (clearMissing) {
       await _storage.delete(key: fieldKey);
+      if (!identical(_storage, _legacyStorage)) {
+        await _legacyStorage.delete(key: fieldKey);
+      }
     }
   }
 

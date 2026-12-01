@@ -11,6 +11,7 @@ import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/database/auth_secret_store.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/screens/auth/sign_in.dart';
+import 'package:yaabsa/screens/downloads/download_recovery_screen.dart';
 import 'package:yaabsa/screens/item/library_item_view.dart';
 import 'package:yaabsa/screens/layout_home.dart';
 import 'package:yaabsa/screens/main/author_detail_view.dart';
@@ -50,19 +51,30 @@ class _ActiveUserIdNotifier extends ChangeNotifier {
         _updateKeyringUnavailable(false);
       }
     }, fireImmediately: true);
+    _authSessionSubscription = containerRef.listen<AuthSessionStatus>(activeUserAuthSessionProvider, (previous, next) {
+      if (next == AuthSessionStatus.ready || next == AuthSessionStatus.signedOut) {
+        _offlineBypass = false;
+      }
+      _updateReauthenticationRequired(next == AuthSessionStatus.reauthenticationRequired);
+    }, fireImmediately: true);
     unawaited(_loadInitialValue());
   }
 
   final AppDatabase _db;
   late final StreamSubscription<dynamic> _subscription;
   late final ProviderSubscription<AsyncValue<User?>> _currentUserSubscription;
+  late final ProviderSubscription<AuthSessionStatus> _authSessionSubscription;
   String? _activeUserId;
   bool _isInitialized = false;
   bool _keyringUnavailable = false;
+  bool _reauthenticationRequired = false;
+  bool _offlineBypass = false;
 
   String? get activeUserId => _activeUserId;
   bool get isInitialized => _isInitialized;
   bool get keyringUnavailable => _keyringUnavailable;
+  bool get reauthenticationRequired => _reauthenticationRequired;
+  bool get offlineBypass => _offlineBypass;
 
   Future<void> _loadInitialValue() async {
     if (_isInitialized) {
@@ -78,13 +90,17 @@ class _ActiveUserIdNotifier extends ChangeNotifier {
   }
 
   void _updateState(String? nextUserId, {required bool initialized}) {
-    final changed = _activeUserId != nextUserId || _isInitialized != initialized;
+    final userChanged = _activeUserId != nextUserId;
+    final changed = userChanged || _isInitialized != initialized;
     logger(
       '[_ActiveUserIdNotifier] _updateState: currentActiveUserId=$_activeUserId, nextActiveUserId=$nextUserId, currentInitialized=$_isInitialized, nextInitialized=$initialized, changed=$changed',
       tag: 'Router',
     );
     _activeUserId = nextUserId;
     _isInitialized = initialized;
+    if (userChanged) {
+      _offlineBypass = false;
+    }
 
     if (changed) {
       logger('[_ActiveUserIdNotifier] calling notifyListeners()', tag: 'Router');
@@ -106,15 +122,44 @@ class _ActiveUserIdNotifier extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _updateReauthenticationRequired(bool required) {
+    if (_reauthenticationRequired == required) {
+      return;
+    }
+
+    _reauthenticationRequired = required;
+    notifyListeners();
+  }
+
+  void setOfflineBypass(bool enabled) {
+    if (_offlineBypass == enabled) {
+      return;
+    }
+
+    _offlineBypass = enabled;
+    notifyListeners();
+  }
+
   @override
   void dispose() {
     _subscription.cancel();
     _currentUserSubscription.close();
+    _authSessionSubscription.close();
     super.dispose();
   }
 }
 
 final _activeUserIdNotifier = _ActiveUserIdNotifier();
+
+bool get isOfflineAuthBypassActive => _activeUserIdNotifier.offlineBypass;
+
+void enterOfflineDownloadsBypass() {
+  _activeUserIdNotifier.setOfflineBypass(true);
+}
+
+void clearOfflineDownloadsBypass() {
+  _activeUserIdNotifier.setOfflineBypass(false);
+}
 
 Page<void> _buildAdaptiveHomeShellPage(BuildContext context, GoRouterState state, Widget child) {
   return NoTransitionPage<void>(key: state.pageKey, child: child);
@@ -168,16 +213,29 @@ final globalRouter = GoRouter(
     }
 
     if (isBootRoute) {
-      return activeUserId == null ? '/add-user' : '/';
+      if (activeUserId == null) {
+        return '/add-user';
+      }
+      if (_activeUserIdNotifier.reauthenticationRequired && !_activeUserIdNotifier.offlineBypass) {
+        return '/add-user?reauthenticate=1';
+      }
+      return '/';
     }
 
     if (activeUserId == null && !isLoginRoute) {
       return '/add-user';
     }
 
+    if (_activeUserIdNotifier.reauthenticationRequired && !_activeUserIdNotifier.offlineBypass && !isLoginRoute) {
+      return '/add-user?reauthenticate=1';
+    }
+
     if (AaosService.instance.currentState.isAutomotiveDevice) {
       final loc = state.matchedLocation;
-      final isSettingsRoute = loc == MainSettingsScreen.routeName || loc.startsWith('/settings/');
+      final isSettingsRoute =
+          loc == MainSettingsScreen.routeName ||
+          loc.startsWith('/settings/') ||
+          loc == DownloadRecoveryScreen.routeName;
 
       if (loc != '/' && !isLoginRoute && !isSettingsRoute) {
         return '/?tab=settings';
@@ -276,6 +334,10 @@ final globalRouter = GoRouter(
                           redirect: (context, state) => SettingsRoutes.playerStartupBackground,
                         ),
                       ],
+                    ),
+                    GoRoute(
+                      path: DownloadRecoveryScreen.routeName,
+                      builder: (context, state) => const DownloadRecoveryScreen(),
                     ),
                     GoRoute(
                       path: '/item/:id',

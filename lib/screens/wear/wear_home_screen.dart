@@ -28,8 +28,10 @@ class WearHomeScreen extends ConsumerWidget {
       );
     }
 
+    final authSession = ref.watch(activeUserAuthSessionProvider);
     final user = currentUser.value;
-    return _WearUserNavigator(key: ValueKey((user?.id, user?.server?.url)), signedIn: user != null);
+    final signedIn = user != null && authSession == AuthSessionStatus.ready;
+    return _WearUserNavigator(key: ValueKey((user?.id, user?.server?.url, signedIn)), signedIn: signedIn);
   }
 }
 

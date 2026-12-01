@@ -1,11 +1,14 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:yaabsa/components/app/downloads/download_list_tile.dart';
 import 'package:yaabsa/components/common/connection_issue_view.dart';
 import 'package:yaabsa/provider/common/stored_downloads_provider.dart';
 import 'package:yaabsa/components/app/downloads/download_files_sheet.dart';
 import 'package:yaabsa/models/internal_download.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
+import 'package:yaabsa/screens/downloads/download_recovery_screen.dart';
 import 'package:yaabsa/util/globals.dart';
 import 'package:yaabsa/util/l10n.dart';
+import 'package:yaabsa/util/router.dart' show clearOfflineDownloadsBypass, isOfflineAuthBypassActive;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -143,9 +146,49 @@ class _DownloadsState extends ConsumerState<Downloads> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(messages.join('\n'))));
   }
 
+  Widget _buildOfflineBanner(BuildContext context, {required double horizontalPadding}) {
+    if (!isOfflineAuthBypassActive) {
+      return const SizedBox.shrink();
+    }
+
+    final l10n = context.l10n;
+    final colors = Theme.of(context).colorScheme;
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1120),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(horizontalPadding, 8, horizontalPadding, 4),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(color: colors.secondaryContainer, borderRadius: BorderRadius.circular(16)),
+            child: Row(
+              children: [
+                Icon(Icons.cloud_off_rounded, color: colors.onSecondaryContainer, size: 20),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(l10n.downloadRecoveryOfflineBanner, style: TextStyle(color: colors.onSecondaryContainer)),
+                ),
+                const SizedBox(width: 8),
+                TextButton(
+                  onPressed: () {
+                    clearOfflineDownloadsBypass();
+                    context.go('/add-user?reauthenticate=1');
+                  },
+                  child: Text(l10n.actionSignIn),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final currentUser = ref.watch(currentUserProvider);
+    final horizontalPadding = context.isMobile ? 12.0 : 24.0;
 
     return currentUser.when(
       data: (user) {
@@ -185,17 +228,32 @@ class _DownloadsState extends ConsumerState<Downloads> {
                         .toList(growable: false),
                 };
                 if (downloads.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.download_for_offline_outlined, size: 48),
-                        const SizedBox(height: 16),
-                        Text(context.l10n.offlineLibraryEmptyTitle),
-                        const SizedBox(height: 8),
-                        Text(context.l10n.offlineLibraryEmptyMessage),
-                      ],
-                    ),
+                  return Column(
+                    children: [
+                      _buildOfflineBanner(context, horizontalPadding: horizontalPadding),
+                      Expanded(
+                        child: Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.download_for_offline_outlined, size: 48),
+                              const SizedBox(height: 16),
+                              Text(context.l10n.offlineLibraryEmptyTitle),
+                              const SizedBox(height: 8),
+                              Text(context.l10n.offlineLibraryEmptyMessage),
+                              if (!kIsWeb) ...[
+                                const SizedBox(height: 16),
+                                OutlinedButton.icon(
+                                  onPressed: () => context.push(DownloadRecoveryScreen.routeName),
+                                  icon: const Icon(Icons.restore_rounded),
+                                  label: Text(context.l10n.actionRecoverDownloads),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   );
                 }
 
@@ -215,11 +273,11 @@ class _DownloadsState extends ConsumerState<Downloads> {
                 }
 
                 final selectedDownloads = downloads.where(_isSelected).toList(growable: false);
-                final horizontalPadding = context.isMobile ? 12.0 : 24.0;
 
                 return Column(
                   children: [
                     if (_isDeleting) const YaabsaLinearProgressIndicator(minHeight: 2),
+                    _buildOfflineBanner(context, horizontalPadding: horizontalPadding),
                     Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 1120),
@@ -235,6 +293,12 @@ class _DownloadsState extends ConsumerState<Downloads> {
                                   style: Theme.of(context).textTheme.labelLarge,
                                 ),
                               ),
+                              if (!_selectionMode && !kIsWeb)
+                                IconButton(
+                                  tooltip: context.l10n.actionRecoverDownloads,
+                                  onPressed: _isDeleting ? null : () => context.push(DownloadRecoveryScreen.routeName),
+                                  icon: const Icon(Icons.restore_rounded),
+                                ),
                               if (!_selectionMode)
                                 TextButton.icon(
                                   onPressed: _isDeleting ? null : () => _setSelectionMode(true),

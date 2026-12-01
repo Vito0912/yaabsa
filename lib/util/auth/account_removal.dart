@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:yaabsa/api/me/user.dart';
 import 'package:yaabsa/api/routes/abs_api.dart';
 import 'package:yaabsa/database/app_database.dart';
+import 'package:yaabsa/util/interceptors/auth_refresh_interceptor.dart';
 import 'package:yaabsa/util/logger.dart';
 import 'package:yaabsa/util/network/dio_factory.dart';
 
@@ -9,7 +10,8 @@ Future<bool> removeStoredAccount({required AppDatabase db, required User user}) 
   await _notifyServerLogout(user);
 
   final activeUserId = (await db.getGlobalSetting('activeUserId'))?.value;
-  await db.deleteStoredUser(user.id);
+  AuthRefreshInterceptor.bumpSessionRevision(user.id);
+  await db.removeStoredAccountPermanently(user.id);
 
   return activeUserId == user.id;
 }

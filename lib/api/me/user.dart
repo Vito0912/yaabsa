@@ -39,5 +39,15 @@ abstract class User with _$User {
 
   factory User.fromJson(Map<String, dynamic> json) => _$UserFromJson(json);
 
-  String? get preferredAuthToken => apiKey ?? accessToken ?? token;
+  String? get preferredAuthToken {
+    return _nonEmptyToken(apiKey) ?? _nonEmptyToken(accessToken) ?? _nonEmptyToken(token);
+  }
+}
+
+String? _nonEmptyToken(String? value) {
+  if (value == null || value.trim().isEmpty) {
+    return null;
+  }
+
+  return value;
 }

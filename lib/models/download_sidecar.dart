@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:yaabsa/models/internal_media.dart';
 
 part 'download_sidecar.freezed.dart';
 part 'download_sidecar.g.dart';
@@ -24,6 +25,12 @@ abstract class DownloadSidecar with _$DownloadSidecar {
     @JsonKey(name: 'fileMimeType') String? fileMimeType,
     @JsonKey(name: 'coverPath') String? coverPath,
     @JsonKey(name: 'createdAt') required int createdAtEpochMs,
+    @JsonKey(name: 'downloadType') String? downloadType,
+    @JsonKey(name: 'expectedFileCount') int? expectedFileCount,
+    @JsonKey(name: 'fileSize') int? fileSize,
+    @JsonKey(name: 'track') InternalTrack? track,
+    @JsonKey(name: 'itemSnapshot') Map<String, dynamic>? itemSnapshot,
+    @JsonKey(name: 'episodeSnapshot') Map<String, dynamic>? episodeSnapshot,
   }) = _DownloadSidecar;
 
   factory DownloadSidecar.fromJson(Map<String, dynamic> json) => _$DownloadSidecarFromJson(json);

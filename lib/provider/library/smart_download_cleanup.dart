@@ -41,7 +41,7 @@ extension _SmartDownloadCleanup on SmartDownloadManager {
       if (now - retentionStart < graceMillis) {
         continue;
       }
-      if (await downloadHandler.hasActiveTask(entry.itemId, episodeId: entry.episodeId)) {
+      if (await downloadHandler.hasActiveTask(entry.itemId, episodeId: entry.episodeId, userId: userId)) {
         continue;
       }
       _throwIfReconcileStale(generation, userId);
@@ -53,11 +53,13 @@ extension _SmartDownloadCleanup on SmartDownloadManager {
       );
       _throwIfReconcileStale(generation, userId);
       if (download != null) {
-        await downloadHandler.deleteDownloadedItem(download, userId: userId);
+        final result = await downloadHandler.deleteDownloadedItem(download, userId: userId);
         _throwIfReconcileStale(generation, userId);
-        snapshot.stored.remove(key);
-        snapshot.completeKeys.remove(key);
-        snapshot.downloadsByReference.remove(key);
+        if (result.failedFiles == 0) {
+          snapshot.stored.remove(key);
+          snapshot.completeKeys.remove(key);
+          snapshot.downloadsByReference.remove(key);
+        }
       }
     }
   }

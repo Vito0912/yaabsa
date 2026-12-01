@@ -10,6 +10,8 @@ import 'package:yaabsa/provider/library/personalized_library_provider.dart';
 import 'package:yaabsa/provider/library/pinned_shelf_provider.dart';
 
 void invalidateUserScopedProviders(dynamic ref) {
+  ref.invalidate(activeUserReauthenticationReasonProvider);
+  ref.invalidate(activeUserAuthSessionProvider);
   ref.invalidate(absApiProvider);
   ref.invalidate(userLibrariesProvider);
   ref.invalidate(selectedLibraryIdProvider);

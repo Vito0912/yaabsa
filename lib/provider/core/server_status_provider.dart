@@ -213,7 +213,7 @@ Future<void> _onServerReachable(Ref ref, {required bool reconnected}) async {
 
     final AppDatabase db = ref.read(appDatabaseProvider);
     final sessionRepository = ref.read(sessionRepositoryProvider);
-    final users = await db.getAllStoredUsers();
+    final users = await db.getAllStoredUsersMetadata();
     final userIds = users.map((user) => user.id).toSet();
 
     final offlineSync = await db.getAllSyncs();
@@ -224,12 +224,12 @@ Future<void> _onServerReachable(Ref ref, {required bool reconnected}) async {
 
       for (final sync in sortedSyncs) {
         if (!userIds.contains(sync.userId)) {
+          final rowExists = await db.hasStoredUserRow(sync.userId);
           logger(
-            'Deleting sync ${sync.sessionId} because user ${sync.userId} no longer exists.',
+            'Retaining pending sync ${sync.sessionId} for user=${sync.userId} (userRowExists=$rowExists).',
             tag: 'ServerStatusProvider',
-            level: InfoLevel.debug,
+            level: InfoLevel.warning,
           );
-          await db.deleteSync(sync.sessionId);
           continue;
         }
 
@@ -316,7 +316,7 @@ Future<void> _setActiveConnection({
       activeApi.dio.options.baseUrl = server.url;
     }
 
-    await ref.read(appDatabaseProvider).addOrUpdateStoredUser(currentUser);
+    await ref.read(appDatabaseProvider).updateStoredUserMetadata(currentUser);
   } catch (e, s) {
     logger(
       'Failed to persist server connection switch for user ${currentUser.id}: $e\n$s',

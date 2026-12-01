@@ -9,12 +9,12 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:yaabsa/api/me/login.dart';
-import 'package:yaabsa/api/me/server.dart';
 import 'package:yaabsa/api/routes/abs_api.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/database/auth_secret_store.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/provider/core/user_scope_invalidation.dart';
+import 'package:yaabsa/util/auth/account_sign_in.dart';
 import 'package:yaabsa/util/development_identity.dart';
 import 'package:yaabsa/util/globals.dart' show audioHandler;
 import 'package:yaabsa/util/logger.dart';
@@ -241,63 +241,40 @@ class OidcState extends _$OidcState {
       final serverDefaultLibraryId = loginData.userDefaultLibraryId;
 
       final token = loggedInUser.preferredAuthToken;
-      ABSApi? authenticatedApi;
-      if (token != null && token.isNotEmpty) {
-        authenticatedApi = ABSApi(
-          dio: createNativeDio(
-            options: BaseOptions(
-              baseUrl: serverUrl,
-              connectTimeout: const Duration(milliseconds: 5000),
-              receiveTimeout: const Duration(milliseconds: 3000),
-              headers: baseHeaders.isEmpty ? null : baseHeaders,
-            ),
-          ),
-          basePathOverride: serverUrl,
-        );
-        authenticatedApi.setBearerAuth('BearerAuth', token);
+      if (token == null || token.trim().isEmpty) {
+        throw Exception('Server OIDC callback did not return a usable credential.');
       }
 
-      final db = ref.read(appDatabaseProvider);
-      await db.addOrUpdateStoredUser(
-        loggedInUser.copyWith(
-          server: Server.fromExternalAddress(
-            externalAddress: serverUrl,
+      final authenticatedApi = ABSApi(
+        dio: createNativeDio(
+          options: BaseOptions(
+            baseUrl: serverUrl,
+            connectTimeout: const Duration(milliseconds: 5000),
+            receiveTimeout: const Duration(milliseconds: 3000),
             headers: baseHeaders.isEmpty ? null : baseHeaders,
-            activeConnection: ServerConnection.external,
           ),
         ),
+        basePathOverride: serverUrl,
       );
+      authenticatedApi.setBearerAuth('BearerAuth', token);
 
-      final normalizedDefaultLibraryId = serverDefaultLibraryId.trim();
-      if (normalizedDefaultLibraryId.isNotEmpty) {
-        await db.setUserSetting(loggedInUser.id, 'selectedLibraryId', normalizedDefaultLibraryId);
+      final db = ref.read(appDatabaseProvider);
+      try {
+        await storeSignedInAccount(
+          db: db,
+          user: loggedInUser,
+          serverUrl: serverUrl,
+          headers: baseHeaders,
+          api: authenticatedApi,
+          serverDefaultLibraryId: serverDefaultLibraryId,
+        );
+      } finally {
+        authenticatedApi.dio.close(force: true);
       }
-
-      if (authenticatedApi != null) {
-        try {
-          final librariesResponse = await authenticatedApi.getLibraryApi().getLibraries();
-          final libraries = librariesResponse.data?.libraries;
-          if (libraries != null && libraries.isNotEmpty) {
-            final hasValidDefault =
-                normalizedDefaultLibraryId.isNotEmpty &&
-                libraries.any((library) => library.id == normalizedDefaultLibraryId);
-            final selectedLibraryId = hasValidDefault ? normalizedDefaultLibraryId : libraries.first.id;
-            if (selectedLibraryId.isNotEmpty) {
-              await db.setUserSetting(loggedInUser.id, 'selectedLibraryId', selectedLibraryId);
-            }
-          }
-        } catch (e, s) {
-          logger(
-            'OIDC callback failed pre-fetching library details: $e\n$s',
-            tag: 'OidcProvider',
-            level: InfoLevel.warning,
-          );
-        }
-      }
-
-      await db.setActiveUserId(loggedInUser.id);
 
       ref.invalidate(allStoredUsersProvider);
+      ref.invalidate(activeUserReauthenticationReasonProvider);
+      ref.invalidate(activeUserAuthSessionProvider);
       ref.invalidate(currentUserProvider);
       invalidateUserScopedProviders(ref);
 

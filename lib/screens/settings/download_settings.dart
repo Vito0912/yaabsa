@@ -15,6 +15,7 @@ import 'package:yaabsa/components/settings/settings_switch_tile.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/database/settings_manager.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
+import 'package:yaabsa/screens/downloads/download_recovery_screen.dart';
 import 'package:yaabsa/screens/settings/settings_page_scaffold.dart';
 import 'package:yaabsa/util/download_destination.dart';
 import 'package:yaabsa/util/globals.dart' show downloadHandler;
@@ -153,6 +154,13 @@ class _DownloadSettingsState extends ConsumerState<DownloadSettings> {
                           title: context.l10n.settingSmartDownloads,
                           onTap: () => context.push('/settings/library/smart-downloads'),
                         ),
+                        if (!kIsWeb)
+                          SettingsNavigationItem(
+                            icon: Icons.restore_rounded,
+                            title: context.l10n.actionRecoverDownloads,
+                            subtitle: context.l10n.settingRecoverDownloadsDescription,
+                            onTap: () => context.push(DownloadRecoveryScreen.routeName),
+                          ),
                       ],
                       settings: [
                         StreamBuilder<UserSettingEntry?>(
