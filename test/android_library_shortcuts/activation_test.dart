@@ -271,16 +271,13 @@ void main() {
     expect(Library.fromJson(jsonDecode(snapshot!) as Map<String, dynamic>), selected);
   });
 
-  // keep a saved target until live membership can prove that it was removed
-  test('cached membership cannot replace the saved selection', () async {
+  test('offline membership preserves the saved selection until verified removal', () async {
     final db = AppDatabase.connect(DatabaseConnection(NativeDatabase.memory()));
-    final live = Completer<({String scope, List<Library> libraries})>();
     final container = ProviderContainer(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
         currentUserProvider.overrideWith((_) => Stream.value(user)),
-        cachedUserLibrariesProvider.overrideWith((_) async => [selected]),
-        launcherLibraryCatalogProvider.overrideWith((_) => live.future),
+        cachedUserLibrariesProvider.overrideWith(_OfflineLibraries.new),
       ],
     );
     addTearDown(() async {
@@ -289,17 +286,45 @@ void main() {
     });
     await db.setGlobalSetting('activeUserId', user.id);
     await db.setUserSetting(user.id, 'selectedLibraryId', target.id);
-    container.read(launcherCatalogEnabledProvider.notifier).enable();
     container.listen(selectedLibraryIdProvider, (_, _) {});
 
-    await container.read(currentUserProvider.future).timeout(const Duration(seconds: 2));
-    await container.read(userLibrariesProvider.future).timeout(const Duration(seconds: 2));
-    // drain the queued fallback transaction before checking the saved id
+    await container.read(currentUserProvider.future);
+    await container.read(userLibrariesProvider.future);
     await Future<void>(() {});
     expect((await db.getUserSetting(user.id, 'selectedLibraryId'))?.value, target.id);
 
-    final fallback = db.watchUserSetting(user.id, 'selectedLibraryId').firstWhere((x) => x?.value == selected.id);
-    live.complete((scope: shortcutLibraryScope(user)!, libraries: [selected]));
+    final fallback = db.watchUserSetting(user.id, 'selectedLibraryId').firstWhere((entry) => entry?.value == selected.id);
+    container.read(cachedUserLibrariesProvider.notifier).acceptVerified(userId: user.id, libraries: [selected]);
     expect((await fallback.timeout(const Duration(seconds: 2)))?.value, selected.id);
   });
+
+  test('verified membership replaces the shared catalog used by the picker', () async {
+    final container = ProviderContainer(
+      overrides: [
+        currentUserProvider.overrideWith((_) => Stream.value(user)),
+        cachedUserLibrariesProvider.overrideWith(_CachedLibraries.new),
+        userLibrariesOrderProvider(user.id).overrideWith((_) => Stream.value('["target","selected"]')),
+      ],
+    );
+    addTearDown(container.dispose);
+    final subscription = container.listen(userLibrariesProvider, (_, _) {});
+    addTearDown(subscription.close);
+    await container.read(currentUserProvider.future);
+    await container.read(userLibrariesOrderProvider(user.id).future);
+    await container.read(cachedUserLibrariesProvider.future);
+
+    container.read(cachedUserLibrariesProvider.notifier).acceptVerified(userId: user.id, libraries: [selected, target]);
+    final libraries = await container.read(userLibrariesProvider.future);
+    expect(libraries, [target, selected]);
+  });
+}
+
+class _CachedLibraries extends CachedUserLibraries {
+  @override
+  Future<List<Library>?> build() async => [];
+}
+
+class _OfflineLibraries extends CachedUserLibraries {
+  @override
+  Future<List<Library>?> build() async => [_library('selected')];
 }

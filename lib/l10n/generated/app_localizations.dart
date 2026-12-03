@@ -16263,6 +16263,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not match chapters: {reason}'**
   String errorSingleBookChaptersFailed(String reason);
+
+  /// Library launcher shortcut setting
+  ///
+  /// In en, this message translates to:
+  /// **'App shortcuts'**
+  String get headingLibraryShortcuts;
+
+  /// Library launcher shortcut setting
+  ///
+  /// In en, this message translates to:
+  /// **'Choose up to three libraries for the app icon menu.'**
+  String get descriptionLibraryShortcuts;
+
+  /// Library launcher shortcut setting
+  ///
+  /// In en, this message translates to:
+  /// **'Add app shortcut'**
+  String get actionAddLibraryShortcut;
+
+  /// Library launcher shortcut setting
+  ///
+  /// In en, this message translates to:
+  /// **'Remove app shortcut'**
+  String get actionRemoveLibraryShortcut;
+
+  /// Library launcher shortcut setting
+  ///
+  /// In en, this message translates to:
+  /// **'Three shortcuts selected'**
+  String get statusLibraryShortcutLimit;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -190,19 +190,31 @@ class MyApp extends ConsumerWidget {
   }
 }
 
-class _ReadyApp extends ConsumerWidget {
+class _ReadyApp extends ConsumerStatefulWidget {
   const _ReadyApp();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ReadyApp> createState() => _ReadyAppState();
+}
+
+class _ReadyAppState extends ConsumerState<_ReadyApp> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        androidLibraryShortcuts.routerReady();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final themeSelection = watchAppThemeSelection(ref);
     final locale = ref.watch(localeProvider);
     ref.watch(localeEffectsProvider);
 
     ref.watch(mediaProgressProvider);
-
-    // allow warm shortcuts once the router is mounted
-    WidgetsBinding.instance.addPostFrameCallback((_) => androidLibraryShortcuts.routerReady());
 
     return MaterialApp.router(
       routerConfig: globalRouter,

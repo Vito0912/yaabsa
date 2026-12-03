@@ -10466,4 +10466,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String errorSingleBookChaptersFailed(String reason) {
     return 'Kapitel konnten nicht abgeglichen werden: $reason';
   }
+
+  @override
+  String get headingLibraryShortcuts => 'App-Verknüpfungen';
+
+  @override
+  String get descriptionLibraryShortcuts => 'Wähle bis zu drei Bibliotheken für das Menü des App-Symbols aus.';
+
+  @override
+  String get actionAddLibraryShortcut => 'App-Verknüpfung hinzufügen';
+
+  @override
+  String get actionRemoveLibraryShortcut => 'App-Verknüpfung entfernen';
+
+  @override
+  String get statusLibraryShortcutLimit => 'Drei Verknüpfungen ausgewählt';
 }

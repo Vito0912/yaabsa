@@ -2694,5 +2694,10 @@
   "statusMatchChaptersCancelled": "Nach {processed} Büchern angehalten. {updated} aktualisiert, {skipped} übersprungen, {failed} fehlgeschlagen",
   "statusSingleBookChaptersUpdated": "Kapitel für \"{title}\" aktualisiert",
   "statusSingleBookChaptersUnchanged": "Kapitel für \"{title}\" sind bereits aktuell",
-  "errorSingleBookChaptersFailed": "Kapitel konnten nicht abgeglichen werden: {reason}"
+  "errorSingleBookChaptersFailed": "Kapitel konnten nicht abgeglichen werden: {reason}",
+  "headingLibraryShortcuts": "App-Verknüpfungen",
+  "descriptionLibraryShortcuts": "Wähle bis zu drei Bibliotheken für das Menü des App-Symbols aus.",
+  "actionAddLibraryShortcut": "App-Verknüpfung hinzufügen",
+  "actionRemoveLibraryShortcut": "App-Verknüpfung entfernen",
+  "statusLibraryShortcutLimit": "Drei Verknüpfungen ausgewählt"
 }

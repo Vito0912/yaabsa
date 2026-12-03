@@ -60,9 +60,7 @@ class _AdminServerLibrariesViewState extends ConsumerState<AdminServerLibrariesV
     messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
-  // refresh both membership and its picker projection
   void _invalidateLibraryProviders() {
-    ref.invalidate(launcherLibraryCatalogProvider);
     ref.invalidate(cachedUserLibrariesProvider);
     ref.invalidate(userLibrariesProvider);
     ref.invalidate(selectedLibraryProvider);

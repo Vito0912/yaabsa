@@ -14505,5 +14505,15 @@
         "example": "No chapters found"
       }
     }
-  }
+  },
+  "headingLibraryShortcuts": "App shortcuts",
+  "@headingLibraryShortcuts": {"description": "Library launcher shortcut setting"},
+  "descriptionLibraryShortcuts": "Choose up to three libraries for the app icon menu.",
+  "@descriptionLibraryShortcuts": {"description": "Library launcher shortcut setting"},
+  "actionAddLibraryShortcut": "Add app shortcut",
+  "@actionAddLibraryShortcut": {"description": "Library launcher shortcut setting"},
+  "actionRemoveLibraryShortcut": "Remove app shortcut",
+  "@actionRemoveLibraryShortcut": {"description": "Library launcher shortcut setting"},
+  "statusLibraryShortcutLimit": "Three shortcuts selected",
+  "@statusLibraryShortcutLimit": {"description": "Library launcher shortcut setting"}
 }

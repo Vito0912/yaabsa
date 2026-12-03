@@ -10302,4 +10302,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String errorSingleBookChaptersFailed(String reason) {
     return 'Could not match chapters: $reason';
   }
+
+  @override
+  String get headingLibraryShortcuts => 'App shortcuts';
+
+  @override
+  String get descriptionLibraryShortcuts => 'Choose up to three libraries for the app icon menu.';
+
+  @override
+  String get actionAddLibraryShortcut => 'Add app shortcut';
+
+  @override
+  String get actionRemoveLibraryShortcut => 'Remove app shortcut';
+
+  @override
+  String get statusLibraryShortcutLimit => 'Three shortcuts selected';
 }
