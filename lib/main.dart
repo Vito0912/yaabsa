@@ -16,6 +16,7 @@ import 'package:yaabsa/util/l10n.dart';
 import 'package:yaabsa/util/globals.dart'
     show appName, audioHandler, containerRef, isAudioHandlerInitialized, packageInfo;
 import 'package:yaabsa/util/aaos_service.dart';
+import 'package:yaabsa/util/android_library_shortcuts.dart';
 import 'package:yaabsa/util/app_theme.dart';
 import 'package:yaabsa/util/changelog.dart';
 import 'package:yaabsa/util/handler/tray_handler.dart' show TrayManager;
@@ -94,7 +95,10 @@ void main() {
 
       await DesktopWindowState.initialize(settingsManager);
 
-      final initialization = _initializePlayback();
+      // resolve cold shortcuts before mounting the existing router
+      final initialization = _initializePlayback().then((_) {
+        return androidLibraryShortcuts.initialize(() => globalRouter.go('/'));
+      });
       unawaited(
         initialization.catchError((Object error, StackTrace stack) {
           logger('Startup initialization failed: $error\n$stack', tag: 'Main', level: InfoLevel.error);
@@ -196,6 +200,9 @@ class _ReadyApp extends ConsumerWidget {
     ref.watch(localeEffectsProvider);
 
     ref.watch(mediaProgressProvider);
+
+    // allow warm shortcuts once the router is mounted
+    WidgetsBinding.instance.addPostFrameCallback((_) => androidLibraryShortcuts.routerReady());
 
     return MaterialApp.router(
       routerConfig: globalRouter,
