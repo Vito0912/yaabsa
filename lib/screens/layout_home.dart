@@ -196,7 +196,7 @@ class _LayoutHomeState extends ConsumerState<LayoutHome> {
       case HomePrimaryView.latestEpisodes:
         return const LatestEpisodesView();
       case HomePrimaryView.library:
-        return const LibraryView();
+        return const LibraryView(usePrimaryQuery: true);
       case HomePrimaryView.podcastAdd:
         return const PodcastAddView();
       case HomePrimaryView.collections:

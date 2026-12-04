@@ -1220,6 +1220,8 @@
   "settingLibraryGridScaleDescription": "Skaliert Karten in allen Rasteransichten der Bibliothek",
   "settingCollapseSeries": "Serien einklappen",
   "settingCollapseSeriesDescription": "Bücher einer Serie zu einem einzelnen Eintrag zusammenfassen",
+  "settingRememberLibrarySort": "Bibliothekssortierung merken",
+  "settingRememberLibrarySortDescription": "Letzte Sortierung für jede Bibliothek dieses Kontos beibehalten",
   "settingViewSubtitles": "Bibliotheksuntertitel",
   "settingViewSubtitlesDescription": "Zusatzinformationen unter Bibliotheks-, Serien- und Autorenkarten festlegen",
   "settingShowShelfPlayButton": "Wiedergabeschaltfläche im Regal anzeigen",

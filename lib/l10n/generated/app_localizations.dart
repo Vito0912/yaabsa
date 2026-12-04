@@ -7414,6 +7414,18 @@ abstract class AppLocalizations {
   /// **'Collapse books in series into a single entry'**
   String get settingCollapseSeriesDescription;
 
+  /// Label for the account setting to remember each library's sort order
+  ///
+  /// In en, this message translates to:
+  /// **'Remember library sorting'**
+  String get settingRememberLibrarySort;
+
+  /// Supporting text for the setting to remember each library's sort order
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the last sort order for each library in this account'**
+  String get settingRememberLibrarySortDescription;
+
   /// Label for view subtitles in settings search results, its settings page, and the settings category breadcrumb
   ///
   /// In en, this message translates to:

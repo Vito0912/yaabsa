@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:yaabsa/util/lru_cache.dart';
@@ -8,6 +9,7 @@ import 'package:yaabsa/api/library/request/library_sort.dart';
 import 'package:yaabsa/api/library_items/episode.dart';
 import 'package:yaabsa/api/library_items/library_item.dart';
 import 'package:yaabsa/database/app_database.dart';
+import 'package:yaabsa/database/settings_manager.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/util/local_cover_path.dart';
 import 'package:yaabsa/util/logger.dart';
@@ -22,6 +24,8 @@ part 'library_item_details.dart';
 part 'library_item_mutations.dart';
 
 const int _itemsPerPage = 20;
+
+typedef LibrarySortScope = ({String userId, String mediaType});
 
 @freezed
 abstract class LibraryItemState with _$LibraryItemState {
@@ -50,6 +54,10 @@ LibraryItem? getLiveLibraryItemSnapshot(String itemId) {
   return _liveLibraryItemSnapshotById[itemId];
 }
 
+final class LibraryItemsRequestCancelled implements Exception {
+  const LibraryItemsRequestCancelled();
+}
+
 @riverpod
 class LibraryItemsNotifier extends _$LibraryItemsNotifier {
   bool _isEnsuringIndex = false;
@@ -58,6 +66,7 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
   int _requestGeneration = 0;
   CancelToken? _requestToken;
   LibraryItemState? _requestedState;
+  LibrarySortSelection? _ordinarySort;
   final Map<String, LibraryItemMutation> _pendingMutations = {};
 
   int _beginRequest() {
@@ -96,6 +105,50 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
     state = AsyncData(_resolvePendingMutations(next));
   }
 
+  bool _isSortAccountCurrent(LibrarySortScope scope) {
+    return ref.read(currentUserProvider).value?.id == scope.userId;
+  }
+
+  String get _sortSettingKey => 'library_sort:$libraryId';
+
+  // series sequence applies only to the current filter
+  LibrarySortSelection? _ordinarySortSelection(String sort, int desc, String mediaType) {
+    final value = LibrarySortValueX.tryParse(sort);
+    if ((desc != 0 && desc != 1) ||
+        !getLibrarySortOptions(libraryMediaType: mediaType, activeFilter: null).contains(value)) {
+      return null;
+    }
+    return LibrarySortSelection(sort: sort, desc: desc);
+  }
+
+  LibrarySortSelection? _readSort(SettingsManager settings, LibrarySortScope scope) {
+    final raw = settings.getUserSetting<String>(scope.userId, _sortSettingKey, defaultValue: '');
+    if (raw.isEmpty) return null;
+    try {
+      if (jsonDecode(raw) case {'sort': final String sort, 'desc': final int desc}) {
+        return _ordinarySortSelection(sort, desc, scope.mediaType);
+      }
+    } on FormatException {
+      return null;
+    }
+    return null;
+  }
+
+  Future<void> _saveSort(LibrarySortScope scope, LibrarySortSelection selection) async {
+    final cache = ref.read(settingsCacheProvider);
+    final key = _sortSettingKey;
+    final previous = cache.get<String>(scope.userId, key);
+    final encoded = jsonEncode({'sort': selection.sort, 'desc': selection.desc});
+    try {
+      await ref.read(settingsManagerProvider.notifier).setUserSetting(scope.userId, key, encoded);
+    } catch (_) {
+      // undo the failed optimistic cache update without replacing a newer choice
+      if (cache.get<String>(scope.userId, key) == encoded) {
+        cache.set<String>(scope.userId, previous, key);
+      }
+    }
+  }
+
   Future<LibraryItemState> _fetchItems(
     String libraryId,
     int page, {
@@ -107,6 +160,10 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
     int? collapseseries,
     String? include,
   }) async {
+    final scope = sortScope;
+    if (scope != null && !_isSortAccountCurrent(scope)) {
+      throw const LibraryItemsRequestCancelled();
+    }
     final absApi = ref.read(absApiProvider);
     if (absApi == null) {
       throw Exception('User not authenticated or API not available.');
@@ -162,6 +219,9 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
         isLoadingNextPage: false,
       );
     } catch (e, s) {
+      if (scope != null && e is DioException && CancelToken.isCancel(e)) {
+        throw const LibraryItemsRequestCancelled();
+      }
       throw Exception('Failed to fetch library items: $e, Stack: $s');
     }
   }
@@ -174,10 +234,12 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
     String? initialFilter,
     int? initialCollapseSeries,
     String? initialInclude,
+    LibrarySortScope? sortScope,
   }) async {
     _beginRequest();
     _replacingItems = false;
     _requestedState = null;
+    _ordinarySort = null;
 
     final retention = ref.keepAlive();
     Timer? retentionTimer;
@@ -202,12 +264,23 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
 
     final generation = _requestGeneration;
     try {
+      if (sortScope != null) {
+        final settings = ref.read(settingsManagerProvider.notifier);
+        try {
+          if (!settings.isInitialized) await settings.ensureInitialized();
+        } catch (error) {
+          logger('Could not load library sorting: $error', tag: 'LibraryItemsNotifier', level: InfoLevel.warning);
+        }
+        if (!_isCurrentRequest(generation)) throw const LibraryItemsRequestCancelled();
+        _ordinarySort = _readSort(settings, sortScope);
+      }
       final initial = await _fetchItems(
         libraryId,
         0,
-        sort: initialSort ?? defaultLibrarySortWireValue,
-        desc: initialDesc ?? defaultLibrarySortDesc,
+        sort: _ordinarySort?.sort ?? initialSort ?? defaultLibrarySortWireValue,
+        desc: _ordinarySort?.desc ?? initialDesc ?? defaultLibrarySortDesc,
         filter: initialFilter,
+        useCurrentFilterFallback: sortScope == null,
         collapseseries: initialCollapseSeries,
         include: initialInclude,
       );
@@ -316,14 +389,18 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
     }
   }
 
-  Future<void> _updateAndRefetch({
+  Future<bool> _updateAndRefetch({
     String? sort,
     int? desc,
     String? filter,
     int? collapseseries,
     String? include,
     bool clearFilter = false,
+    bool propagateFailure = false,
   }) async {
+    final scope = sortScope;
+    if (scope != null && !_isSortAccountCurrent(scope)) return false;
+
     final visibleState = state.asData?.value;
     final currentLoadedState = _requestedState ?? visibleState;
     final targetLibraryId = currentLoadedState?.libraryId ?? libraryId;
@@ -331,14 +408,22 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
     final newFilter = clearFilter
         ? null
         : (filter ?? (currentLoadedState != null ? currentLoadedState.filter : initialFilter));
-    var newSort =
-        sort ?? (currentLoadedState != null ? currentLoadedState.sort : initialSort) ?? defaultLibrarySortWireValue;
-    var newDesc =
-        desc ?? (currentLoadedState != null ? currentLoadedState.desc : initialDesc) ?? defaultLibrarySortDesc;
+    var newSort = sort ?? currentLoadedState?.sort ?? _ordinarySort?.sort ?? initialSort ?? defaultLibrarySortWireValue;
+    var newDesc = desc ?? currentLoadedState?.desc ?? _ordinarySort?.desc ?? initialDesc ?? defaultLibrarySortDesc;
 
+    Future<void>? sortWrite;
+    if (scope != null && sort != null) {
+      final selected = _ordinarySortSelection(sort, newDesc, scope.mediaType);
+      if (selected != null) {
+        _ordinarySort = selected;
+        sortWrite = _saveSort(scope, selected);
+      }
+    }
+
+    // leaving a series returns to the last ordinary sort
     if (newSort == LibrarySortValue.sequence.wireValue && !_isSeriesFilterQuery(newFilter)) {
-      newSort = defaultLibrarySortWireValue;
-      newDesc = defaultLibrarySortDesc;
+      newSort = _ordinarySort?.sort ?? defaultLibrarySortWireValue;
+      newDesc = _ordinarySort?.desc ?? defaultLibrarySortDesc;
     }
 
     final newCollapseSeries =
@@ -371,19 +456,17 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
         collapseseries: newCollapseSeries,
         include: newInclude,
       );
-      if (!_isCurrentRequest(generation)) {
-        return;
-      }
+      if (!_isCurrentRequest(generation)) return false;
       _publishItems(newState);
     } catch (e, s) {
-      if (!_isCurrentRequest(generation)) {
-        return;
-      }
+      if (!_isCurrentRequest(generation)) return false;
       if (visibleState != null) {
         state = AsyncData(visibleState.copyWith(isLoadingNextPage: false, error: e, stackTrace: s));
       } else {
         state = AsyncError<LibraryItemState>(e, s);
       }
+      if (propagateFailure) rethrow;
+      return false;
     } finally {
       if (_isCurrentRequest(generation)) {
         _recordingMutations = false;
@@ -391,15 +474,18 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
         _replacingItems = false;
         _requestedState = null;
       }
+      // let storage finish independently of the request outcome
+      if (sortWrite != null) await sortWrite;
     }
+    return _isCurrentRequest(generation);
   }
 
   Future<void> setSort(String newSort, {int? newDesc}) async {
     await _updateAndRefetch(sort: newSort, desc: newDesc);
   }
 
-  Future<void> setFilter(String newFilter) async {
-    await _updateAndRefetch(filter: newFilter);
+  Future<bool> setFilter(String newFilter, {bool propagateFailure = false}) {
+    return _updateAndRefetch(filter: newFilter, propagateFailure: propagateFailure);
   }
 
   Future<void> clearFilter() async {
@@ -418,9 +504,8 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
     final visibleState = state.asData?.value;
     final currentLoadedState = _requestedState ?? visibleState;
     final targetLibraryId = currentLoadedState?.libraryId ?? libraryId;
-    final refreshSort =
-        (currentLoadedState != null ? currentLoadedState.sort : initialSort) ?? defaultLibrarySortWireValue;
-    final refreshDesc = (currentLoadedState != null ? currentLoadedState.desc : initialDesc) ?? defaultLibrarySortDesc;
+    final refreshSort = currentLoadedState?.sort ?? _ordinarySort?.sort ?? initialSort ?? defaultLibrarySortWireValue;
+    final refreshDesc = currentLoadedState?.desc ?? _ordinarySort?.desc ?? initialDesc ?? defaultLibrarySortDesc;
     final refreshFilter = currentLoadedState != null ? currentLoadedState.filter : initialFilter;
     final refreshCollapseSeries = currentLoadedState != null
         ? currentLoadedState.collapseseries

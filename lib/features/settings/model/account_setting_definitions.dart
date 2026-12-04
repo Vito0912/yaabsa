@@ -32,6 +32,12 @@ class AccountSettingDefs {
     defaultValue: false,
   );
 
+  static const rememberLibrarySort = SettingDefinition<bool>(
+    key: SettingKeys.rememberLibrarySort,
+    scope: SettingScope.account,
+    defaultValue: false,
+  );
+
   static const refreshProgressOnAppResume = SettingDefinition<bool>(
     key: SettingKeys.refreshProgressOnAppResume,
     scope: SettingScope.app,

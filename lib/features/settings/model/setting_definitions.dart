@@ -11,6 +11,7 @@ class AppSettingDefs {
 
   static const libraryGridScale = AccountSettingDefs.libraryGridScale;
   static const collapseSeries = AccountSettingDefs.collapseSeries;
+  static const rememberLibrarySort = AccountSettingDefs.rememberLibrarySort;
   static const refreshProgressOnAppResume = AccountSettingDefs.refreshProgressOnAppResume;
   static const personalizedShelfShowPlayVisibleButton = AccountSettingDefs.personalizedShelfShowPlayVisibleButton;
   static const showShuffleButton = AccountSettingDefs.showShuffleButton;

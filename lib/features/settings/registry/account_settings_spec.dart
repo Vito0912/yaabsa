@@ -96,6 +96,13 @@ SettingsPageSpec _buildLibraryPage() {
             definition: AppSettingDefs.collapseSeries,
           ),
           SettingsToggleEntry(
+            id: 'remember_library_sort',
+            title: (ctx) => ctx.l10n.settingRememberLibrarySort,
+            description: (ctx) => ctx.l10n.settingRememberLibrarySortDescription,
+            keywords: (l10n) => <String>[l10n.navLibrary, 'sort', 'order'],
+            definition: AppSettingDefs.rememberLibrarySort,
+          ),
+          SettingsToggleEntry(
             id: 'show_shelf_play_button',
             title: (ctx) => ctx.l10n.settingShowShelfPlayButton,
             description: (ctx) => ctx.l10n.settingShowShelfPlayButtonDescription,

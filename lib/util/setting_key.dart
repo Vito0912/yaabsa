@@ -72,6 +72,7 @@ class SettingKeys {
   static const String syncOnlyOnWifi = 'sync_only_on_wifi';
   static const String sortSeriesAscending = 'sort_series_ascending';
   static const String collapseSeries = 'collapse_series';
+  static const String rememberLibrarySort = 'remember_library_sort';
   static const String downloadPath = 'download_path';
   static const String homeBookViewPreferences = 'home_book_view_preferences';
   static const String homePodcastViewPreferences = 'home_podcast_view_preferences';
@@ -270,6 +271,7 @@ final defaultSettings = {
   SettingKeys.syncOnlyOnWifi: false,
   SettingKeys.sortSeriesAscending: false,
   SettingKeys.collapseSeries: false,
+  SettingKeys.rememberLibrarySort: false,
   SettingKeys.downloadPath: null,
   SettingKeys.homeBookViewPreferences: '{"default":"shelf","order":["shelf","library","collections","playlists","series","authors","narrators"],"hidden":[]}',
   SettingKeys.homePodcastViewPreferences:

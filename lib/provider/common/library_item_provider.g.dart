@@ -22,6 +22,7 @@ final class LibraryItemsNotifierProvider extends $AsyncNotifierProvider<LibraryI
       String? initialFilter,
       int? initialCollapseSeries,
       String? initialInclude,
+      LibrarySortScope? sortScope,
     })
     super.argument,
   }) : super(
@@ -57,7 +58,7 @@ final class LibraryItemsNotifierProvider extends $AsyncNotifierProvider<LibraryI
   }
 }
 
-String _$libraryItemsNotifierHash() => r'7a14da3197137ba6226c52750bdc643201d92803';
+String _$libraryItemsNotifierHash() => r'994b6b621c6dbae6bedffdb5c3980c90f2cb0c71';
 
 final class LibraryItemsNotifierFamily extends $Family
     with
@@ -73,6 +74,7 @@ final class LibraryItemsNotifierFamily extends $Family
             String? initialFilter,
             int? initialCollapseSeries,
             String? initialInclude,
+            LibrarySortScope? sortScope,
           })
         > {
   LibraryItemsNotifierFamily._()
@@ -91,6 +93,7 @@ final class LibraryItemsNotifierFamily extends $Family
     String? initialFilter,
     int? initialCollapseSeries,
     String? initialInclude,
+    LibrarySortScope? sortScope,
   }) => LibraryItemsNotifierProvider._(
     argument: (
       libraryId,
@@ -99,6 +102,7 @@ final class LibraryItemsNotifierFamily extends $Family
       initialFilter: initialFilter,
       initialCollapseSeries: initialCollapseSeries,
       initialInclude: initialInclude,
+      sortScope: sortScope,
     ),
     from: this,
   );
@@ -117,6 +121,7 @@ abstract class _$LibraryItemsNotifier extends $AsyncNotifier<LibraryItemState> {
             String? initialFilter,
             int? initialCollapseSeries,
             String? initialInclude,
+            LibrarySortScope? sortScope,
           });
   String get libraryId => _$args.$1;
   String? get initialSort => _$args.initialSort;
@@ -124,6 +129,7 @@ abstract class _$LibraryItemsNotifier extends $AsyncNotifier<LibraryItemState> {
   String? get initialFilter => _$args.initialFilter;
   int? get initialCollapseSeries => _$args.initialCollapseSeries;
   String? get initialInclude => _$args.initialInclude;
+  LibrarySortScope? get sortScope => _$args.sortScope;
 
   FutureOr<LibraryItemState> build(
     String libraryId, {
@@ -132,6 +138,7 @@ abstract class _$LibraryItemsNotifier extends $AsyncNotifier<LibraryItemState> {
     String? initialFilter,
     int? initialCollapseSeries,
     String? initialInclude,
+    LibrarySortScope? sortScope,
   });
   @$mustCallSuper
   @override
@@ -154,6 +161,7 @@ abstract class _$LibraryItemsNotifier extends $AsyncNotifier<LibraryItemState> {
         initialFilter: _$args.initialFilter,
         initialCollapseSeries: _$args.initialCollapseSeries,
         initialInclude: _$args.initialInclude,
+        sortScope: _$args.sortScope,
       ),
     );
   }
