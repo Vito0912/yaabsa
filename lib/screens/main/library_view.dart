@@ -70,7 +70,7 @@ class LibraryView extends HookConsumerWidget {
       return ConnectionIssueView.offline();
     }
 
-    final primaryQuery = usePrimaryQuery ? ref.watch(primaryLibraryItemsQueryProvider) : null;
+    final primaryQuery = usePrimaryQuery ? ref.watch(primaryLibraryItemsQueryProvider)?.itemsProvider : null;
     final collapseSeriesEnabled =
         primaryQuery == null &&
         initialFilter != 'issues' &&

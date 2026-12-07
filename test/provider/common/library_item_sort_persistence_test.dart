@@ -163,6 +163,23 @@ void main() {
     expect((await container.read(items('books').future)).sort, _title);
   });
 
+  test('default series sorting still resets to added descending when cleared', () async {
+    final container = await open('a', library: _books);
+    final provider = container.read(primaryLibraryItemsQueryProvider)!.itemsProvider;
+    await container.read(provider.future);
+    final notifier = container.read(provider.notifier);
+    final series = LibraryFilter.grouped(LibraryFilterGroup.series, 'series-id').queryValue;
+
+    await notifier.setSort(_title, newDesc: 0);
+    await notifier.setFilter(series);
+    await notifier.setSort(_sequence, newDesc: 0);
+    await notifier.clearFilter();
+
+    expect(_sortPair(server.requests.last), (defaultLibrarySortWireValue, '1'));
+    expect(server.requests.last.uri.queryParameters['filter'], isNull);
+    expect(await db.getUserSetting('a', 'library_sort:books'), isNull);
+  });
+
   test('stale account actions do not write and the new account uses its own opt in', () async {
     final users = StreamController<User?>();
     addTearDown(users.close);
@@ -197,7 +214,7 @@ void main() {
     expect(await db.getUserSetting('a', 'library_sort:books'), isNull);
     expect(await db.getUserSetting('b', 'library_sort:books'), isNull);
     expect(
-      container.read(primaryLibraryItemsQueryProvider),
+      container.read(primaryLibraryItemsQueryProvider)?.itemsProvider,
       libraryItemsProvider('books', initialCollapseSeries: 0, sortScope: (userId: 'b', mediaType: 'book')),
     );
   });
@@ -280,7 +297,7 @@ void main() {
   test('primary queries persist sorting only when the account opts in', () async {
     await db.setUserSetting('a', 'library_sort:books', jsonEncode({'sort': _title, 'desc': 0}));
     final disabled = await open('a', library: _books);
-    final disabledQuery = disabled.read(primaryLibraryItemsQueryProvider);
+    final disabledQuery = disabled.read(primaryLibraryItemsQueryProvider)?.itemsProvider;
     expect(disabledQuery, libraryItemsProvider('books', initialCollapseSeries: 0));
     expect((await disabled.read(disabledQuery!.future)).sort, defaultLibrarySortWireValue);
     await disabled.read(disabledQuery.notifier).setSort(_size, newDesc: 1);
@@ -289,7 +306,7 @@ void main() {
     await db.setUserSetting('b', SettingKeys.rememberLibrarySort, 'true');
     await db.setUserSetting('b', 'library_sort:books', jsonEncode({'sort': _title, 'desc': 0}));
     final enabled = await open('b', library: _books);
-    final enabledQuery = enabled.read(primaryLibraryItemsQueryProvider);
+    final enabledQuery = enabled.read(primaryLibraryItemsQueryProvider)?.itemsProvider;
     expect(
       enabledQuery,
       libraryItemsProvider('books', initialCollapseSeries: 0, sortScope: (userId: 'b', mediaType: 'book')),
@@ -302,28 +319,45 @@ void main() {
     final disabledAgain = Completer<void>();
     final queryListener = enabled.listen(primaryLibraryItemsQueryProvider, (_, next) {
       // wait for the reactive toggle
-      if (next == unscoped && !disabledAgain.isCompleted) disabledAgain.complete();
+      if (next?.itemsProvider == unscoped && !disabledAgain.isCompleted) disabledAgain.complete();
     });
     addTearDown(queryListener.close);
     await enabled.read(settingsManagerProvider.notifier).setUserSetting('b', SettingKeys.rememberLibrarySort, false);
     await disabledAgain.future.timeout(const Duration(seconds: 2));
 
-    expect(enabled.read(primaryLibraryItemsQueryProvider), unscoped);
+    expect(enabled.read(primaryLibraryItemsQueryProvider)?.itemsProvider, unscoped);
     expect((await enabled.read(unscoped.future)).sort, defaultLibrarySortWireValue);
     expect((await db.getUserSetting('b', 'library_sort:books'))?.value, jsonEncode({'sort': _size, 'desc': 1}));
   });
 
-  for (final (name, collapse, interruption) in [
-    ('filter links reuse the primary query with collapse series false', false, null),
-    ('filter links reuse the primary query with collapse series true', true, null),
-    ('filter links abort when the account changes during the initial request', false, _LinkInterruption.request),
+  for (final (name, collapse, interruption, rememberSort) in [
+    ('filter links reuse the primary query with collapse series false', false, null, true),
+    ('filter links reuse the primary query with collapse series true', true, null, true),
+    ('default filter links reuse the primary query', false, null, false),
+    ('default filter links preserve collapse series', true, null, false),
+    ('filter links abort when the account changes during the initial request', false, _LinkInterruption.request, true),
     (
       'filter links abort when the account invalidates during the filter request',
       false,
       _LinkInterruption.filterRequest,
+      true,
     ),
-    ('filter links surface failures for the current account', false, _LinkInterruption.failure),
-    ('filter links surface filter failures for the current account', false, _LinkInterruption.filterFailure),
+    ('filter links surface initial failures for the current account', false, _LinkInterruption.failure, true),
+    (
+      'filter links show feedback and stay on the source screen on filter failure',
+      false,
+      _LinkInterruption.filterFailure,
+      true,
+    ),
+    (
+      'default filter links show feedback and stay on the source screen on filter failure',
+      false,
+      _LinkInterruption.filterFailure,
+      false,
+    ),
+    ('default filter links surface initial failures', false, _LinkInterruption.failure, false),
+    ('default filter links abort when the account changes', false, _LinkInterruption.request, false),
+    ('default filter links abort when invalidated', false, _LinkInterruption.filterRequest, false),
   ]) {
     testWidgets(name, (tester) async {
       final filter = LibraryFilter.grouped(LibraryFilterGroup.series, 'series-id').queryValue;
@@ -341,7 +375,9 @@ void main() {
       );
       await tester.runAsync(() async {
         await db.setUserSetting('a', SettingKeys.collapseSeries, '$collapse');
-        await db.setUserSetting('a', SettingKeys.rememberLibrarySort, 'true');
+        if (rememberSort) {
+          await db.setUserSetting('a', SettingKeys.rememberLibrarySort, 'true');
+        }
         await db.setUserSetting('a', 'library_sort:books', jsonEncode({'sort': _title, 'desc': 0}));
         container.listen(currentUserProvider, (_, _) {});
         users.add(_user('a'));
@@ -358,7 +394,7 @@ void main() {
             builder: (_, _) => Consumer(
               builder: (context, ref, _) {
                 openFilter = () => openLibraryWithFilter(context, ref, filter: filter);
-                return const SizedBox.shrink();
+                return const Scaffold(body: SizedBox.shrink());
               },
             ),
           ),
@@ -385,8 +421,16 @@ void main() {
           server.beforeResponse = (request) async {
             server.fail = !failFiltered || request.uri.queryParameters['filter'] != null;
           };
-          await tester.runAsync(() => expectLater(openFilter(), throwsA(isA<Exception>())));
+          await tester.runAsync(() => expectLater(openFilter(), completes));
+          await tester.pump();
           expect(router.routeInformationProvider.value.uri.path, '/start');
+          final context = tester.element(find.byType(Scaffold));
+          final errorMessage = context.l10n.errorLoadingNamedContent(context.l10n.libraryItems);
+          expect(find.widgetWithText(SnackBar, errorMessage), findsOneWidget);
+          if (failFiltered) {
+            final query = container.read(primaryLibraryItemsQueryProvider)!.itemsProvider;
+            expect(container.read(query).requireValue.error, isNotNull);
+          }
           expect(server.requests, hasLength(failFiltered ? 2 : 1));
           return;
         }
@@ -422,26 +466,29 @@ void main() {
             release.complete();
             await navigation;
           });
+          await tester.pump();
           expect(router.routeInformationProvider.value.uri.path, '/start');
+          expect(find.byType(SnackBar), findsNothing);
           expect(server.requests, hasLength(waitForFilter ? 2 : 1));
           return;
         }
 
         await tester.runAsync(openFilter);
         await tester.pumpAndSettle();
-        final query = container.read(primaryLibraryItemsQueryProvider);
+        final query = container.read(primaryLibraryItemsQueryProvider)?.itemsProvider;
         expect(
           query,
           libraryItemsProvider(
             'books',
             initialCollapseSeries: collapse ? 1 : 0,
-            sortScope: (userId: 'a', mediaType: 'book'),
+            sortScope: rememberSort ? (userId: 'a', mediaType: 'book') : null,
           ),
         );
         final toolbar = tester.widget<LibraryFilterToolbar>(find.byType(LibraryFilterToolbar));
         expect(toolbar.activeFilter, filter);
-        expect((toolbar.activeSort, toolbar.activeSortDesc), (_title, 0));
-        expect(server.requests.map(_sortPair), [(_title, '0'), (_title, '0')]);
+        final expectedSort = rememberSort ? (_title, '0') : (defaultLibrarySortWireValue, '1');
+        expect((toolbar.activeSort, '${toolbar.activeSortDesc}'), expectedSort);
+        expect(server.requests.map(_sortPair), [expectedSort, expectedSort]);
         final expectedCollapse = collapse ? '1' : '0';
         expect(server.requests.map((request) => request.uri.queryParameters['collapseseries']), [
           expectedCollapse,

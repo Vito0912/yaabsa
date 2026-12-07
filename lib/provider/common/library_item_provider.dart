@@ -123,7 +123,10 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
 
   LibrarySortSelection? _readSort(SettingsManager settings, LibrarySortScope scope) {
     final raw = settings.getUserSetting<String>(scope.userId, _sortSettingKey, defaultValue: '');
-    if (raw.isEmpty) return null;
+    if (raw.isEmpty) {
+      return null;
+    }
+
     try {
       if (jsonDecode(raw) case {'sort': final String sort, 'desc': final int desc}) {
         return _ordinarySortSelection(sort, desc, scope.mediaType);
@@ -267,11 +270,16 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
       if (sortScope != null) {
         final settings = ref.read(settingsManagerProvider.notifier);
         try {
-          if (!settings.isInitialized) await settings.ensureInitialized();
+          if (!settings.isInitialized) {
+            await settings.ensureInitialized();
+          }
         } catch (error) {
           logger('Could not load library sorting: $error', tag: 'LibraryItemsNotifier', level: InfoLevel.warning);
         }
-        if (!_isCurrentRequest(generation)) throw const LibraryItemsRequestCancelled();
+        if (!_isCurrentRequest(generation)) {
+          throw const LibraryItemsRequestCancelled();
+        }
+
         _ordinarySort = _readSort(settings, sortScope);
       }
       final initial = await _fetchItems(
@@ -399,7 +407,9 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
     bool propagateFailure = false,
   }) async {
     final scope = sortScope;
-    if (scope != null && !_isSortAccountCurrent(scope)) return false;
+    if (scope != null && !_isSortAccountCurrent(scope)) {
+      return false;
+    }
 
     final visibleState = state.asData?.value;
     final currentLoadedState = _requestedState ?? visibleState;
@@ -456,16 +466,25 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
         collapseseries: newCollapseSeries,
         include: newInclude,
       );
-      if (!_isCurrentRequest(generation)) return false;
+      if (!_isCurrentRequest(generation)) {
+        return false;
+      }
+
       _publishItems(newState);
     } catch (e, s) {
-      if (!_isCurrentRequest(generation)) return false;
+      if (!_isCurrentRequest(generation)) {
+        return false;
+      }
+
       if (visibleState != null) {
         state = AsyncData(visibleState.copyWith(isLoadingNextPage: false, error: e, stackTrace: s));
       } else {
         state = AsyncError<LibraryItemState>(e, s);
       }
-      if (propagateFailure) rethrow;
+
+      if (propagateFailure) {
+        rethrow;
+      }
       return false;
     } finally {
       if (_isCurrentRequest(generation)) {
@@ -475,7 +494,9 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
         _requestedState = null;
       }
       // let storage finish independently of the request outcome
-      if (sortWrite != null) await sortWrite;
+      if (sortWrite != null) {
+        await sortWrite;
+      }
     }
     return _isCurrentRequest(generation);
   }
