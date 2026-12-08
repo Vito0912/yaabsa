@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$DownloadSidecar {
 
-@JsonKey(name: 'schemaVersion') int get schemaVersion;@JsonKey(name: 'itemId') String get itemId;@JsonKey(name: 'episodeId') String? get episodeId;@JsonKey(name: 'libraryId') String? get libraryId;@JsonKey(name: 'userId') String get userId;@JsonKey(name: 'serverId') String? get serverId;@JsonKey(name: 'serverUrl') String? get serverUrl;@JsonKey(name: 'serverHost') String? get serverHost;@JsonKey(name: 'serverPort') int? get serverPort;@JsonKey(name: 'serverSsl') bool? get serverSsl;@JsonKey(name: 'title') String? get title;@JsonKey(name: 'fileInode') String? get fileInode;@JsonKey(name: 'fileIndex') int get fileIndex;@JsonKey(name: 'fileKind') String get fileKind;@JsonKey(name: 'fileName') String? get fileName;@JsonKey(name: 'fileMimeType') String? get fileMimeType;@JsonKey(name: 'coverPath') String? get coverPath;@JsonKey(name: 'createdAt') int get createdAtEpochMs;
+@JsonKey(name: 'schemaVersion') int get schemaVersion;@JsonKey(name: 'itemId') String get itemId;@JsonKey(name: 'episodeId') String? get episodeId;@JsonKey(name: 'libraryId') String? get libraryId;@JsonKey(name: 'userId') String get userId;@JsonKey(name: 'serverId') String? get serverId;@JsonKey(name: 'serverUrl') String? get serverUrl;@JsonKey(name: 'serverHost') String? get serverHost;@JsonKey(name: 'serverPort') int? get serverPort;@JsonKey(name: 'serverSsl') bool? get serverSsl;@JsonKey(name: 'title') String? get title;@JsonKey(name: 'fileInode') String? get fileInode;@JsonKey(name: 'fileIndex') int get fileIndex;@JsonKey(name: 'fileKind') String get fileKind;@JsonKey(name: 'fileName') String? get fileName;@JsonKey(name: 'fileMimeType') String? get fileMimeType;@JsonKey(name: 'coverPath') String? get coverPath;@JsonKey(name: 'createdAt') int get createdAtEpochMs;@JsonKey(name: 'downloadType') String? get downloadType;@JsonKey(name: 'expectedFileCount') int? get expectedFileCount;@JsonKey(name: 'fileSize') int? get fileSize;@JsonKey(name: 'track') InternalTrack? get track;@JsonKey(name: 'itemSnapshot') Map<String, dynamic>? get itemSnapshot;@JsonKey(name: 'episodeSnapshot') Map<String, dynamic>? get episodeSnapshot;
 /// Create a copy of DownloadSidecar
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $DownloadSidecarCopyWith<DownloadSidecar> get copyWith => _$DownloadSidecarCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as DownloadSidecar;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DownloadSidecar&&(identical(other.schemaVersion, _this.schemaVersion) || other.schemaVersion == _this.schemaVersion)&&(identical(other.itemId, _this.itemId) || other.itemId == _this.itemId)&&(identical(other.episodeId, _this.episodeId) || other.episodeId == _this.episodeId)&&(identical(other.libraryId, _this.libraryId) || other.libraryId == _this.libraryId)&&(identical(other.userId, _this.userId) || other.userId == _this.userId)&&(identical(other.serverId, _this.serverId) || other.serverId == _this.serverId)&&(identical(other.serverUrl, _this.serverUrl) || other.serverUrl == _this.serverUrl)&&(identical(other.serverHost, _this.serverHost) || other.serverHost == _this.serverHost)&&(identical(other.serverPort, _this.serverPort) || other.serverPort == _this.serverPort)&&(identical(other.serverSsl, _this.serverSsl) || other.serverSsl == _this.serverSsl)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.fileInode, _this.fileInode) || other.fileInode == _this.fileInode)&&(identical(other.fileIndex, _this.fileIndex) || other.fileIndex == _this.fileIndex)&&(identical(other.fileKind, _this.fileKind) || other.fileKind == _this.fileKind)&&(identical(other.fileName, _this.fileName) || other.fileName == _this.fileName)&&(identical(other.fileMimeType, _this.fileMimeType) || other.fileMimeType == _this.fileMimeType)&&(identical(other.coverPath, _this.coverPath) || other.coverPath == _this.coverPath)&&(identical(other.createdAtEpochMs, _this.createdAtEpochMs) || other.createdAtEpochMs == _this.createdAtEpochMs));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DownloadSidecar&&(identical(other.schemaVersion, _this.schemaVersion) || other.schemaVersion == _this.schemaVersion)&&(identical(other.itemId, _this.itemId) || other.itemId == _this.itemId)&&(identical(other.episodeId, _this.episodeId) || other.episodeId == _this.episodeId)&&(identical(other.libraryId, _this.libraryId) || other.libraryId == _this.libraryId)&&(identical(other.userId, _this.userId) || other.userId == _this.userId)&&(identical(other.serverId, _this.serverId) || other.serverId == _this.serverId)&&(identical(other.serverUrl, _this.serverUrl) || other.serverUrl == _this.serverUrl)&&(identical(other.serverHost, _this.serverHost) || other.serverHost == _this.serverHost)&&(identical(other.serverPort, _this.serverPort) || other.serverPort == _this.serverPort)&&(identical(other.serverSsl, _this.serverSsl) || other.serverSsl == _this.serverSsl)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.fileInode, _this.fileInode) || other.fileInode == _this.fileInode)&&(identical(other.fileIndex, _this.fileIndex) || other.fileIndex == _this.fileIndex)&&(identical(other.fileKind, _this.fileKind) || other.fileKind == _this.fileKind)&&(identical(other.fileName, _this.fileName) || other.fileName == _this.fileName)&&(identical(other.fileMimeType, _this.fileMimeType) || other.fileMimeType == _this.fileMimeType)&&(identical(other.coverPath, _this.coverPath) || other.coverPath == _this.coverPath)&&(identical(other.createdAtEpochMs, _this.createdAtEpochMs) || other.createdAtEpochMs == _this.createdAtEpochMs)&&(identical(other.downloadType, _this.downloadType) || other.downloadType == _this.downloadType)&&(identical(other.expectedFileCount, _this.expectedFileCount) || other.expectedFileCount == _this.expectedFileCount)&&(identical(other.fileSize, _this.fileSize) || other.fileSize == _this.fileSize)&&(identical(other.track, _this.track) || other.track == _this.track)&&const DeepCollectionEquality().equals(other.itemSnapshot, _this.itemSnapshot)&&const DeepCollectionEquality().equals(other.episodeSnapshot, _this.episodeSnapshot));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as DownloadSidecar;
-  return Object.hash(runtimeType,_this.schemaVersion,_this.itemId,_this.episodeId,_this.libraryId,_this.userId,_this.serverId,_this.serverUrl,_this.serverHost,_this.serverPort,_this.serverSsl,_this.title,_this.fileInode,_this.fileIndex,_this.fileKind,_this.fileName,_this.fileMimeType,_this.coverPath,_this.createdAtEpochMs);
+  return Object.hashAll([runtimeType,_this.schemaVersion,_this.itemId,_this.episodeId,_this.libraryId,_this.userId,_this.serverId,_this.serverUrl,_this.serverHost,_this.serverPort,_this.serverSsl,_this.title,_this.fileInode,_this.fileIndex,_this.fileKind,_this.fileName,_this.fileMimeType,_this.coverPath,_this.createdAtEpochMs,_this.downloadType,_this.expectedFileCount,_this.fileSize,_this.track,const DeepCollectionEquality().hash(_this.itemSnapshot),const DeepCollectionEquality().hash(_this.episodeSnapshot)]);
 }
 
 @override
 String toString() {
   final _this = this as DownloadSidecar;
-  return 'DownloadSidecar(schemaVersion: ${_this.schemaVersion}, itemId: ${_this.itemId}, episodeId: ${_this.episodeId}, libraryId: ${_this.libraryId}, userId: ${_this.userId}, serverId: ${_this.serverId}, serverUrl: ${_this.serverUrl}, serverHost: ${_this.serverHost}, serverPort: ${_this.serverPort}, serverSsl: ${_this.serverSsl}, title: ${_this.title}, fileInode: ${_this.fileInode}, fileIndex: ${_this.fileIndex}, fileKind: ${_this.fileKind}, fileName: ${_this.fileName}, fileMimeType: ${_this.fileMimeType}, coverPath: ${_this.coverPath}, createdAtEpochMs: ${_this.createdAtEpochMs})';
+  return 'DownloadSidecar(schemaVersion: ${_this.schemaVersion}, itemId: ${_this.itemId}, episodeId: ${_this.episodeId}, libraryId: ${_this.libraryId}, userId: ${_this.userId}, serverId: ${_this.serverId}, serverUrl: ${_this.serverUrl}, serverHost: ${_this.serverHost}, serverPort: ${_this.serverPort}, serverSsl: ${_this.serverSsl}, title: ${_this.title}, fileInode: ${_this.fileInode}, fileIndex: ${_this.fileIndex}, fileKind: ${_this.fileKind}, fileName: ${_this.fileName}, fileMimeType: ${_this.fileMimeType}, coverPath: ${_this.coverPath}, createdAtEpochMs: ${_this.createdAtEpochMs}, downloadType: ${_this.downloadType}, expectedFileCount: ${_this.expectedFileCount}, fileSize: ${_this.fileSize}, track: ${_this.track}, itemSnapshot: ${_this.itemSnapshot}, episodeSnapshot: ${_this.episodeSnapshot})';
 }
 
 
@@ -54,11 +54,11 @@ abstract mixin class $DownloadSidecarCopyWith<$Res>  {
   factory $DownloadSidecarCopyWith(DownloadSidecar value, $Res Function(DownloadSidecar) _then) = _$DownloadSidecarCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'schemaVersion') int schemaVersion,@JsonKey(name: 'itemId') String itemId,@JsonKey(name: 'episodeId') String? episodeId,@JsonKey(name: 'libraryId') String? libraryId,@JsonKey(name: 'userId') String userId,@JsonKey(name: 'serverId') String? serverId,@JsonKey(name: 'serverUrl') String? serverUrl,@JsonKey(name: 'serverHost') String? serverHost,@JsonKey(name: 'serverPort') int? serverPort,@JsonKey(name: 'serverSsl') bool? serverSsl,@JsonKey(name: 'title') String? title,@JsonKey(name: 'fileInode') String? fileInode,@JsonKey(name: 'fileIndex') int fileIndex,@JsonKey(name: 'fileKind') String fileKind,@JsonKey(name: 'fileName') String? fileName,@JsonKey(name: 'fileMimeType') String? fileMimeType,@JsonKey(name: 'coverPath') String? coverPath,@JsonKey(name: 'createdAt') int createdAtEpochMs
+@JsonKey(name: 'schemaVersion') int schemaVersion,@JsonKey(name: 'itemId') String itemId,@JsonKey(name: 'episodeId') String? episodeId,@JsonKey(name: 'libraryId') String? libraryId,@JsonKey(name: 'userId') String userId,@JsonKey(name: 'serverId') String? serverId,@JsonKey(name: 'serverUrl') String? serverUrl,@JsonKey(name: 'serverHost') String? serverHost,@JsonKey(name: 'serverPort') int? serverPort,@JsonKey(name: 'serverSsl') bool? serverSsl,@JsonKey(name: 'title') String? title,@JsonKey(name: 'fileInode') String? fileInode,@JsonKey(name: 'fileIndex') int fileIndex,@JsonKey(name: 'fileKind') String fileKind,@JsonKey(name: 'fileName') String? fileName,@JsonKey(name: 'fileMimeType') String? fileMimeType,@JsonKey(name: 'coverPath') String? coverPath,@JsonKey(name: 'createdAt') int createdAtEpochMs,@JsonKey(name: 'downloadType') String? downloadType,@JsonKey(name: 'expectedFileCount') int? expectedFileCount,@JsonKey(name: 'fileSize') int? fileSize,@JsonKey(name: 'track') InternalTrack? track,@JsonKey(name: 'itemSnapshot') Map<String, dynamic>? itemSnapshot,@JsonKey(name: 'episodeSnapshot') Map<String, dynamic>? episodeSnapshot
 });
 
 
-
+$InternalTrackCopyWith<$Res>? get track;
 
 }
 /// @nodoc
@@ -71,7 +71,7 @@ class _$DownloadSidecarCopyWithImpl<$Res>
 
 /// Create a copy of DownloadSidecar
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? schemaVersion = null,Object? itemId = null,Object? episodeId = freezed,Object? libraryId = freezed,Object? userId = null,Object? serverId = freezed,Object? serverUrl = freezed,Object? serverHost = freezed,Object? serverPort = freezed,Object? serverSsl = freezed,Object? title = freezed,Object? fileInode = freezed,Object? fileIndex = null,Object? fileKind = null,Object? fileName = freezed,Object? fileMimeType = freezed,Object? coverPath = freezed,Object? createdAtEpochMs = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? schemaVersion = null,Object? itemId = null,Object? episodeId = freezed,Object? libraryId = freezed,Object? userId = null,Object? serverId = freezed,Object? serverUrl = freezed,Object? serverHost = freezed,Object? serverPort = freezed,Object? serverSsl = freezed,Object? title = freezed,Object? fileInode = freezed,Object? fileIndex = null,Object? fileKind = null,Object? fileName = freezed,Object? fileMimeType = freezed,Object? coverPath = freezed,Object? createdAtEpochMs = null,Object? downloadType = freezed,Object? expectedFileCount = freezed,Object? fileSize = freezed,Object? track = freezed,Object? itemSnapshot = freezed,Object? episodeSnapshot = freezed,}) {
   return _then(DownloadSidecar(
 schemaVersion: null == schemaVersion ? _self.schemaVersion : schemaVersion // ignore: cast_nullable_to_non_nullable
 as int,itemId: null == itemId ? _self.itemId : itemId // ignore: cast_nullable_to_non_nullable
@@ -91,10 +91,28 @@ as String,fileName: freezed == fileName ? _self.fileName : fileName // ignore: c
 as String?,fileMimeType: freezed == fileMimeType ? _self.fileMimeType : fileMimeType // ignore: cast_nullable_to_non_nullable
 as String?,coverPath: freezed == coverPath ? _self.coverPath : coverPath // ignore: cast_nullable_to_non_nullable
 as String?,createdAtEpochMs: null == createdAtEpochMs ? _self.createdAtEpochMs : createdAtEpochMs // ignore: cast_nullable_to_non_nullable
-as int,
+as int,downloadType: freezed == downloadType ? _self.downloadType : downloadType // ignore: cast_nullable_to_non_nullable
+as String?,expectedFileCount: freezed == expectedFileCount ? _self.expectedFileCount : expectedFileCount // ignore: cast_nullable_to_non_nullable
+as int?,fileSize: freezed == fileSize ? _self.fileSize : fileSize // ignore: cast_nullable_to_non_nullable
+as int?,track: freezed == track ? _self.track : track // ignore: cast_nullable_to_non_nullable
+as InternalTrack?,itemSnapshot: freezed == itemSnapshot ? _self.itemSnapshot : itemSnapshot // ignore: cast_nullable_to_non_nullable
+as Map<String, dynamic>?,episodeSnapshot: freezed == episodeSnapshot ? _self.episodeSnapshot : episodeSnapshot // ignore: cast_nullable_to_non_nullable
+as Map<String, dynamic>?,
   ));
 }
+/// Create a copy of DownloadSidecar
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$InternalTrackCopyWith<$Res>? get track {
+    if (_self.track == null) {
+    return null;
+  }
 
+  return $InternalTrackCopyWith<$Res>(_self.track!, (value) {
+    return _then(_self.copyWith(track: value));
+  });
+}
 }
 
 
@@ -176,10 +194,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'schemaVersion')  int schemaVersion, @JsonKey(name: 'itemId')  String itemId, @JsonKey(name: 'episodeId')  String? episodeId, @JsonKey(name: 'libraryId')  String? libraryId, @JsonKey(name: 'userId')  String userId, @JsonKey(name: 'serverId')  String? serverId, @JsonKey(name: 'serverUrl')  String? serverUrl, @JsonKey(name: 'serverHost')  String? serverHost, @JsonKey(name: 'serverPort')  int? serverPort, @JsonKey(name: 'serverSsl')  bool? serverSsl, @JsonKey(name: 'title')  String? title, @JsonKey(name: 'fileInode')  String? fileInode, @JsonKey(name: 'fileIndex')  int fileIndex, @JsonKey(name: 'fileKind')  String fileKind, @JsonKey(name: 'fileName')  String? fileName, @JsonKey(name: 'fileMimeType')  String? fileMimeType, @JsonKey(name: 'coverPath')  String? coverPath, @JsonKey(name: 'createdAt')  int createdAtEpochMs)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'schemaVersion')  int schemaVersion, @JsonKey(name: 'itemId')  String itemId, @JsonKey(name: 'episodeId')  String? episodeId, @JsonKey(name: 'libraryId')  String? libraryId, @JsonKey(name: 'userId')  String userId, @JsonKey(name: 'serverId')  String? serverId, @JsonKey(name: 'serverUrl')  String? serverUrl, @JsonKey(name: 'serverHost')  String? serverHost, @JsonKey(name: 'serverPort')  int? serverPort, @JsonKey(name: 'serverSsl')  bool? serverSsl, @JsonKey(name: 'title')  String? title, @JsonKey(name: 'fileInode')  String? fileInode, @JsonKey(name: 'fileIndex')  int fileIndex, @JsonKey(name: 'fileKind')  String fileKind, @JsonKey(name: 'fileName')  String? fileName, @JsonKey(name: 'fileMimeType')  String? fileMimeType, @JsonKey(name: 'coverPath')  String? coverPath, @JsonKey(name: 'createdAt')  int createdAtEpochMs, @JsonKey(name: 'downloadType')  String? downloadType, @JsonKey(name: 'expectedFileCount')  int? expectedFileCount, @JsonKey(name: 'fileSize')  int? fileSize, @JsonKey(name: 'track')  InternalTrack? track, @JsonKey(name: 'itemSnapshot')  Map<String, dynamic>? itemSnapshot, @JsonKey(name: 'episodeSnapshot')  Map<String, dynamic>? episodeSnapshot)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _DownloadSidecar() when $default != null:
-return $default(_that.schemaVersion,_that.itemId,_that.episodeId,_that.libraryId,_that.userId,_that.serverId,_that.serverUrl,_that.serverHost,_that.serverPort,_that.serverSsl,_that.title,_that.fileInode,_that.fileIndex,_that.fileKind,_that.fileName,_that.fileMimeType,_that.coverPath,_that.createdAtEpochMs);case _:
+return $default(_that.schemaVersion,_that.itemId,_that.episodeId,_that.libraryId,_that.userId,_that.serverId,_that.serverUrl,_that.serverHost,_that.serverPort,_that.serverSsl,_that.title,_that.fileInode,_that.fileIndex,_that.fileKind,_that.fileName,_that.fileMimeType,_that.coverPath,_that.createdAtEpochMs,_that.downloadType,_that.expectedFileCount,_that.fileSize,_that.track,_that.itemSnapshot,_that.episodeSnapshot);case _:
   return orElse();
 
 }
@@ -197,10 +215,10 @@ return $default(_that.schemaVersion,_that.itemId,_that.episodeId,_that.libraryId
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'schemaVersion')  int schemaVersion, @JsonKey(name: 'itemId')  String itemId, @JsonKey(name: 'episodeId')  String? episodeId, @JsonKey(name: 'libraryId')  String? libraryId, @JsonKey(name: 'userId')  String userId, @JsonKey(name: 'serverId')  String? serverId, @JsonKey(name: 'serverUrl')  String? serverUrl, @JsonKey(name: 'serverHost')  String? serverHost, @JsonKey(name: 'serverPort')  int? serverPort, @JsonKey(name: 'serverSsl')  bool? serverSsl, @JsonKey(name: 'title')  String? title, @JsonKey(name: 'fileInode')  String? fileInode, @JsonKey(name: 'fileIndex')  int fileIndex, @JsonKey(name: 'fileKind')  String fileKind, @JsonKey(name: 'fileName')  String? fileName, @JsonKey(name: 'fileMimeType')  String? fileMimeType, @JsonKey(name: 'coverPath')  String? coverPath, @JsonKey(name: 'createdAt')  int createdAtEpochMs)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'schemaVersion')  int schemaVersion, @JsonKey(name: 'itemId')  String itemId, @JsonKey(name: 'episodeId')  String? episodeId, @JsonKey(name: 'libraryId')  String? libraryId, @JsonKey(name: 'userId')  String userId, @JsonKey(name: 'serverId')  String? serverId, @JsonKey(name: 'serverUrl')  String? serverUrl, @JsonKey(name: 'serverHost')  String? serverHost, @JsonKey(name: 'serverPort')  int? serverPort, @JsonKey(name: 'serverSsl')  bool? serverSsl, @JsonKey(name: 'title')  String? title, @JsonKey(name: 'fileInode')  String? fileInode, @JsonKey(name: 'fileIndex')  int fileIndex, @JsonKey(name: 'fileKind')  String fileKind, @JsonKey(name: 'fileName')  String? fileName, @JsonKey(name: 'fileMimeType')  String? fileMimeType, @JsonKey(name: 'coverPath')  String? coverPath, @JsonKey(name: 'createdAt')  int createdAtEpochMs, @JsonKey(name: 'downloadType')  String? downloadType, @JsonKey(name: 'expectedFileCount')  int? expectedFileCount, @JsonKey(name: 'fileSize')  int? fileSize, @JsonKey(name: 'track')  InternalTrack? track, @JsonKey(name: 'itemSnapshot')  Map<String, dynamic>? itemSnapshot, @JsonKey(name: 'episodeSnapshot')  Map<String, dynamic>? episodeSnapshot)  $default,) {final _that = this;
 switch (_that) {
 case _DownloadSidecar():
-return $default(_that.schemaVersion,_that.itemId,_that.episodeId,_that.libraryId,_that.userId,_that.serverId,_that.serverUrl,_that.serverHost,_that.serverPort,_that.serverSsl,_that.title,_that.fileInode,_that.fileIndex,_that.fileKind,_that.fileName,_that.fileMimeType,_that.coverPath,_that.createdAtEpochMs);case _:
+return $default(_that.schemaVersion,_that.itemId,_that.episodeId,_that.libraryId,_that.userId,_that.serverId,_that.serverUrl,_that.serverHost,_that.serverPort,_that.serverSsl,_that.title,_that.fileInode,_that.fileIndex,_that.fileKind,_that.fileName,_that.fileMimeType,_that.coverPath,_that.createdAtEpochMs,_that.downloadType,_that.expectedFileCount,_that.fileSize,_that.track,_that.itemSnapshot,_that.episodeSnapshot);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -217,10 +235,10 @@ return $default(_that.schemaVersion,_that.itemId,_that.episodeId,_that.libraryId
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'schemaVersion')  int schemaVersion, @JsonKey(name: 'itemId')  String itemId, @JsonKey(name: 'episodeId')  String? episodeId, @JsonKey(name: 'libraryId')  String? libraryId, @JsonKey(name: 'userId')  String userId, @JsonKey(name: 'serverId')  String? serverId, @JsonKey(name: 'serverUrl')  String? serverUrl, @JsonKey(name: 'serverHost')  String? serverHost, @JsonKey(name: 'serverPort')  int? serverPort, @JsonKey(name: 'serverSsl')  bool? serverSsl, @JsonKey(name: 'title')  String? title, @JsonKey(name: 'fileInode')  String? fileInode, @JsonKey(name: 'fileIndex')  int fileIndex, @JsonKey(name: 'fileKind')  String fileKind, @JsonKey(name: 'fileName')  String? fileName, @JsonKey(name: 'fileMimeType')  String? fileMimeType, @JsonKey(name: 'coverPath')  String? coverPath, @JsonKey(name: 'createdAt')  int createdAtEpochMs)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'schemaVersion')  int schemaVersion, @JsonKey(name: 'itemId')  String itemId, @JsonKey(name: 'episodeId')  String? episodeId, @JsonKey(name: 'libraryId')  String? libraryId, @JsonKey(name: 'userId')  String userId, @JsonKey(name: 'serverId')  String? serverId, @JsonKey(name: 'serverUrl')  String? serverUrl, @JsonKey(name: 'serverHost')  String? serverHost, @JsonKey(name: 'serverPort')  int? serverPort, @JsonKey(name: 'serverSsl')  bool? serverSsl, @JsonKey(name: 'title')  String? title, @JsonKey(name: 'fileInode')  String? fileInode, @JsonKey(name: 'fileIndex')  int fileIndex, @JsonKey(name: 'fileKind')  String fileKind, @JsonKey(name: 'fileName')  String? fileName, @JsonKey(name: 'fileMimeType')  String? fileMimeType, @JsonKey(name: 'coverPath')  String? coverPath, @JsonKey(name: 'createdAt')  int createdAtEpochMs, @JsonKey(name: 'downloadType')  String? downloadType, @JsonKey(name: 'expectedFileCount')  int? expectedFileCount, @JsonKey(name: 'fileSize')  int? fileSize, @JsonKey(name: 'track')  InternalTrack? track, @JsonKey(name: 'itemSnapshot')  Map<String, dynamic>? itemSnapshot, @JsonKey(name: 'episodeSnapshot')  Map<String, dynamic>? episodeSnapshot)?  $default,) {final _that = this;
 switch (_that) {
 case _DownloadSidecar() when $default != null:
-return $default(_that.schemaVersion,_that.itemId,_that.episodeId,_that.libraryId,_that.userId,_that.serverId,_that.serverUrl,_that.serverHost,_that.serverPort,_that.serverSsl,_that.title,_that.fileInode,_that.fileIndex,_that.fileKind,_that.fileName,_that.fileMimeType,_that.coverPath,_that.createdAtEpochMs);case _:
+return $default(_that.schemaVersion,_that.itemId,_that.episodeId,_that.libraryId,_that.userId,_that.serverId,_that.serverUrl,_that.serverHost,_that.serverPort,_that.serverSsl,_that.title,_that.fileInode,_that.fileIndex,_that.fileKind,_that.fileName,_that.fileMimeType,_that.coverPath,_that.createdAtEpochMs,_that.downloadType,_that.expectedFileCount,_that.fileSize,_that.track,_that.itemSnapshot,_that.episodeSnapshot);case _:
   return null;
 
 }
@@ -232,7 +250,7 @@ return $default(_that.schemaVersion,_that.itemId,_that.episodeId,_that.libraryId
 @JsonSerializable()
 
 class _DownloadSidecar implements DownloadSidecar {
-  const _DownloadSidecar({@JsonKey(name: 'schemaVersion') this.schemaVersion = 1, @JsonKey(name: 'itemId') required this.itemId, @JsonKey(name: 'episodeId') this.episodeId, @JsonKey(name: 'libraryId') this.libraryId, @JsonKey(name: 'userId') required this.userId, @JsonKey(name: 'serverId') this.serverId, @JsonKey(name: 'serverUrl') this.serverUrl, @JsonKey(name: 'serverHost') this.serverHost, @JsonKey(name: 'serverPort') this.serverPort, @JsonKey(name: 'serverSsl') this.serverSsl, @JsonKey(name: 'title') this.title, @JsonKey(name: 'fileInode') this.fileInode, @JsonKey(name: 'fileIndex') required this.fileIndex, @JsonKey(name: 'fileKind') required this.fileKind, @JsonKey(name: 'fileName') this.fileName, @JsonKey(name: 'fileMimeType') this.fileMimeType, @JsonKey(name: 'coverPath') this.coverPath, @JsonKey(name: 'createdAt') required this.createdAtEpochMs});
+  const _DownloadSidecar({@JsonKey(name: 'schemaVersion') this.schemaVersion = 1, @JsonKey(name: 'itemId') required this.itemId, @JsonKey(name: 'episodeId') this.episodeId, @JsonKey(name: 'libraryId') this.libraryId, @JsonKey(name: 'userId') required this.userId, @JsonKey(name: 'serverId') this.serverId, @JsonKey(name: 'serverUrl') this.serverUrl, @JsonKey(name: 'serverHost') this.serverHost, @JsonKey(name: 'serverPort') this.serverPort, @JsonKey(name: 'serverSsl') this.serverSsl, @JsonKey(name: 'title') this.title, @JsonKey(name: 'fileInode') this.fileInode, @JsonKey(name: 'fileIndex') required this.fileIndex, @JsonKey(name: 'fileKind') required this.fileKind, @JsonKey(name: 'fileName') this.fileName, @JsonKey(name: 'fileMimeType') this.fileMimeType, @JsonKey(name: 'coverPath') this.coverPath, @JsonKey(name: 'createdAt') required this.createdAtEpochMs, @JsonKey(name: 'downloadType') this.downloadType, @JsonKey(name: 'expectedFileCount') this.expectedFileCount, @JsonKey(name: 'fileSize') this.fileSize, @JsonKey(name: 'track') this.track, @JsonKey(name: 'itemSnapshot')  Map<String, dynamic>? itemSnapshot, @JsonKey(name: 'episodeSnapshot')  Map<String, dynamic>? episodeSnapshot}): _itemSnapshot = itemSnapshot,_episodeSnapshot = episodeSnapshot;
   factory _DownloadSidecar.fromJson(Map<String, dynamic> json) => _$DownloadSidecarFromJson(json);
 
 @override@JsonKey(name: 'schemaVersion') final  int schemaVersion;
@@ -253,6 +271,28 @@ class _DownloadSidecar implements DownloadSidecar {
 @override@JsonKey(name: 'fileMimeType') final  String? fileMimeType;
 @override@JsonKey(name: 'coverPath') final  String? coverPath;
 @override@JsonKey(name: 'createdAt') final  int createdAtEpochMs;
+@override@JsonKey(name: 'downloadType') final  String? downloadType;
+@override@JsonKey(name: 'expectedFileCount') final  int? expectedFileCount;
+@override@JsonKey(name: 'fileSize') final  int? fileSize;
+@override@JsonKey(name: 'track') final  InternalTrack? track;
+ final  Map<String, dynamic>? _itemSnapshot;
+@override@JsonKey(name: 'itemSnapshot') Map<String, dynamic>? get itemSnapshot {
+  final value = _itemSnapshot;
+  if (value == null) return null;
+  if (_itemSnapshot is EqualUnmodifiableMapView) return _itemSnapshot;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(value);
+}
+
+ final  Map<String, dynamic>? _episodeSnapshot;
+@override@JsonKey(name: 'episodeSnapshot') Map<String, dynamic>? get episodeSnapshot {
+  final value = _episodeSnapshot;
+  if (value == null) return null;
+  if (_episodeSnapshot is EqualUnmodifiableMapView) return _episodeSnapshot;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(value);
+}
+
 
 /// Create a copy of DownloadSidecar
 /// with the given fields replaced by the non-null parameter values.
@@ -267,18 +307,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _DownloadSidecar&&(identical(other.schemaVersion, schemaVersion) || other.schemaVersion == schemaVersion)&&(identical(other.itemId, itemId) || other.itemId == itemId)&&(identical(other.episodeId, episodeId) || other.episodeId == episodeId)&&(identical(other.libraryId, libraryId) || other.libraryId == libraryId)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.serverId, serverId) || other.serverId == serverId)&&(identical(other.serverUrl, serverUrl) || other.serverUrl == serverUrl)&&(identical(other.serverHost, serverHost) || other.serverHost == serverHost)&&(identical(other.serverPort, serverPort) || other.serverPort == serverPort)&&(identical(other.serverSsl, serverSsl) || other.serverSsl == serverSsl)&&(identical(other.title, title) || other.title == title)&&(identical(other.fileInode, fileInode) || other.fileInode == fileInode)&&(identical(other.fileIndex, fileIndex) || other.fileIndex == fileIndex)&&(identical(other.fileKind, fileKind) || other.fileKind == fileKind)&&(identical(other.fileName, fileName) || other.fileName == fileName)&&(identical(other.fileMimeType, fileMimeType) || other.fileMimeType == fileMimeType)&&(identical(other.coverPath, coverPath) || other.coverPath == coverPath)&&(identical(other.createdAtEpochMs, createdAtEpochMs) || other.createdAtEpochMs == createdAtEpochMs));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _DownloadSidecar&&(identical(other.schemaVersion, schemaVersion) || other.schemaVersion == schemaVersion)&&(identical(other.itemId, itemId) || other.itemId == itemId)&&(identical(other.episodeId, episodeId) || other.episodeId == episodeId)&&(identical(other.libraryId, libraryId) || other.libraryId == libraryId)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.serverId, serverId) || other.serverId == serverId)&&(identical(other.serverUrl, serverUrl) || other.serverUrl == serverUrl)&&(identical(other.serverHost, serverHost) || other.serverHost == serverHost)&&(identical(other.serverPort, serverPort) || other.serverPort == serverPort)&&(identical(other.serverSsl, serverSsl) || other.serverSsl == serverSsl)&&(identical(other.title, title) || other.title == title)&&(identical(other.fileInode, fileInode) || other.fileInode == fileInode)&&(identical(other.fileIndex, fileIndex) || other.fileIndex == fileIndex)&&(identical(other.fileKind, fileKind) || other.fileKind == fileKind)&&(identical(other.fileName, fileName) || other.fileName == fileName)&&(identical(other.fileMimeType, fileMimeType) || other.fileMimeType == fileMimeType)&&(identical(other.coverPath, coverPath) || other.coverPath == coverPath)&&(identical(other.createdAtEpochMs, createdAtEpochMs) || other.createdAtEpochMs == createdAtEpochMs)&&(identical(other.downloadType, downloadType) || other.downloadType == downloadType)&&(identical(other.expectedFileCount, expectedFileCount) || other.expectedFileCount == expectedFileCount)&&(identical(other.fileSize, fileSize) || other.fileSize == fileSize)&&(identical(other.track, track) || other.track == track)&&const DeepCollectionEquality().equals(other.itemSnapshot, _itemSnapshot)&&const DeepCollectionEquality().equals(other.episodeSnapshot, _episodeSnapshot));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,schemaVersion,itemId,episodeId,libraryId,userId,serverId,serverUrl,serverHost,serverPort,serverSsl,title,fileInode,fileIndex,fileKind,fileName,fileMimeType,coverPath,createdAtEpochMs);
+    return Object.hashAll([runtimeType,schemaVersion,itemId,episodeId,libraryId,userId,serverId,serverUrl,serverHost,serverPort,serverSsl,title,fileInode,fileIndex,fileKind,fileName,fileMimeType,coverPath,createdAtEpochMs,downloadType,expectedFileCount,fileSize,track,const DeepCollectionEquality().hash(_itemSnapshot),const DeepCollectionEquality().hash(_episodeSnapshot)]);
 }
 
 @override
 String toString() {
-    return 'DownloadSidecar(schemaVersion: $schemaVersion, itemId: $itemId, episodeId: $episodeId, libraryId: $libraryId, userId: $userId, serverId: $serverId, serverUrl: $serverUrl, serverHost: $serverHost, serverPort: $serverPort, serverSsl: $serverSsl, title: $title, fileInode: $fileInode, fileIndex: $fileIndex, fileKind: $fileKind, fileName: $fileName, fileMimeType: $fileMimeType, coverPath: $coverPath, createdAtEpochMs: $createdAtEpochMs)';
+    return 'DownloadSidecar(schemaVersion: $schemaVersion, itemId: $itemId, episodeId: $episodeId, libraryId: $libraryId, userId: $userId, serverId: $serverId, serverUrl: $serverUrl, serverHost: $serverHost, serverPort: $serverPort, serverSsl: $serverSsl, title: $title, fileInode: $fileInode, fileIndex: $fileIndex, fileKind: $fileKind, fileName: $fileName, fileMimeType: $fileMimeType, coverPath: $coverPath, createdAtEpochMs: $createdAtEpochMs, downloadType: $downloadType, expectedFileCount: $expectedFileCount, fileSize: $fileSize, track: $track, itemSnapshot: $itemSnapshot, episodeSnapshot: $episodeSnapshot)';
 }
 
 
@@ -289,11 +329,11 @@ abstract mixin class _$DownloadSidecarCopyWith<$Res> implements $DownloadSidecar
   factory _$DownloadSidecarCopyWith(_DownloadSidecar value, $Res Function(_DownloadSidecar) _then) = __$DownloadSidecarCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'schemaVersion') int schemaVersion,@JsonKey(name: 'itemId') String itemId,@JsonKey(name: 'episodeId') String? episodeId,@JsonKey(name: 'libraryId') String? libraryId,@JsonKey(name: 'userId') String userId,@JsonKey(name: 'serverId') String? serverId,@JsonKey(name: 'serverUrl') String? serverUrl,@JsonKey(name: 'serverHost') String? serverHost,@JsonKey(name: 'serverPort') int? serverPort,@JsonKey(name: 'serverSsl') bool? serverSsl,@JsonKey(name: 'title') String? title,@JsonKey(name: 'fileInode') String? fileInode,@JsonKey(name: 'fileIndex') int fileIndex,@JsonKey(name: 'fileKind') String fileKind,@JsonKey(name: 'fileName') String? fileName,@JsonKey(name: 'fileMimeType') String? fileMimeType,@JsonKey(name: 'coverPath') String? coverPath,@JsonKey(name: 'createdAt') int createdAtEpochMs
+@JsonKey(name: 'schemaVersion') int schemaVersion,@JsonKey(name: 'itemId') String itemId,@JsonKey(name: 'episodeId') String? episodeId,@JsonKey(name: 'libraryId') String? libraryId,@JsonKey(name: 'userId') String userId,@JsonKey(name: 'serverId') String? serverId,@JsonKey(name: 'serverUrl') String? serverUrl,@JsonKey(name: 'serverHost') String? serverHost,@JsonKey(name: 'serverPort') int? serverPort,@JsonKey(name: 'serverSsl') bool? serverSsl,@JsonKey(name: 'title') String? title,@JsonKey(name: 'fileInode') String? fileInode,@JsonKey(name: 'fileIndex') int fileIndex,@JsonKey(name: 'fileKind') String fileKind,@JsonKey(name: 'fileName') String? fileName,@JsonKey(name: 'fileMimeType') String? fileMimeType,@JsonKey(name: 'coverPath') String? coverPath,@JsonKey(name: 'createdAt') int createdAtEpochMs,@JsonKey(name: 'downloadType') String? downloadType,@JsonKey(name: 'expectedFileCount') int? expectedFileCount,@JsonKey(name: 'fileSize') int? fileSize,@JsonKey(name: 'track') InternalTrack? track,@JsonKey(name: 'itemSnapshot') Map<String, dynamic>? itemSnapshot,@JsonKey(name: 'episodeSnapshot') Map<String, dynamic>? episodeSnapshot
 });
 
 
-
+@override $InternalTrackCopyWith<$Res>? get track;
 
 }
 /// @nodoc
@@ -306,7 +346,7 @@ class __$DownloadSidecarCopyWithImpl<$Res>
 
 /// Create a copy of DownloadSidecar
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? schemaVersion = null,Object? itemId = null,Object? episodeId = freezed,Object? libraryId = freezed,Object? userId = null,Object? serverId = freezed,Object? serverUrl = freezed,Object? serverHost = freezed,Object? serverPort = freezed,Object? serverSsl = freezed,Object? title = freezed,Object? fileInode = freezed,Object? fileIndex = null,Object? fileKind = null,Object? fileName = freezed,Object? fileMimeType = freezed,Object? coverPath = freezed,Object? createdAtEpochMs = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? schemaVersion = null,Object? itemId = null,Object? episodeId = freezed,Object? libraryId = freezed,Object? userId = null,Object? serverId = freezed,Object? serverUrl = freezed,Object? serverHost = freezed,Object? serverPort = freezed,Object? serverSsl = freezed,Object? title = freezed,Object? fileInode = freezed,Object? fileIndex = null,Object? fileKind = null,Object? fileName = freezed,Object? fileMimeType = freezed,Object? coverPath = freezed,Object? createdAtEpochMs = null,Object? downloadType = freezed,Object? expectedFileCount = freezed,Object? fileSize = freezed,Object? track = freezed,Object? itemSnapshot = freezed,Object? episodeSnapshot = freezed,}) {
   return _then(_DownloadSidecar(
 schemaVersion: null == schemaVersion ? _self.schemaVersion : schemaVersion // ignore: cast_nullable_to_non_nullable
 as int,itemId: null == itemId ? _self.itemId : itemId // ignore: cast_nullable_to_non_nullable
@@ -326,11 +366,29 @@ as String,fileName: freezed == fileName ? _self.fileName : fileName // ignore: c
 as String?,fileMimeType: freezed == fileMimeType ? _self.fileMimeType : fileMimeType // ignore: cast_nullable_to_non_nullable
 as String?,coverPath: freezed == coverPath ? _self.coverPath : coverPath // ignore: cast_nullable_to_non_nullable
 as String?,createdAtEpochMs: null == createdAtEpochMs ? _self.createdAtEpochMs : createdAtEpochMs // ignore: cast_nullable_to_non_nullable
-as int,
+as int,downloadType: freezed == downloadType ? _self.downloadType : downloadType // ignore: cast_nullable_to_non_nullable
+as String?,expectedFileCount: freezed == expectedFileCount ? _self.expectedFileCount : expectedFileCount // ignore: cast_nullable_to_non_nullable
+as int?,fileSize: freezed == fileSize ? _self.fileSize : fileSize // ignore: cast_nullable_to_non_nullable
+as int?,track: freezed == track ? _self.track : track // ignore: cast_nullable_to_non_nullable
+as InternalTrack?,itemSnapshot: freezed == itemSnapshot ? _self._itemSnapshot : itemSnapshot // ignore: cast_nullable_to_non_nullable
+as Map<String, dynamic>?,episodeSnapshot: freezed == episodeSnapshot ? _self._episodeSnapshot : episodeSnapshot // ignore: cast_nullable_to_non_nullable
+as Map<String, dynamic>?,
   ));
 }
 
+/// Create a copy of DownloadSidecar
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$InternalTrackCopyWith<$Res>? get track {
+    if (_self.track == null) {
+    return null;
+  }
 
+  return $InternalTrackCopyWith<$Res>(_self.track!, (value) {
+    return _then(_self.copyWith(track: value));
+  });
+}
 }
 
 // dart format on

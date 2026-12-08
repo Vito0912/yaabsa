@@ -36,6 +36,7 @@ import 'package:yaabsa/util/aaos_service.dart';
 import 'package:yaabsa/util/logger.dart';
 import 'package:yaabsa/util/network/dio_factory.dart';
 import 'package:yaabsa/util/network/request_headers.dart';
+import 'package:yaabsa/util/router.dart' show clearOfflineDownloadsBypass, enterOfflineDownloadsBypass;
 import 'package:yaabsa/util/l10n.dart';
 
 class SignIn extends HookConsumerWidget {
@@ -71,9 +72,13 @@ class SignIn extends HookConsumerWidget {
     final signInQuery = GoRouterState.of(context).uri.queryParameters;
     final isWearPairing = signInQuery['wear'] == '1';
     final keyringLockedFromRoute = signInQuery['keyringLocked'] == '1';
+    final isReauthenticate = signInQuery['reauthenticate'] == '1';
     final currentUserState = ref.watch(currentUserProvider);
+    final authSession = ref.watch(activeUserAuthSessionProvider);
     final keyringError = currentUserState.error;
     final keyringUnavailable = keyringLockedFromRoute || isAuthSecretsUnavailableError(keyringError);
+    final needsReauthentication = isReauthenticate || authSession == AuthSessionStatus.reauthenticationRequired;
+    final reauthPrefilled = useRef(false);
 
     final oidcState = ref.watch(oidcStateProvider);
     final oidcLoading = oidcState.isLoading;
@@ -82,35 +87,40 @@ class SignIn extends HookConsumerWidget {
       orElse: () => null,
     );
 
+    void redirectHomeIfReady() {
+      if (ref.read(activeUserAuthSessionProvider) != AuthSessionStatus.ready ||
+          ref.read(currentUserProvider).value == null) {
+        return;
+      }
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) {
+          context.go('/');
+        }
+      });
+    }
+
     ref.listen<AsyncValue<String?>>(activeUserIdProvider, (previous, next) {
-      final userId = next.value;
-      if (userId != null && !keyringUnavailable && !isLoading.value && !oidcLoading) {
-        logger('SignIn: activeUserId became non-null ($userId). Redirecting to /', tag: 'SignIn');
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (context.mounted) {
-            context.go('/');
-          }
-        });
+      if (next.value != null && !keyringUnavailable && !isLoading.value && !oidcLoading) {
+        redirectHomeIfReady();
       }
     });
 
     ref.listen<AsyncValue<User?>>(currentUserProvider, (previous, next) {
       if (next.hasValue && next.value != null && !isLoading.value && !oidcLoading) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (context.mounted) {
-            context.go('/');
-          }
-        });
+        redirectHomeIfReady();
+      }
+    });
+
+    ref.listen<AuthSessionStatus>(activeUserAuthSessionProvider, (previous, next) {
+      if (previous != AuthSessionStatus.ready && next == AuthSessionStatus.ready && !isLoading.value && !oidcLoading) {
+        redirectHomeIfReady();
       }
     });
 
     ref.listen<AsyncValue<void>>(oidcStateProvider, (previous, next) {
-      if (previous?.isLoading == true && next.hasValue && ref.read(currentUserProvider).value != null) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (context.mounted) {
-            context.go('/');
-          }
-        });
+      if (previous?.isLoading == true && next.hasValue) {
+        redirectHomeIfReady();
       }
     });
 
@@ -577,6 +587,7 @@ class SignIn extends HookConsumerWidget {
       }
 
       if (authenticationSucceeded && context.mounted) {
+        clearOfflineDownloadsBypass();
         context.go('/');
       }
     }
@@ -671,6 +682,43 @@ class SignIn extends HookConsumerWidget {
         statusCancelToken.value?.cancel('Sign-in view disposed');
       };
     }, [serverAddressController]);
+
+    useEffect(() {
+      if (!needsReauthentication || reauthPrefilled.value) {
+        return null;
+      }
+
+      var disposed = false;
+      Future<void>(() async {
+        final db = ref.read(appDatabaseProvider);
+        final activeId = (await db.getGlobalSetting('activeUserId'))?.value;
+        if (disposed || activeId == null || activeId.trim().isEmpty) {
+          return;
+        }
+
+        final metadata = await db.getStoredUserMetadata(activeId);
+        if (disposed || metadata == null || !context.mounted) {
+          return;
+        }
+
+        reauthPrefilled.value = true;
+        final serverUrl = metadata.server?.externalUrl;
+        if (serverUrl != null && serverUrl.isNotEmpty && serverAddressController.text.isEmpty) {
+          _setControllerTextKeepingCursor(serverAddressController, serverUrl);
+        }
+        if (metadata.username.isNotEmpty && usernameController.text.isEmpty) {
+          _setControllerTextKeepingCursor(usernameController, metadata.username);
+        }
+        final savedHeaders = metadata.server?.headers;
+        if (savedHeaders != null && savedHeaders.isNotEmpty && customHeaders.value.isEmpty) {
+          customHeaders.value = Map<String, String>.from(savedHeaders);
+        }
+      });
+
+      return () {
+        disposed = true;
+      };
+    }, [needsReauthentication]);
 
     useEffect(() {
       if (isWearPairing) {
@@ -773,7 +821,7 @@ class SignIn extends HookConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            if (hasStoredUsers && !isForcedAaosAuth && !isAutomotive) ...[
+                            if (hasStoredUsers && !needsReauthentication && !isForcedAaosAuth && !isAutomotive) ...[
                               Align(
                                 alignment: Alignment.centerLeft,
                                 child: IconButton(
@@ -803,6 +851,63 @@ class SignIn extends HookConsumerWidget {
                               textAlign: TextAlign.center,
                               style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
                             ),
+                            if (needsReauthentication && !isWearPairing) ...[
+                              const SizedBox(height: 16),
+                              Container(
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: colorScheme.secondaryContainer,
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Row(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Icon(Icons.info_outline_rounded, color: colorScheme.onSecondaryContainer),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            context.l10n.authReauthenticationPreservedMessage,
+                                            style: textTheme.bodyMedium?.copyWith(
+                                              color: colorScheme.onSecondaryContainer,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    if (!kIsWeb && !isAutomotive) ...[
+                                      const SizedBox(height: 10),
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 8,
+                                        alignment: WrapAlignment.end,
+                                        children: [
+                                          TextButton(
+                                            onPressed: () {
+                                              ref.invalidate(currentUserProvider);
+                                              if (serverAddressController.text.trim().isNotEmpty) {
+                                                unawaited(fetchStatus(showErrors: true));
+                                              }
+                                            },
+                                            child: Text(context.l10n.actionRetry),
+                                          ),
+                                          FilledButton.tonalIcon(
+                                            onPressed: () {
+                                              enterOfflineDownloadsBypass();
+                                              context.go('/?tab=downloads');
+                                            },
+                                            icon: const Icon(Icons.download_done_rounded, size: 18),
+                                            label: Text(context.l10n.actionViewDownloadsOffline),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: 22),
                             StyledTextField(
                               controller: serverAddressController,

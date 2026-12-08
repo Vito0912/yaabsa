@@ -191,6 +191,10 @@ class SettingKeys {
   static const String downloadTypePreference = 'download_type_preference';
   static const String downloadOnlyOnWifi = 'download_only_on_wifi';
   static const String downloadMaxParallel = 'download_max_parallel';
+
+  static const String authReauthenticationReason = 'auth_reauthentication_reason';
+  static const String defaultMediaLowercaseMigrated = 'default_media_lowercase_migrated_v1';
+  static const String downloadRecoveryIgnored = 'download_recovery_ignored';
 }
 
 bool get _defaultEnableOnDesktop {

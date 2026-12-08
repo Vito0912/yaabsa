@@ -40,6 +40,75 @@ final class ActiveUserIdProvider extends $FunctionalProvider<AsyncValue<String?>
 
 String _$activeUserIdHash() => r'7cd6e0720d9e38814d28806fecf7a9bbc3e2b311';
 
+@ProviderFor(activeUserReauthenticationReason)
+final activeUserReauthenticationReasonProvider = ActiveUserReauthenticationReasonProvider._();
+
+final class ActiveUserReauthenticationReasonProvider
+    extends $FunctionalProvider<AsyncValue<String?>, String?, Stream<String?>>
+    with $FutureModifier<String?>, $StreamProvider<String?> {
+  ActiveUserReauthenticationReasonProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'activeUserReauthenticationReasonProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$activeUserReauthenticationReasonHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<String?> $createElement($ProviderPointer pointer) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<String?> create(Ref ref) {
+    return activeUserReauthenticationReason(ref);
+  }
+}
+
+String _$activeUserReauthenticationReasonHash() => r'0fec3fa1bf1903389b02bc8e2e379b82f5bd769d';
+
+@ProviderFor(activeUserAuthSession)
+final activeUserAuthSessionProvider = ActiveUserAuthSessionProvider._();
+
+final class ActiveUserAuthSessionProvider
+    extends $FunctionalProvider<AuthSessionStatus, AuthSessionStatus, AuthSessionStatus>
+    with $Provider<AuthSessionStatus> {
+  ActiveUserAuthSessionProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'activeUserAuthSessionProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$activeUserAuthSessionHash();
+
+  @$internal
+  @override
+  $ProviderElement<AuthSessionStatus> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+
+  @override
+  AuthSessionStatus create(Ref ref) {
+    return activeUserAuthSession(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AuthSessionStatus value) {
+    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<AuthSessionStatus>(value));
+  }
+}
+
+String _$activeUserAuthSessionHash() => r'b062f4a109ea6829457652b73c058002e66a6bf8';
+
 @ProviderFor(currentUser)
 final currentUserProvider = CurrentUserProvider._();
 
@@ -69,18 +138,13 @@ final class CurrentUserProvider extends $FunctionalProvider<AsyncValue<User?>, U
   }
 }
 
-String _$currentUserHash() => r'cc03cfad8afcef017005efefe39be923a2967473';
-
-/// Provider for the list of all stored users.
+String _$currentUserHash() => r'f09c85f9d9ff57d4284ddaf5b88f27af0ae9958e';
 
 @ProviderFor(allStoredUsers)
 final allStoredUsersProvider = AllStoredUsersProvider._();
 
-/// Provider for the list of all stored users.
-
 final class AllStoredUsersProvider extends $FunctionalProvider<AsyncValue<List<User>>, List<User>, Stream<List<User>>>
     with $FutureModifier<List<User>>, $StreamProvider<List<User>> {
-  /// Provider for the list of all stored users.
   AllStoredUsersProvider._()
     : super(
         from: null,
@@ -105,7 +169,7 @@ final class AllStoredUsersProvider extends $FunctionalProvider<AsyncValue<List<U
   }
 }
 
-String _$allStoredUsersHash() => r'7d0a676d47e1920e42b0638ceb25a5549d7482fb';
+String _$allStoredUsersHash() => r'c35e002c643a1764bfe286132bd2760c8e260b05';
 
 @ProviderFor(absApi)
 final absApiProvider = AbsApiProvider._();
@@ -140,7 +204,7 @@ final class AbsApiProvider extends $FunctionalProvider<ABSApi?, ABSApi?, ABSApi?
   }
 }
 
-String _$absApiHash() => r'97f3a13550c90826cdd845fc4e14d041a56fc366';
+String _$absApiHash() => r'ce2cc1029af17343c151e8501fc0b58002051b2d';
 
 @ProviderFor(serverVersion)
 final serverVersionProvider = ServerVersionProvider._();

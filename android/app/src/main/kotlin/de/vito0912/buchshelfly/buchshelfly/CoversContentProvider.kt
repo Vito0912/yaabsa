@@ -65,6 +65,17 @@ class CoversContentProvider : ContentProvider() {
             throw FileNotFoundException("Decoded source URI is empty")
         }
 
+        if (source.startsWith("file://")) {
+            val path = Uri.parse(source).path ?: throw FileNotFoundException("No artwork path")
+            val file = File(path).canonicalFile
+            val directory = File(providerContext.cacheDir, "libCachedImageData").canonicalFile
+            if (file.parentFile != directory || !file.isFile) {
+                throw FileNotFoundException("Artwork file not found")
+            }
+
+            return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+        }
+
         if (source.startsWith("http://") || source.startsWith("https://")) {
             val cacheDir = File(context?.cacheDir, "covers")
             if (!cacheDir.exists()) {

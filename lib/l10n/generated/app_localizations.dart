@@ -16311,6 +16311,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Three shortcuts selected'**
   String get statusLibraryShortcutLimit;
+
+  /// Banner message shown on the sign-in screen when reauthentication is required without losing local data
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again'**
+  String get authReauthenticationPreservedMessage;
+
+  /// Button label allowing a user needing reauthentication to browse downloaded items offline
+  ///
+  /// In en, this message translates to:
+  /// **'View downloads offline'**
+  String get actionViewDownloadsOffline;
+
+  /// Button and settings item title for opening the download recovery screen
+  ///
+  /// In en, this message translates to:
+  /// **'Recover downloads'**
+  String get actionRecoverDownloads;
+
+  /// Description for the download recovery settings navigation entry
+  ///
+  /// In en, this message translates to:
+  /// **'Find and restore local downloads not shown in your library'**
+  String get settingRecoverDownloadsDescription;
+
+  /// Page title for the orphaned download recovery screen
+  ///
+  /// In en, this message translates to:
+  /// **'Recover downloads'**
+  String get downloadRecoveryTitle;
+
+  /// Action tooltip and button label to re-scan download locations
+  ///
+  /// In en, this message translates to:
+  /// **'Scan again'**
+  String get downloadRecoveryScanAgain;
+
+  /// Filter chip label for ignored recovery candidates
+  ///
+  /// In en, this message translates to:
+  /// **'Ignored'**
+  String get downloadRecoveryFilterIgnored;
+
+  /// Status text for a download candidate that matches an existing account and can be restored
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to restore'**
+  String get downloadRecoveryStatusRecoverable;
+
+  /// Status text for a download candidate whose matching account needs reauthentication
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again to restore metadata'**
+  String get downloadRecoveryStatusReauthRequired;
+
+  /// Status text for a download candidate whose account or server configuration is absent
+  ///
+  /// In en, this message translates to:
+  /// **'Account or server no longer exists'**
+  String get downloadRecoveryStatusMissingAccount;
+
+  /// Status text for local media files without a valid recovery sidecar
+  ///
+  /// In en, this message translates to:
+  /// **'Unverified files without metadata'**
+  String get downloadRecoveryStatusUnverified;
+
+  /// Action button label to hide a recovery candidate from normal scans
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore'**
+  String get downloadRecoveryActionIgnore;
+
+  /// Action button label to restore visibility of an ignored recovery candidate
+  ///
+  /// In en, this message translates to:
+  /// **'Unignore'**
+  String get downloadRecoveryActionUnignore;
+
+  /// Empty state title when no orphaned download candidates match the active filter
+  ///
+  /// In en, this message translates to:
+  /// **'No unindexed downloads found'**
+  String get downloadRecoveryEmptyTitle;
+
+  /// Empty state subtitle on the download recovery screen
+  ///
+  /// In en, this message translates to:
+  /// **'All scanned download folders match your current library'**
+  String get downloadRecoveryEmptySubtitle;
+
+  /// Notice shown when one or more configured download folders could not be read during recovery scan
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 folder could not be accessed} other{{count} folders could not be accessed}}'**
+  String downloadRecoveryInaccessibleRoots(int count);
+
+  /// Confirmation dialog title when deleting orphaned download files
+  ///
+  /// In en, this message translates to:
+  /// **'Delete local files?'**
+  String get downloadRecoveryDeleteConfirmTitle;
+
+  /// Confirmation dialog message showing file count and total size before permanently deleting orphaned files
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes {count, plural, =1{1 local file} other{{count} local files}} ({size}) from this device.'**
+  String downloadRecoveryDeleteConfirmBody(int count, String size);
+
+  /// Snackbar shown after restoring a downloaded item
+  ///
+  /// In en, this message translates to:
+  /// **'Restored \"{title}\"'**
+  String downloadRecoveryRestoredSnackbar(String title);
+
+  /// Snackbar shown when restoring a download fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore \"{title}\". Check your connection or sign in again.'**
+  String downloadRecoveryRestoreFailedSnackbar(String title);
+
+  /// Snackbar shown after deleting orphaned download files
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted {count, plural, =1{1 file} other{{count} files}}'**
+  String downloadRecoveryDeletedSnackbar(int count);
+
+  /// Snackbar shown when some orphaned files could not be deleted
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted {deleted}, failed to remove {failed} file(s)'**
+  String downloadRecoveryDeleteFailedSnackbar(int deleted, int failed);
+
+  /// Message shown if the download recovery route is opened on web
+  ///
+  /// In en, this message translates to:
+  /// **'Download recovery is only available on native platforms'**
+  String get downloadRecoveryWebUnsupported;
+
+  /// Banner shown on the downloads page while viewing downloads in offline reauthentication bypass mode
+  ///
+  /// In en, this message translates to:
+  /// **'You are browsing downloads offline. Sign in again to restore full sync.'**
+  String get downloadRecoveryOfflineBanner;
+
+  /// Action button label to query the server for an unverified UUID download folder without sidecar metadata
+  ///
+  /// In en, this message translates to:
+  /// **'Scan server'**
+  String get downloadRecoveryActionScanServer;
+
+  /// Snackbar shown after matching an unverified UUID download folder against the server
+  ///
+  /// In en, this message translates to:
+  /// **'Found matching item on server'**
+  String get downloadRecoveryScanServerMatchedSnackbar;
+
+  /// Snackbar shown when scanning the server does not match an unverified download folder
+  ///
+  /// In en, this message translates to:
+  /// **'No matching item or files found on server'**
+  String get downloadRecoveryScanServerNotFoundSnackbar;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

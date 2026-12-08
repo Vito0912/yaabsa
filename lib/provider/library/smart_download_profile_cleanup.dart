@@ -37,7 +37,7 @@ extension _SmartDownloadProfileCleanup on SmartDownloadManager {
         continue;
       }
       if (_isProtected(entry.itemId, entry.episodeId) ||
-          await downloadHandler.hasActiveTask(entry.itemId, episodeId: entry.episodeId)) {
+          await downloadHandler.hasActiveTask(entry.itemId, episodeId: entry.episodeId, userId: userId)) {
         continue;
       }
       final download = downloads.where((candidate) {
@@ -126,7 +126,7 @@ extension _SmartDownloadProfileCleanup on SmartDownloadManager {
         continue;
       }
       if (_isProtected(entry.itemId, entry.episodeId) ||
-          await downloadHandler.hasActiveTask(entry.itemId, episodeId: entry.episodeId)) {
+          await downloadHandler.hasActiveTask(entry.itemId, episodeId: entry.episodeId, userId: profile.userId)) {
         continue;
       }
       final download = downloads.where((candidate) {

@@ -24,13 +24,21 @@ bool _supportsAndroidCronet() {
   return _androidCronetSupported!;
 }
 
-Dio createNativeDio({BaseOptions? options}) {
+Dio createNativeDio({BaseOptions? options, bool usePlatformCookies = true}) {
   final dio = Dio(options);
 
   if (Platform.isAndroid && !_supportsAndroidCronet()) {
     return dio;
   }
 
-  dio.httpClientAdapter = NativeAdapter();
+  dio.httpClientAdapter = NativeAdapter(
+    createCupertinoConfiguration: usePlatformCookies
+        ? null
+        : () {
+            final configuration = URLSessionConfiguration.ephemeralSessionConfiguration();
+            configuration.httpShouldSetCookies = false;
+            return configuration;
+          },
+  );
   return dio;
 }

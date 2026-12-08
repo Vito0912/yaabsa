@@ -245,7 +245,7 @@ class SmartDownloadManager extends _$SmartDownloadManager {
       if (progress[key]?.isFinished != true || _isProtected(entry.itemId, entry.episodeId)) {
         continue;
       }
-      if (await downloadHandler.hasActiveTask(entry.itemId, episodeId: entry.episodeId)) {
+      if (await downloadHandler.hasActiveTask(entry.itemId, episodeId: entry.episodeId, userId: userId)) {
         continue;
       }
       final download = downloads.where((candidate) {
@@ -255,8 +255,10 @@ class SmartDownloadManager extends _$SmartDownloadManager {
       if (download == null) {
         continue;
       }
-      await downloadHandler.deleteDownloadedItem(download, userId: userId);
-      deleted++;
+      final result = await downloadHandler.deleteDownloadedItem(download, userId: userId);
+      if (result.failedFiles == 0) {
+        deleted++;
+      }
     }
     if (deleted > 0) {
       requestReconcile(reason: 'listened downloads removed');

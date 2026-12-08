@@ -136,9 +136,8 @@ Future<void> _androidAutoAuthenticationChanged(BGAudioHandler handler, {required
       );
     }
   } else {
-    final activeUserId = (await handler._ref.read(appDatabaseProvider).getGlobalSetting('activeUserId'))?.value.trim();
-
-    if (activeUserId != null && activeUserId.isNotEmpty) {
+    final authSession = handler._ref.read(activeUserAuthSessionProvider);
+    if (authSession == AuthSessionStatus.ready) {
       return;
     }
 
@@ -267,6 +266,11 @@ Future<_AndroidAutoAuthenticationState> _androidAutoAuthenticationState(BGAudioH
       return _AndroidAutoAuthenticationState.initializing;
     }
 
+    return _AndroidAutoAuthenticationState.authRequired;
+  }
+
+  final authSession = handler._ref.read(activeUserAuthSessionProvider);
+  if (authSession == AuthSessionStatus.reauthenticationRequired || authSession == AuthSessionStatus.signedOut) {
     return _AndroidAutoAuthenticationState.authRequired;
   }
 

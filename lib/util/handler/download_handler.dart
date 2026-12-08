@@ -7,12 +7,14 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'package:background_downloader/background_downloader.dart';
 import 'package:crypto/crypto.dart';
+import 'package:dio/dio.dart';
 import 'package:path/path.dart' as p;
-import 'package:yaabsa/api/library_items/audio_file.dart';
 import 'package:yaabsa/api/library_items/episode.dart';
-import 'package:yaabsa/api/library_items/library_file.dart';
 import 'package:yaabsa/api/library_items/library_item.dart';
 import 'package:yaabsa/api/me/user.dart';
+import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:yaabsa/api/routes/interceptors/bearer_auth_interceptor.dart';
+import 'package:yaabsa/api/routes/interceptors/o_auth_interceptor.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/database/settings_manager.dart';
 import 'package:yaabsa/models/download_sidecar.dart';
@@ -30,11 +32,14 @@ import 'package:yaabsa/util/audio_file_download_mode.dart';
 import 'package:yaabsa/provider/common/media_progress_provider.dart';
 import 'package:yaabsa/util/globals.dart' show audioHandler, isAudioHandlerInitialized;
 import 'package:yaabsa/util/download_destination.dart';
+import 'package:yaabsa/util/download_source_files.dart';
+import 'package:yaabsa/util/interceptors/auth_refresh_interceptor.dart';
 import 'package:yaabsa/util/logger.dart';
 import 'package:yaabsa/util/l10n.dart';
+import 'package:yaabsa/util/network/dio_factory.dart';
 import 'package:yaabsa/util/network/request_headers.dart';
 import 'package:yaabsa/util/setting_key.dart';
-import 'package:yaabsa/util/file_formats.dart';
+import 'package:yaabsa/util/storage_migration.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class NoDownloadableFilesException implements Exception {
@@ -90,20 +95,23 @@ class DownloadHandler {
 
   List<TaskRecord> get taskQueueSnapshot => _taskQueueSnapshot;
 
-  int completedFilesInBatch(String itemId, {String? episodeId}) {
-    return _completedFileCounts[_downloadBatchKey(itemId, episodeId)] ?? 0;
+  int completedFilesInBatch(String itemId, {String? episodeId, String? userId}) {
+    final resolvedUserId = userId ?? _ref.read(currentUserProvider).value?.id ?? '';
+    return _completedFileCounts[_downloadBatchKey(itemId, episodeId, userId: resolvedUserId)] ?? 0;
   }
 
-  Stream<List<TaskRecord>> taskQueueStreamForItem(String itemId, {String? episodeId}) async* {
-    yield _tasksForItem(_taskQueueSnapshot, itemId, episodeId: episodeId);
+  Stream<List<TaskRecord>> taskQueueStreamForItem(String itemId, {String? episodeId, String? userId}) async* {
+    yield _tasksForItem(_taskQueueSnapshot, itemId, episodeId: episodeId, userId: userId);
     yield* taskQueueStream
-        .map((tasks) => _tasksForItem(tasks, itemId, episodeId: episodeId))
+        .map((tasks) => _tasksForItem(tasks, itemId, episodeId: episodeId, userId: userId))
         .distinct(_sameTaskRecords);
   }
 
-  Stream<List<TaskRecord>> taskQueueStreamForItemAndEpisodes(String itemId) async* {
-    yield _tasksForItemAndEpisodes(_taskQueueSnapshot, itemId);
-    yield* taskQueueStream.map((tasks) => _tasksForItemAndEpisodes(tasks, itemId)).distinct(_sameTaskRecords);
+  Stream<List<TaskRecord>> taskQueueStreamForItemAndEpisodes(String itemId, {String? userId}) async* {
+    yield _tasksForItemAndEpisodes(_taskQueueSnapshot, itemId, userId: userId);
+    yield* taskQueueStream
+        .map((tasks) => _tasksForItemAndEpisodes(tasks, itemId, userId: userId))
+        .distinct(_sameTaskRecords);
   }
 
   DownloadHandler(this._ref) {
@@ -119,7 +127,6 @@ class DownloadHandler {
       if (previous?.value?.id == next.value?.id) {
         return;
       }
-      _downloadBatchProgress.clear();
       unawaited(_applyDownloadSettingsForUser(next.value?.id));
     }, fireImmediately: true);
 
@@ -137,7 +144,9 @@ class DownloadHandler {
           if (update.status == TaskStatus.failed || update.status == TaskStatus.canceled) {
             final metadata = _parseMetaData(update.task.metaData);
             if (metadata != null) {
-              _downloadBatchProgress[_downloadBatchKey(metadata.itemId, metadata.episodeId)]?.item = null;
+              _downloadBatchProgress[_downloadBatchKey(metadata.itemId, metadata.episodeId, userId: metadata.userId)]
+                      ?.item =
+                  null;
             }
             if (update.status == TaskStatus.failed && metadata?.acquisitionOrigin == 'smart') {
               _ref
@@ -191,6 +200,7 @@ class DownloadHandler {
       return;
     }
     await _ref.read(settingsManagerProvider.notifier).ensureInitialized();
+    await StorageMigration.ensureDefaultMediaMigration(_ref.read(appDatabaseProvider));
 
     User? user;
     try {
@@ -329,7 +339,11 @@ class DownloadHandler {
     if (record.status == TaskStatus.complete) {
       if (!_completedTaskBatchKeys.containsKey(record.taskId)) {
         final metadata = _parseMetaData(record.task.metaData);
-        final key = _downloadBatchKey(metadata?.itemId ?? record.group, metadata?.episodeId);
+        final key = _downloadBatchKey(
+          metadata?.itemId ?? record.group,
+          metadata?.episodeId,
+          userId: metadata?.userId ?? '',
+        );
         _completedTaskBatchKeys[record.taskId] = key;
         _completedFileCounts.update(key, (count) => count + 1, ifAbsent: () => 1);
       }
@@ -351,12 +365,27 @@ class DownloadHandler {
     _taskQueueController.add(_taskQueueSnapshot);
   }
 
-  List<TaskRecord> _tasksForItem(List<TaskRecord> tasks, String itemId, {String? episodeId}) {
-    return tasks.where((task) => taskBelongsToItem(task, itemId, episodeId: episodeId)).toList(growable: false);
+  List<TaskRecord> _tasksForItem(List<TaskRecord> tasks, String itemId, {String? episodeId, String? userId}) {
+    final activeUserId = userId ?? _ref.read(currentUserProvider).value?.id;
+    return tasks
+        .where((task) => taskBelongsToItem(task, itemId, episodeId: episodeId, userId: activeUserId))
+        .toList(growable: false);
   }
 
-  List<TaskRecord> _tasksForItemAndEpisodes(List<TaskRecord> tasks, String itemId) {
-    return tasks.where((task) => task.status.isNotFinalState && task.group == itemId).toList(growable: false);
+  List<TaskRecord> _tasksForItemAndEpisodes(List<TaskRecord> tasks, String itemId, {String? userId}) {
+    final activeUserId = userId ?? _ref.read(currentUserProvider).value?.id;
+    return tasks
+        .where((task) {
+          if (!task.status.isNotFinalState || task.group != itemId) {
+            return false;
+          }
+          if (activeUserId == null) {
+            return true;
+          }
+          final metadata = _parseMetaData(task.task.metaData);
+          return metadata == null || metadata.userId == activeUserId;
+        })
+        .toList(growable: false);
   }
 
   bool _sameTaskRecords(List<TaskRecord> left, List<TaskRecord> right) {
@@ -501,48 +530,68 @@ class DownloadHandler {
     return (await automaticDownloadTasks(userId)).smartReservations;
   }
 
-  bool taskBelongsToItem(TaskRecord task, String itemId, {String? episodeId}) {
+  bool taskBelongsToItem(TaskRecord task, String itemId, {String? episodeId, String? userId}) {
     if (!task.status.isNotFinalState) {
       return false;
     }
+
+    final metadata = _parseMetaData(task.task.metaData);
+    if (metadata != null) {
+      if (metadata.itemId != itemId || metadata.episodeId != episodeId) {
+        return false;
+      }
+      if (userId != null && metadata.userId != userId) {
+        return false;
+      }
+      return true;
+    }
+
     if (task.group != itemId) {
       return false;
     }
 
     final normalizedItemId = itemId.replaceAll(RegExp(r'[^A-Za-z0-9_.-]'), '_');
     final normalizedEpisodeId = (episodeId ?? 'item').replaceAll(RegExp(r'[^A-Za-z0-9_.-]'), '_');
-    return task.taskId.startsWith('${normalizedItemId}_${normalizedEpisodeId}_');
+    final legacyPrefix = '${normalizedItemId}_${normalizedEpisodeId}_';
+    if (userId != null) {
+      final scopedPrefix = '${_sanitizedUserPrefix(userId)}_$legacyPrefix';
+      if (task.taskId.startsWith(scopedPrefix)) {
+        return true;
+      }
+    }
+    return task.taskId.startsWith(legacyPrefix);
   }
 
-  Future<bool> hasActiveTask(String itemId, {String? episodeId}) async {
+  Future<bool> hasActiveTask(String itemId, {String? episodeId, String? userId}) async {
     if (kIsWeb || _downloader == null) {
       return false;
     }
+    final activeUserId = userId ?? _ref.read(currentUserProvider).value?.id;
     final records = await _downloader.database.allRecords();
     return records.any((task) {
       if (!task.status.isNotFinalState) {
         return false;
       }
-      final metadata = _parseMetaData(task.task.metaData);
-      if (metadata != null && metadata.itemId == itemId && metadata.episodeId == episodeId) {
-        return true;
-      }
-      return taskBelongsToItem(task, itemId, episodeId: episodeId);
+      return taskBelongsToItem(task, itemId, episodeId: episodeId, userId: activeUserId);
     });
   }
 
-  String _downloadBatchKey(String itemId, String? episodeId) {
-    return '$itemId::${episodeId ?? ''}';
+  String _sanitizedUserPrefix(String userId) {
+    return userId.replaceAll(RegExp(r'[^A-Za-z0-9_.-]'), '_');
+  }
+
+  String _downloadBatchKey(String itemId, String? episodeId, {required String userId}) {
+    return '${_sanitizedUserPrefix(userId)}::$itemId::${episodeId ?? ''}';
   }
 
   bool _isFinalFileInDownloadBatch(DownloadTaskMetadata metadata, String taskId) {
     final expectedFileCount = metadata.expectedFileCount;
+    final key = _downloadBatchKey(metadata.itemId, metadata.episodeId, userId: metadata.userId);
     if (expectedFileCount <= 1) {
-      _downloadBatchProgress.remove(_downloadBatchKey(metadata.itemId, metadata.episodeId));
+      _downloadBatchProgress.remove(key);
       return true;
     }
 
-    final key = _downloadBatchKey(metadata.itemId, metadata.episodeId);
     final progress = _downloadBatchProgress.putIfAbsent(key, () => _DownloadBatchProgress(expectedFileCount));
     if (expectedFileCount > progress.expectedFileCount) {
       progress.expectedFileCount = expectedFileCount;
@@ -653,7 +702,7 @@ class DownloadHandler {
       throw StateError(currentAppLocalizations().errorDownloadSessionChanged);
     }
 
-    if (await hasActiveTask(itemId, episodeId: episodeId)) {
+    if (await hasActiveTask(itemId, episodeId: episodeId, userId: user.id)) {
       return;
     }
     final persistenceKey = '${user.id}::$itemId::${episodeId ?? ''}';
@@ -698,7 +747,7 @@ class DownloadHandler {
         .read(settingsManagerProvider.notifier)
         .getUserSetting<bool>(user.id, SettingKeys.downloadOnlyOnWifi, defaultValue: true);
 
-    final sourceFiles = _collectDownloadSourceFiles(
+    final sourceFiles = collectDownloadSourceFiles(
       resolvedItem,
       episodeId: episodeId,
       downloadType: effectiveDownloadType,
@@ -721,7 +770,15 @@ class DownloadHandler {
     orderedSourceFiles.removeWhere(
       (source) =>
           (fileInodes != null && !fileInodes.contains(source.ino)) ||
-          _sourceIsDownloaded(source, resolvedItem.id, episodeId, downloadedKeys, downloadedIndices, auxiliaryNames),
+          _sourceIsDownloaded(
+            source,
+            user.id,
+            resolvedItem.id,
+            episodeId,
+            downloadedKeys,
+            downloadedIndices,
+            auxiliaryNames,
+          ),
     );
     if (orderedSourceFiles.isEmpty) return;
     await _ensureNotificationPermissionForDownloads(requestPermission: requestNotificationPermission);
@@ -770,8 +827,8 @@ class DownloadHandler {
         await resolveDownloadTaskDestination(_downloader, customDownloadLocation, resolvedItem.id);
     final List<Task> downloadTasks = <Task>[];
     for (final (sourceOrder, source) in orderedSourceFiles.indexed) {
-      final taskId = _taskIdFor(source.ino, resolvedItem.id, episodeId);
-      final filename = _sanitizeFilename(
+      final taskId = _taskIdFor(source.ino, resolvedItem.id, episodeId, userId: user.id);
+      final filename = sanitizeDownloadFilename(
         source.filename,
         fileIndex: source.fileIndex,
         fallbackExtension: source.extension,
@@ -936,7 +993,7 @@ class DownloadHandler {
             managedBytes: effectiveEstimatedBytes,
           ),
         );
-    final batchKey = _downloadBatchKey(itemId, episodeId);
+    final batchKey = _downloadBatchKey(itemId, episodeId, userId: user.id);
     _downloadBatchProgress[batchKey] = _DownloadBatchProgress(expectedFileCount, item: resolvedItem);
     final enqueueResults = await _downloader.enqueueAll(downloadTasks);
     final queuedTasks = enqueueResults.where((result) => result).length;
@@ -971,17 +1028,21 @@ class DownloadHandler {
   }
 
   bool _sourceIsDownloaded(
-    _DownloadSourceFile source,
+    DownloadSourceFile source,
+    String userId,
     String itemId,
     String? episodeId,
     Set<String> downloadedKeys,
     Set<int> downloadedIndices,
     Set<String> auxiliaryNames,
   ) {
-    if (downloadedKeys.contains(_taskIdFor(source.ino, itemId, episodeId))) return true;
+    if (downloadedKeys.contains(_taskIdFor(source.ino, itemId, episodeId, userId: userId)) ||
+        downloadedKeys.contains(_legacyTaskIdFor(source.ino, itemId, episodeId))) {
+      return true;
+    }
     if (source.track != null) return downloadedIndices.contains(source.track!.index);
     return auxiliaryNames.contains(
-      _sanitizeFilename(source.filename, fileIndex: source.fileIndex, fallbackExtension: source.extension),
+      sanitizeDownloadFilename(source.filename, fileIndex: source.fileIndex, fallbackExtension: source.extension),
     );
   }
 
@@ -991,7 +1052,7 @@ class DownloadHandler {
     final downloadedKeys = await _ref.read(appDatabaseProvider).downloadedFileKeys(download, userId: userId);
     final indices = download.tracks.map((track) => track.index).toSet();
     final auxiliaryNames = _downloadedAuxiliaryNames(download);
-    final sources = _collectDownloadSourceFiles(
+    final sources = collectDownloadSourceFiles(
       item,
       episodeId: download.episode?.id,
       downloadType: download.downloadType,
@@ -1008,6 +1069,7 @@ class DownloadHandler {
           audioIndex: source.track?.index,
           downloaded: _sourceIsDownloaded(
             source,
+            userId,
             item.id,
             download.episode?.id,
             downloadedKeys,
@@ -1018,8 +1080,8 @@ class DownloadHandler {
     ];
   }
 
-  Future<List<_DownloadSourceFile>> _orderAudioDownloadFiles(
-    List<_DownloadSourceFile> sources, {
+  Future<List<DownloadSourceFile>> _orderAudioDownloadFiles(
+    List<DownloadSourceFile> sources, {
     required String itemId,
     required String userId,
     required AudioFileDownloadMode mode,
@@ -1063,7 +1125,7 @@ class DownloadHandler {
     if (item == null) {
       return null;
     }
-    final sources = _collectDownloadSourceFiles(item, episodeId: episodeId, downloadType: downloadType);
+    final sources = collectDownloadSourceFiles(item, episodeId: episodeId, downloadType: downloadType);
     final total = sources.fold<int>(0, (sum, source) => sum + (source.size ?? 0));
     return total > 0 ? total : null;
   }
@@ -1071,7 +1133,7 @@ class DownloadHandler {
   Future<UriDownloadTask> _buildUriDownloadTask({
     required DownloadTaskDestination destination,
     required LibraryItem item,
-    required _DownloadSourceFile source,
+    required DownloadSourceFile source,
     required String taskId,
     required String filename,
     required Map<String, String> requestHeaders,
@@ -1121,15 +1183,114 @@ class DownloadHandler {
     return !kIsWeb && Platform.isAndroid && destination.saf && directoryUri != null && directoryUri.scheme == 'content';
   }
 
+  Future<LibraryItem?> _resolveItemForCompletedDownload({
+    required DownloadTaskMetadata metaData,
+    required _DownloadBatchProgress batch,
+  }) async {
+    if (batch.item != null) {
+      return batch.item;
+    }
+
+    final db = _ref.read(appDatabaseProvider);
+    final existing = await db.getStoredDownload(
+      metaData.itemId,
+      metaData.userId,
+      episodeId: metaData.episodeId,
+      allowIncomplete: true,
+    );
+    if (existing?.item != null) {
+      return existing!.item;
+    }
+
+    final activeUserId = _ref.read(currentUserProvider).value?.id;
+    if (activeUserId == metaData.userId) {
+      final cached = _ref.read(libraryItemProvider(metaData.itemId)).asData?.value;
+      if (cached != null) {
+        return cached;
+      }
+      try {
+        return await _ref.read(libraryItemProvider(metaData.itemId).future);
+      } catch (e, s) {
+        logger(
+          'Could not resolve library item ${metaData.itemId} for active user: $e\n$s',
+          tag: 'DownloadHandler',
+          level: InfoLevel.warning,
+        );
+        return null;
+      }
+    }
+
+    final owner = await _resolveUserForDownload(metaData.userId);
+    final token = owner?.preferredAuthToken;
+    final server = owner?.server;
+    if (owner == null || token == null || server == null) {
+      return null;
+    }
+
+    final bearer = BearerAuthInterceptor();
+    final oauth = OAuthInterceptor();
+    final api = ABSApi(
+      dio: createNativeDio(
+        options: BaseOptions(
+          baseUrl: server.url,
+          connectTimeout: const Duration(seconds: 5),
+          receiveTimeout: const Duration(seconds: 15),
+          headers: server.headers,
+        ),
+      ),
+      interceptors: [
+        bearer,
+        oauth,
+        AuthRefreshInterceptor(
+          _ref,
+          ownerUserId: owner.id,
+          expectedServerUrl: server.externalUrl,
+          bearerAuthInterceptor: bearer,
+          oAuthInterceptor: oauth,
+        ),
+      ],
+      basePathOverride: server.url,
+      user: owner,
+    )..setBearerAuth('BearerAuth', token);
+
+    try {
+      final response = await api.getLibraryItemApi().getLibraryItem(itemId: metaData.itemId);
+      return response.data;
+    } catch (e, s) {
+      logger(
+        'Could not resolve library item ${metaData.itemId} for owner ${metaData.userId}: $e\n$s',
+        tag: 'DownloadHandler',
+        level: InfoLevel.warning,
+      );
+      return null;
+    } finally {
+      api.dio.close(force: true);
+    }
+  }
+
+  Future<int?> _resolveLocalFileSize(Uri? fileUri) async {
+    final file = _trackFileFromUri(fileUri);
+    if (file == null) {
+      return null;
+    }
+    try {
+      if (await file.exists()) {
+        return await file.length();
+      }
+    } catch (_) {}
+    return null;
+  }
+
   Future<bool> _storeCompletedDownload(TaskRecord update) async {
     try {
+      await _initialization;
       final parsedMetaData = _parseMetaData(update.task.metaData);
       if (parsedMetaData == null) {
         return false;
       }
 
       final batch = _downloadBatchProgress.putIfAbsent(
-        _downloadBatchKey(parsedMetaData.itemId, parsedMetaData.episodeId),
+        _downloadBatchKey(parsedMetaData.itemId, parsedMetaData.episodeId, userId: parsedMetaData.userId),
         () => _DownloadBatchProgress(parsedMetaData.expectedFileCount),
       );
 
@@ -1143,21 +1304,21 @@ class DownloadHandler {
         return false;
       }
 
-      LibraryItem? item = batch.item ?? _ref.read(libraryItemProvider(parsedMetaData.itemId)).asData?.value;
-      if (item == null) {
-        try {
-          item = await _ref.read(libraryItemProvider(parsedMetaData.itemId).future);
-        } catch (e, s) {
-          logger(
-            'Could not resolve library item ${parsedMetaData.itemId} while storing download metadata: $e\n$s',
-            tag: 'DownloadHandler',
-            level: InfoLevel.warning,
-          );
-        }
-      }
+      final trackUri = _trackUriFromStoredUrl(storedTrackUrl);
+      final actualFileSize = await _resolveLocalFileSize(trackUri);
+
+      await _writeFileSidecar(
+        fileUri: trackUri,
+        item: batch.item,
+        episode: null,
+        metaData: parsedMetaData,
+        coverPath: null,
+        fileSize: actualFileSize,
+      );
+
+      final item = await _resolveItemForCompletedDownload(metaData: parsedMetaData, batch: batch);
 
       Episode? resolvedEpisode;
-
       if (item != null && parsedMetaData.episodeId != null) {
         final episodes = item.media?.podcastMedia?.episodes;
         if (episodes != null) {
@@ -1172,7 +1333,7 @@ class DownloadHandler {
 
       if (item == null && resolvedEpisode == null) {
         logger(
-          'Skipping download persistence for ${parsedMetaData.itemId} because item metadata is unavailable.',
+          'Deferring download indexing for ${parsedMetaData.itemId} because item metadata is unavailable; kept recovery sidecar on disk.',
           tag: 'DownloadHandler',
           level: InfoLevel.warning,
         );
@@ -1194,7 +1355,7 @@ class DownloadHandler {
         tracks: downloadedTrack == null ? const <InternalTrack>[] : <InternalTrack>[downloadedTrack],
         expectedFileCount: item == null
             ? parsedMetaData.expectedFileCount
-            : _collectDownloadSourceFiles(
+            : collectDownloadSourceFiles(
                 item,
                 episodeId: parsedMetaData.episodeId,
                 downloadType: parsedMetaData.downloadType,
@@ -1240,7 +1401,6 @@ class DownloadHandler {
         }
       }
 
-      final trackUri = _trackUriFromStoredUrl(storedTrackUrl);
       final resolvedUser = await _resolveUserForDownload(parsedMetaData.userId);
       final coverPath = await (batch.coverStorage ??= _storeCoverLocallyOnce(
         item: item,
@@ -1254,6 +1414,7 @@ class DownloadHandler {
         episode: resolvedEpisode,
         metaData: parsedMetaData,
         coverPath: coverPath,
+        fileSize: actualFileSize,
       );
       final storedCoverPath = await storeDownloadPath(coverPath, parsedMetaData.downloadBasePath);
       final storedSidecarPath = await storeDownloadPath(sidecarPath, parsedMetaData.downloadBasePath);
@@ -1279,7 +1440,7 @@ class DownloadHandler {
   Future<bool> deleteDownloadedFile(InternalDownload download, String inode, {required String userId}) async {
     final item = download.item;
     if (item == null || _ref.read(currentUserProvider).value?.id != userId) return false;
-    final sources = _collectDownloadSourceFiles(
+    final sources = collectDownloadSourceFiles(
       item,
       episodeId: download.episode?.id,
       downloadType: download.downloadType,
@@ -1288,12 +1449,27 @@ class DownloadHandler {
     if (matches.isEmpty) return false;
     final source = matches.first;
     final db = _ref.read(appDatabaseProvider);
-    final location = await db.downloadFileLocation(
+    var location = await db.downloadFileLocation(
       download,
       userId: userId,
-      fileKey: _taskIdFor(inode, item.id, download.episode?.id),
+      fileKey: _taskIdFor(inode, item.id, download.episode?.id, userId: userId),
       audioIndex: source.track?.index,
-      filename: _sanitizeFilename(source.filename, fileIndex: source.fileIndex, fallbackExtension: source.extension),
+      filename: sanitizeDownloadFilename(
+        source.filename,
+        fileIndex: source.fileIndex,
+        fallbackExtension: source.extension,
+      ),
+    );
+    location ??= await db.downloadFileLocation(
+      download,
+      userId: userId,
+      fileKey: _legacyTaskIdFor(inode, item.id, download.episode?.id),
+      audioIndex: source.track?.index,
+      filename: sanitizeDownloadFilename(
+        source.filename,
+        fileIndex: source.fileIndex,
+        fallbackExtension: source.extension,
+      ),
     );
     if (location == null) return false;
     final uri = _trackUriFromStoredUrl(location.path);
@@ -1322,69 +1498,145 @@ class DownloadHandler {
     await Future.wait(
       _pendingDownloadPersistence.values.where((entry) => entry.key == persistenceKey).map((entry) => entry.future),
     );
-    final latestDownload = await _ref.read(appDatabaseProvider).getStoredDownload(itemId, userId, episodeId: episodeId);
+    final db = _ref.read(appDatabaseProvider);
+    final latestDownload = await db.getStoredDownload(itemId, userId, episodeId: episodeId, allowIncomplete: true);
     download = latestDownload ?? download;
-    _downloadBatchProgress.remove(_downloadBatchKey(itemId, episodeId));
+    _downloadBatchProgress.remove(_downloadBatchKey(itemId, episodeId, userId: userId));
 
-    final trackUris = <Uri>{};
+    final mediaUris = <Uri>{};
     for (final track in download.tracks) {
       final parsedUri = _trackUriFromStoredUrl(track.url);
       if (parsedUri != null) {
-        trackUris.add(parsedUri);
+        mediaUris.add(parsedUri);
       }
     }
-
     for (final auxiliaryPath in download.auxiliaryFilePaths) {
       final parsedUri = _trackUriFromStoredUrl(auxiliaryPath);
       if (parsedUri != null) {
-        trackUris.add(parsedUri);
+        mediaUris.add(parsedUri);
       }
     }
 
-    final auxiliaryUris = <Uri>{};
+    final sidecarUris = <Uri>{};
     for (final sidecarPath in download.sidecarPaths) {
       final parsedUri = _trackUriFromStoredUrl(sidecarPath);
       if (parsedUri != null) {
-        auxiliaryUris.add(parsedUri);
+        sidecarUris.add(parsedUri);
       }
     }
+
     final parsedCoverUri = _trackUriFromStoredUrl(download.coverPath);
-    if (parsedCoverUri != null) {
-      auxiliaryUris.add(parsedCoverUri);
+    var deleteCover = false;
+    if (parsedCoverUri != null && download.coverPath != null) {
+      final referencedElsewhere = await db.isCoverPathReferencedByOtherDownload(
+        coverPath: download.coverPath!,
+        userId: userId,
+        itemId: itemId,
+        episodeId: episodeId,
+      );
+      deleteCover = !referencedElsewhere;
     }
 
-    final allFileUris = <Uri>{...trackUris, ...auxiliaryUris};
-
+    final totalAttempts = mediaUris.length + sidecarUris.length + (deleteCover ? 1 : 0);
     logger(
-      'Deleting local download files for item $itemId (episode: ${episodeId ?? 'none'}) with ${allFileUris.length} file target(s).',
+      'Deleting local download files for item $itemId (episode: ${episodeId ?? 'none'}) with $totalAttempts file target(s).',
       tag: 'DownloadHandler',
       level: InfoLevel.warning,
     );
 
     var deletedFiles = 0;
     var failedFiles = 0;
+    final deletedPaths = <String>{};
+    final failedMediaIdentifiers = <String>{};
 
-    for (final trackUri in allFileUris) {
-      try {
-        final deleted = await _deleteTrackedFileUri(trackUri);
-        if (deleted) {
-          deletedFiles++;
-        } else {
-          failedFiles++;
-          logger('Could not delete downloaded track: $trackUri', tag: 'DownloadHandler', level: InfoLevel.warning);
-        }
-      } catch (e, s) {
-        failedFiles++;
-        logger('Failed to delete track URI $trackUri: $e\n$s', tag: 'DownloadHandler', level: InfoLevel.warning);
+    void recordDeletedUri(Uri uri) {
+      deletedPaths.add(uri.toString());
+      if (uri.scheme == 'file') {
+        try {
+          deletedPaths.add(File.fromUri(uri).path);
+        } catch (_) {}
       }
     }
 
-    await _ref.read(appDatabaseProvider).deleteStoredDownload(itemId, userId, episodeId: episodeId);
+    for (final mediaUri in mediaUris) {
+      try {
+        final deleted = await _deleteTrackedFileUri(mediaUri);
+        if (deleted) {
+          deletedFiles++;
+          recordDeletedUri(mediaUri);
+        } else {
+          failedFiles++;
+          failedMediaIdentifiers.add(normalizeDownloadFileIdentifier(mediaUri.toString()));
+          logger('Could not delete downloaded media file: $mediaUri', tag: 'DownloadHandler', level: InfoLevel.warning);
+        }
+      } catch (e, s) {
+        failedFiles++;
+        failedMediaIdentifiers.add(normalizeDownloadFileIdentifier(mediaUri.toString()));
+        logger('Failed to delete media URI $mediaUri: $e\n$s', tag: 'DownloadHandler', level: InfoLevel.warning);
+      }
+    }
+
+    for (final sidecarUri in sidecarUris) {
+      final sidecarId = normalizeDownloadFileIdentifier(sidecarUri.toString());
+      final sidecarBase = sidecarId.endsWith('.yaabsa.json')
+          ? sidecarId.substring(0, sidecarId.length - '.yaabsa.json'.length)
+          : sidecarId;
+      final belongsToFailedMedia = failedMediaIdentifiers.any(
+        (failed) => failed == sidecarBase || p.basename(failed) == p.basename(sidecarBase),
+      );
+      if (belongsToFailedMedia) {
+        continue;
+      }
+
+      try {
+        final deleted = await _deleteTrackedFileUri(sidecarUri);
+        if (deleted) {
+          deletedFiles++;
+          recordDeletedUri(sidecarUri);
+        } else {
+          failedFiles++;
+          logger('Could not delete sidecar file: $sidecarUri', tag: 'DownloadHandler', level: InfoLevel.warning);
+        }
+      } catch (e, s) {
+        failedFiles++;
+        logger('Failed to delete sidecar URI $sidecarUri: $e\n$s', tag: 'DownloadHandler', level: InfoLevel.warning);
+      }
+    }
+
+    var coverDeleted = false;
+    if (deleteCover && parsedCoverUri != null && failedFiles == 0) {
+      try {
+        final deleted = await _deleteTrackedFileUri(parsedCoverUri);
+        if (deleted) {
+          deletedFiles++;
+          coverDeleted = true;
+          recordDeletedUri(parsedCoverUri);
+        } else {
+          failedFiles++;
+          logger('Could not delete cover file: $parsedCoverUri', tag: 'DownloadHandler', level: InfoLevel.warning);
+        }
+      } catch (e, s) {
+        failedFiles++;
+        logger('Failed to delete cover URI $parsedCoverUri: $e\n$s', tag: 'DownloadHandler', level: InfoLevel.warning);
+      }
+    }
+
+    if (failedFiles == 0) {
+      await db.deleteStoredDownload(itemId, userId, episodeId: episodeId);
+    } else if (deletedPaths.isNotEmpty || coverDeleted) {
+      await db.removeStoredDownloadFilesByPaths(
+        itemId: itemId,
+        userId: userId,
+        episodeId: episodeId,
+        deletedPaths: deletedPaths,
+        clearCover: coverDeleted,
+      );
+    }
 
     return DeleteStoredDownloadResult(
       itemId: itemId,
       episodeId: episodeId,
-      attemptedFiles: allFileUris.length,
+      attemptedFiles: totalAttempts,
       deletedFiles: deletedFiles,
       failedFiles: failedFiles,
     );
@@ -1505,7 +1757,7 @@ class DownloadHandler {
         rootTreeUri: safRootUri,
         relativeDirectory: metaData.itemId,
         filename: 'cover$extension',
-        mimeType: _mimeTypeForExtension(extension),
+        mimeType: mimeTypeForDownloadExtension(extension),
       );
       if (coverUri == null) {
         return null;
@@ -1629,15 +1881,18 @@ class DownloadHandler {
     required Episode? episode,
     required DownloadTaskMetadata metaData,
     required String? coverPath,
+    int? fileSize,
   }) async {
     final downloadedFileName = _resolveDownloadedFileName(fileUri: fileUri, metaData: metaData);
+    final sanitizedCover = coverPath == null ? null : p.basename(Uri.tryParse(coverPath)?.path ?? coverPath);
 
     final payload = DownloadSidecar(
+      schemaVersion: 2,
       itemId: metaData.itemId,
       episodeId: metaData.episodeId,
       libraryId: metaData.libraryId ?? item?.libraryId,
       userId: metaData.userId,
-      serverId: _computeServerId(
+      serverId: computeDownloadServerId(
         serverUrl: metaData.serverUrl,
         serverHost: metaData.serverHost,
         serverPort: metaData.serverPort,
@@ -1653,10 +1908,19 @@ class DownloadHandler {
       fileKind: metaData.fileKind,
       fileName: downloadedFileName,
       fileMimeType: metaData.fileMimeType ?? metaData.track?.mimeType,
-      coverPath: coverPath,
+      coverPath: sanitizedCover,
       createdAtEpochMs: DateTime.now().millisecondsSinceEpoch,
+      downloadType: metaData.downloadType,
+      expectedFileCount: item == null
+          ? metaData.expectedFileCount
+          : collectDownloadSourceFiles(item, episodeId: metaData.episodeId, downloadType: metaData.downloadType).length,
+      fileSize: fileSize,
+      track: metaData.track?.copyWith(url: null),
+      itemSnapshot: item?.toJson(),
+      episodeSnapshot: episode?.toJson(),
     );
 
+    final encodedPayload = jsonEncode(payload.toJson());
     final safRootUri = _resolveAndroidSafRootUri(trackUri: fileUri, userId: metaData.userId);
     if (!kIsWeb && Platform.isAndroid && metaData.saf && fileUri?.scheme == 'content' && safRootUri != null) {
       final sidecarFilename = '$downloadedFileName.yaabsa.json';
@@ -1670,7 +1934,7 @@ class DownloadHandler {
         return null;
       }
 
-      final saved = await _writeBytesToUri(sidecarUri, Uint8List.fromList(utf8.encode(jsonEncode(payload.toJson()))));
+      final saved = await _writeBytesToUri(sidecarUri, Uint8List.fromList(utf8.encode(encodedPayload)));
       return saved ? sidecarUri.toString() : null;
     }
 
@@ -1680,12 +1944,19 @@ class DownloadHandler {
     }
 
     final sidecarFile = File('${downloadedFile.path}.yaabsa.json');
+    final tempSidecarFile = File('${sidecarFile.path}.tmp');
 
     try {
       await sidecarFile.parent.create(recursive: true);
-      await sidecarFile.writeAsString(jsonEncode(payload.toJson()), flush: true);
+      await tempSidecarFile.writeAsString(encodedPayload, flush: true);
+      await tempSidecarFile.rename(sidecarFile.path);
       return sidecarFile.path;
     } catch (e, s) {
+      try {
+        if (await tempSidecarFile.exists()) {
+          await tempSidecarFile.delete();
+        }
+      } catch (_) {}
       logger(
         'Failed to write sidecar for file ${metaData.fileName ?? metaData.fileInode} of item ${metaData.itemId}: $e\n$s',
         tag: 'DownloadHandler',
@@ -1896,9 +2167,13 @@ class DownloadHandler {
     }
   }
 
-  String _taskIdFor(String fileInode, String itemId, String? episodeId) {
+  String _legacyTaskIdFor(String fileInode, String itemId, String? episodeId) {
     final raw = '${itemId}_${episodeId ?? 'item'}_$fileInode';
     return raw.replaceAll(RegExp(r'[^A-Za-z0-9_.-]'), '_');
+  }
+
+  String _taskIdFor(String fileInode, String itemId, String? episodeId, {required String userId}) {
+    return '${_sanitizedUserPrefix(userId)}_${_legacyTaskIdFor(fileInode, itemId, episodeId)}';
   }
 
   String _notificationGroupId(String itemId, String? episodeId) {
@@ -1926,271 +2201,6 @@ class DownloadHandler {
         return 'both';
     }
   }
-
-  String _sanitizeFilename(String originalFilename, {required int fileIndex, String? fallbackExtension}) {
-    final cleaned = originalFilename.split(RegExp(r'[\\/]')).last.trim();
-    if (cleaned.isNotEmpty) {
-      return cleaned;
-    }
-
-    final normalizedExtension = _normalizeExtension(fallbackExtension);
-    final extensionSuffix = normalizedExtension.isEmpty ? '.bin' : '.$normalizedExtension';
-    return 'file_${fileIndex + 1}$extensionSuffix';
-  }
-
-  List<_DownloadSourceFile> _collectDownloadSourceFiles(
-    LibraryItem item, {
-    String? episodeId,
-    String downloadType = 'both',
-  }) {
-    final files = <_DownloadSourceFile>[];
-    final seenInodes = <String>{};
-    var fallbackIndex = 0;
-
-    if (item.mediaType == 'podcast') {
-      if (downloadType == 'ebook') {
-        return files;
-      }
-      Episode? episode;
-      for (final candidate in item.media?.podcastMedia?.episodes ?? const <Episode>[]) {
-        if (candidate.id == episodeId) {
-          episode = candidate;
-          break;
-        }
-      }
-      final audioFile = episode?.audioFile;
-      if (audioFile == null) {
-        return files;
-      }
-
-      if (!_isIgnoredDownloadFile(filename: audioFile.metadata.filename, extension: audioFile.metadata.ext)) {
-        final index = audioFile.index ?? fallbackIndex;
-        _addDownloadSourceFile(
-          files,
-          seenInodes,
-          _DownloadSourceFile(
-            ino: audioFile.ino,
-            filename: audioFile.metadata.filename,
-            extension: audioFile.metadata.ext,
-            fileKind: 'audio',
-            fileIndex: index,
-            mimeType: audioFile.mimeType ?? _mimeTypeForExtension(audioFile.metadata.ext),
-            track: InternalTrack(
-              index: index,
-              duration: audioFile.duration ?? 0,
-              url: null,
-              mimeType: audioFile.mimeType ?? _mimeTypeForExtension(audioFile.metadata.ext),
-            ),
-            size: audioFile.metadata.size,
-          ),
-        );
-        fallbackIndex = index + 1;
-      }
-
-      return files;
-    }
-
-    final hasAudio = downloadType == 'audiobook' || downloadType == 'both';
-    final hasEbook = downloadType == 'ebook' || downloadType == 'both';
-
-    if (hasAudio) {
-      final audioFiles = item.media?.bookMedia?.audioFiles ?? const <AudioFile>[];
-      var start = 0.0;
-      final sortedAudioFiles = audioFiles.toList()
-        ..sort((left, right) => (left.index ?? 0).compareTo(right.index ?? 0));
-      for (final audioFile in sortedAudioFiles) {
-        if (_isIgnoredDownloadFile(filename: audioFile.metadata.filename, extension: audioFile.metadata.ext)) {
-          continue;
-        }
-
-        final index = audioFile.index ?? fallbackIndex;
-        _addDownloadSourceFile(
-          files,
-          seenInodes,
-          _DownloadSourceFile(
-            ino: audioFile.ino,
-            filename: audioFile.metadata.filename,
-            extension: audioFile.metadata.ext,
-            fileKind: 'audio',
-            fileIndex: index,
-            mimeType: audioFile.mimeType ?? _mimeTypeForExtension(audioFile.metadata.ext),
-            size: audioFile.metadata.size,
-            track: InternalTrack(
-              index: index,
-              duration: audioFile.duration ?? 0,
-              url: null,
-              mimeType: audioFile.mimeType ?? _mimeTypeForExtension(audioFile.metadata.ext),
-              start: start,
-              end: start + (audioFile.duration ?? 0),
-            ),
-          ),
-        );
-        start += audioFile.duration ?? 0;
-        fallbackIndex = index + 1;
-      }
-    }
-
-    if (hasEbook) {
-      final ebookFile = item.media?.bookMedia?.ebookFile;
-      if (ebookFile != null &&
-          !_isIgnoredDownloadFile(filename: ebookFile.metadata.filename, extension: ebookFile.metadata.ext)) {
-        _addDownloadSourceFile(
-          files,
-          seenInodes,
-          _DownloadSourceFile(
-            ino: ebookFile.ino,
-            filename: ebookFile.metadata.filename,
-            extension: ebookFile.metadata.ext,
-            fileKind: 'ebook',
-            fileIndex: fallbackIndex,
-            mimeType: _mimeTypeForExtension(ebookFile.metadata.ext),
-            size: ebookFile.metadata.size,
-          ),
-        );
-        fallbackIndex += 1;
-      }
-    }
-
-    final ebookFileInode = item.media?.bookMedia?.ebookFile?.ino;
-    final libraryFiles = item.libraryFiles ?? const <LibraryFile>[];
-    for (final libraryFile in libraryFiles) {
-      if (_isIgnoredDownloadFile(filename: libraryFile.metadata.filename, extension: libraryFile.metadata.ext)) {
-        continue;
-      }
-
-      final isEbook = _isEbookLibraryFile(libraryFile, ebookFileInode: ebookFileInode);
-
-      if (isEbook && !hasEbook) {
-        continue;
-      }
-      if (!isEbook && !hasAudio) {
-        continue;
-      }
-
-      _addDownloadSourceFile(
-        files,
-        seenInodes,
-        _DownloadSourceFile(
-          ino: libraryFile.ino,
-          filename: libraryFile.metadata.filename,
-          extension: libraryFile.metadata.ext,
-          fileKind: isEbook ? 'ebook' : 'file',
-          fileIndex: fallbackIndex,
-          mimeType: _mimeTypeForExtension(libraryFile.metadata.ext),
-          size: libraryFile.metadata.size,
-        ),
-      );
-      fallbackIndex += 1;
-    }
-
-    return files;
-  }
-
-  bool _isEbookLibraryFile(LibraryFile file, {String? ebookFileInode}) {
-    if (file.ino == ebookFileInode) {
-      return true;
-    }
-
-    if (file.fileType == 'ebook') {
-      return true;
-    }
-
-    return FileFormats.isEbook(file.metadata.ext) ||
-        FileFormats.isEbook(file.metadata.filename) ||
-        FileFormats.isEbook(file.metadata.path) ||
-        FileFormats.isEbook(file.metadata.relPath);
-  }
-
-  void _addDownloadSourceFile(List<_DownloadSourceFile> files, Set<String> seenInodes, _DownloadSourceFile candidate) {
-    final normalizedInode = candidate.ino.trim();
-    if (normalizedInode.isEmpty || seenInodes.contains(normalizedInode)) {
-      return;
-    }
-    seenInodes.add(normalizedInode);
-    files.add(candidate);
-  }
-
-  bool _isIgnoredDownloadFile({required String filename, String? extension}) {
-    final normalizedExtension = _normalizeExtension(extension);
-    if (normalizedExtension == 'json') {
-      return true;
-    }
-    return filename.toLowerCase().trim().endsWith('.json');
-  }
-
-  String _normalizeExtension(String? rawExtension) {
-    if (rawExtension == null) {
-      return '';
-    }
-    final trimmed = rawExtension.trim().toLowerCase();
-    if (trimmed.isEmpty) {
-      return '';
-    }
-    return trimmed.startsWith('.') ? trimmed.substring(1) : trimmed;
-  }
-
-  String _mimeTypeForExtension(String? extension) {
-    switch (_normalizeExtension(extension)) {
-      case 'epub':
-        return 'application/epub+zip';
-      case 'pdf':
-        return 'application/pdf';
-      case 'm4b':
-        return 'audio/mp4';
-      case 'm4a':
-        return 'audio/mp4';
-      case 'aac':
-        return 'audio/aac';
-      case 'ogg':
-      case 'oga':
-        return 'audio/ogg';
-      case 'opus':
-        return 'audio/opus';
-      case 'wav':
-        return 'audio/wav';
-      case 'flac':
-        return 'audio/flac';
-      case 'mp3':
-        return 'audio/mpeg';
-      default:
-        return 'application/octet-stream';
-    }
-  }
-
-  String? _computeServerId({String? serverUrl, String? serverHost, int? serverPort, bool? serverSsl}) {
-    final normalizedUrl = (serverUrl ?? '').trim().toLowerCase();
-    final normalizedHost = (serverHost ?? '').trim().toLowerCase();
-    final normalizedPort = serverPort?.toString() ?? '';
-    final normalizedSsl = serverSsl == null ? '' : (serverSsl ? '1' : '0');
-
-    final source = '$normalizedHost|$normalizedUrl|$normalizedPort|$normalizedSsl';
-    if (source == '|||') {
-      return null;
-    }
-    return sha256.convert(utf8.encode(source)).toString();
-  }
-}
-
-class _DownloadSourceFile {
-  const _DownloadSourceFile({
-    required this.ino,
-    required this.filename,
-    required this.fileKind,
-    required this.fileIndex,
-    this.track,
-    this.mimeType,
-    this.extension,
-    this.size,
-  });
-
-  final String ino;
-  final String filename;
-  final String fileKind;
-  final int fileIndex;
-  final InternalTrack? track;
-  final String? mimeType;
-  final String? extension;
-  final int? size;
 }
 
 class DeleteStoredDownloadResult {
