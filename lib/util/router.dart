@@ -15,10 +15,21 @@ import 'package:yaabsa/screens/downloads/download_recovery_screen.dart';
 import 'package:yaabsa/screens/item/library_item_view.dart';
 import 'package:yaabsa/screens/layout_home.dart';
 import 'package:yaabsa/screens/main/author_detail_view.dart';
+import 'package:yaabsa/screens/main/authors_view.dart';
 import 'package:yaabsa/screens/main/collection_detail_view.dart';
+import 'package:yaabsa/screens/main/collection_view.dart';
+import 'package:yaabsa/screens/main/downloads.dart';
+import 'package:yaabsa/screens/main/latest_episodes_view.dart';
+import 'package:yaabsa/screens/main/library_view.dart';
 import 'package:yaabsa/screens/main/narrator_detail_view.dart';
+import 'package:yaabsa/screens/main/narrators_view.dart';
+import 'package:yaabsa/screens/main/personalized_view.dart';
 import 'package:yaabsa/screens/main/playlist_detail_view.dart';
+import 'package:yaabsa/screens/main/playlist_view.dart';
+import 'package:yaabsa/screens/main/search_view.dart';
 import 'package:yaabsa/screens/main/series_detail_view.dart';
+import 'package:yaabsa/screens/main/series_view.dart';
+import 'package:yaabsa/screens/main/stats_view.dart';
 import 'package:yaabsa/screens/main/user_listening_sessions_view.dart';
 import 'package:yaabsa/screens/player/play_history_view.dart';
 import 'package:yaabsa/screens/player/player.dart';
@@ -313,6 +324,20 @@ final globalRouter = GoRouter(
                     return _buildAdaptiveHomeShellPage(context, state, LayoutHome(child: child));
                   },
                   routes: [
+                    GoRoute(path: '/shelf', builder: (context, state) => const PersonalizedView()),
+                    GoRoute(path: '/library', builder: (context, state) => const LibraryView()),
+                    GoRoute(path: '/collections', builder: (context, state) => const CollectionView()),
+                    GoRoute(path: '/playlists', builder: (context, state) => const PlaylistView()),
+                    GoRoute(path: '/series', builder: (context, state) => const SeriesView()),
+                    GoRoute(path: '/authors', builder: (context, state) => const AuthorsView()),
+                    GoRoute(path: '/narrators', builder: (context, state) => const NarratorsView()),
+                    GoRoute(path: '/latest-episodes', builder: (context, state) => const LatestEpisodesView()),
+                    GoRoute(path: '/downloads', builder: (context, state) => const Downloads()),
+                    GoRoute(path: '/stats', builder: (context, state) => const StatsView()),
+                    GoRoute(
+                      path: '/search',
+                      builder: (context, state) => SearchView(query: state.uri.queryParameters['q'] ?? ''),
+                    ),
                     ShellRoute(
                       observers: [desktopNavigationHistory.createObserver()],
                       pageBuilder: (BuildContext context, GoRouterState state, Widget child) {

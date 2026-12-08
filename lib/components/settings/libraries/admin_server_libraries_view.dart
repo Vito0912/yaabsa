@@ -61,6 +61,7 @@ class _AdminServerLibrariesViewState extends ConsumerState<AdminServerLibrariesV
   }
 
   void _invalidateLibraryProviders() {
+    ref.invalidate(cachedUserLibrariesProvider);
     ref.invalidate(userLibrariesProvider);
     ref.invalidate(selectedLibraryProvider);
     ref.invalidate(selectedLibraryIdProvider);

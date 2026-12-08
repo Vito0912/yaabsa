@@ -180,9 +180,13 @@ Below is a list of all features, but I want to _highlight_ a few, as this client
 | OIDC Login\*\*       | ✅       | ❓    | ✅       | ❓     | ✅     |
 | Auth-code Login      | ✅       | ❓    | ❓       | ❓     | ✅     |
 | Android Live Updates | ✅       | ❌    | ❌       | ❌     | ❌     |
+| App shortcuts        | ✅       | ✅    | ❌       | ❌     | ❌     |
+| App intents\*\*\*   | ✅       | ✅    | ✅       | ✅     | ✅     |
 
 \* Only supports the default download location, due to sandboxing limitations. Will be addressed in the future.\
 \*\* You need to add `yaabsa://oauth` to the list of "Allowed Mobile Redirect URIs" in the OIDC settings of ABS. Please see the [ABS docs](https://audiobookshelf.org/docs/documentation/server-management/oidc-authentication#manual-configuration) for more information.
+
+\*\*\* Play an audiobook, play a podcast episode, open an item, open a library, home, shelf, collections, individual collections, playlists, individual playlists, series, individual series, authors, individual authors, narrators, individual narrators, latest episodes, downloads, statistics, search, settings, player
 
 ### Server Management
 
