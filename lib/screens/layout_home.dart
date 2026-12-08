@@ -39,7 +39,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:yaabsa/util/aaos_service.dart';
-import 'package:yaabsa/util/android_library_shortcuts.dart';
+import 'package:yaabsa/util/library_shortcuts.dart';
 
 enum _PageSource { internal, child }
 
@@ -107,7 +107,7 @@ class _LayoutHomeState extends ConsumerState<LayoutHome> {
   @override
   void initState() {
     super.initState();
-    androidLibraryShortcuts.attachHome(this, (canLeave: _canOpenLibraryShortcut, reset: _resetForLibraryShortcut));
+    libraryShortcuts.attachHome(this, (canLeave: _canOpenLibraryShortcut, reset: _resetForLibraryShortcut));
     _currentlyDisplayedPageSource = _pageSourceFor(widget.child);
 
     final settings = containerRef.read(settingsManagerProvider.notifier);
@@ -117,7 +117,7 @@ class _LayoutHomeState extends ConsumerState<LayoutHome> {
   // only detach the home that registered these callbacks
   @override
   void dispose() {
-    androidLibraryShortcuts.detachHome(this);
+    libraryShortcuts.detachHome(this);
     _searchDebounce?.cancel();
     _searchController.dispose();
     _searchFocusNode.dispose();
@@ -435,7 +435,7 @@ class _LayoutHomeState extends ConsumerState<LayoutHome> {
       _selectedIndex = -1;
       _lastSelectedLabel = null;
       _lastConsumedTabIntent = null;
-      _currentlyDisplayedPageSource = _PageSource.internal;
+      _currentlyDisplayedPageSource = _pageSourceFor(widget.child);
       _isUploadPageVisible = false;
       _isUploadInProgress = false;
     });

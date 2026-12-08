@@ -32,6 +32,25 @@ class DesktopWindowState {
     _beforeCloseCleanup = cleanup;
   }
 
+  static void show() {
+    final instance = _instance;
+    if (!isSupported || _shutdownRequested || instance == null || instance._disposed) {
+      return;
+    }
+
+    try {
+      final window = instance._requireWindow();
+      if (window.isMinimized) {
+        window.restore();
+      }
+
+      window.show();
+      window.focus();
+    } catch (error) {
+      logger('Could not show desktop window: ${error.runtimeType}', tag: 'WindowState', level: InfoLevel.warning);
+    }
+  }
+
   final SettingsManager _settings;
 
   Window? _window;

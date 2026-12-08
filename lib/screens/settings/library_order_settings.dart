@@ -9,7 +9,7 @@ import 'package:yaabsa/screens/settings/settings_page_scaffold.dart';
 import 'package:yaabsa/api/library/library.dart';
 import 'package:yaabsa/features/library/widgets/library_order_list.dart';
 import 'package:yaabsa/provider/common/library_shortcuts_provider.dart';
-import 'package:yaabsa/util/android_library_shortcuts.dart';
+import 'package:yaabsa/util/library_shortcuts.dart';
 import 'package:yaabsa/util/library_shortcut_preferences.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
 import 'package:yaabsa/util/l10n.dart';

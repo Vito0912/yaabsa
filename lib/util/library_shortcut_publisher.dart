@@ -18,6 +18,7 @@ class LibraryShortcutPublisher {
     required this.saveOwner,
     String? savedOwner,
     this.budget = const Duration(seconds: 5),
+    this.iconResourceSuffix = '',
   }) {
     try {
       final decoded = savedOwner == null ? null : jsonDecode(savedOwner);
@@ -34,6 +35,7 @@ class LibraryShortcutPublisher {
   final Future<void> Function() clearItems;
   final Future<void> Function(String) saveOwner;
   final Duration budget;
+  final String iconResourceSuffix;
 
   LibraryShortcutUpdate? _published;
   Future<void>? _pending;
@@ -111,7 +113,7 @@ class LibraryShortcutPublisher {
           ShortcutItem(
             type: libraryShortcutType(update.scope!, library.id),
             localizedTitle: library.name,
-            icon: 'launcher_icon',
+            icon: '${library.icon}$iconResourceSuffix',
           ),
         );
       }

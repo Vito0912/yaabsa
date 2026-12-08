@@ -15,22 +15,23 @@ import 'package:yaabsa/util/aaos_service.dart';
 import 'package:yaabsa/util/globals.dart' show containerRef;
 import 'package:yaabsa/util/library_shortcut_activation.dart';
 import 'package:yaabsa/util/library_shortcut_publisher.dart';
+import 'package:yaabsa/util/external_library_selection.dart';
 import 'package:yaabsa/util/logger.dart';
 
 export 'library_shortcut_activation.dart';
 
-final androidLibraryShortcuts = AndroidLibraryShortcuts(containerRef);
+final libraryShortcuts = LibraryShortcuts(containerRef);
 
 typedef ShortcutHome = ({bool Function() canLeave, VoidCallback reset});
 
 bool get supportsLibraryShortcuts =>
     !kIsWeb &&
-    defaultTargetPlatform == TargetPlatform.android &&
-    appFlavor == 'auto' &&
-    !AaosService.instance.currentState.isAutomotiveDevice;
+    !AaosService.instance.currentState.isAutomotiveDevice &&
+    (defaultTargetPlatform == TargetPlatform.iOS ||
+        (defaultTargetPlatform == TargetPlatform.android && appFlavor == 'auto'));
 
-class AndroidLibraryShortcuts {
-  AndroidLibraryShortcuts(
+class LibraryShortcuts {
+  LibraryShortcuts(
     this._container, {
     this.quickActions = const QuickActions(),
     bool Function()? isSupported,
@@ -60,6 +61,20 @@ class AndroidLibraryShortcuts {
     _homes.remove(owner);
   }
 
+  bool get canOpenExternalLink => _homes.values.every((home) => home.canLeave());
+
+  void resetForExternalLink() {
+    for (final home in _homes.values) {
+      home.reset();
+    }
+  }
+
+  void cancelPendingActivation() {
+    _activation = null;
+    _request?.cancel();
+    _request = null;
+  }
+
   Future<void> initialize(VoidCallback openHome) async {
     if (!_isSupported() || _publisher != null || _disposed) {
       return;
@@ -86,6 +101,7 @@ class AndroidLibraryShortcuts {
       clearItems: quickActions.clearShortcutItems,
       saveOwner: (value) => db.setGlobalSetting(publishedLibraryShortcutOwnerKey, value),
       savedOwner: owner?.value,
+      iconResourceSuffix: defaultTargetPlatform == TargetPlatform.android ? '_shortcut' : '',
     );
     _subscriptions.add(
       _container.listen(activeUserIdProvider, (previous, next) {
@@ -144,6 +160,7 @@ class AndroidLibraryShortcuts {
       return;
     }
 
+    _container.invalidate(librarySelectionIntentProvider);
     _request?.cancel();
     final request = CancelToken();
     final ticket = Object();
@@ -232,7 +249,14 @@ class AndroidLibraryShortcuts {
             .acceptVerified(userId: ownerId!, libraries: libraries);
         return accepted ? libraries : null;
       },
-      selectLibrary: (library, isCurrent) => _select(ownerId!, library, isCurrent),
+      selectLibrary: (library, isCurrent) => selectLibraryForExternalNavigation(
+        container: _container,
+        userId: ownerId!,
+        library: library,
+        isCurrent: isCurrent,
+        cancellation: request.whenCancel.then<void>((_) {}),
+        budget: activationBudget,
+      ),
       canActivate: canActivate,
     );
     if (!accepted || openHome == null) {
@@ -248,29 +272,6 @@ class AndroidLibraryShortcuts {
       home.reset();
     }
     openHome();
-  }
-
-  Future<bool> _select(String userId, Library library, bool Function() isCurrent) async {
-    final selected = Completer<void>();
-    final subscription = _container.listen(selectedLibraryProvider, (_, value) {
-      if (!selected.isCompleted && value?.id == library.id) {
-        selected.complete();
-      }
-    }, fireImmediately: true);
-
-    try {
-      final committed = await _container
-          .read(selectedLibraryIdProvider.notifier)
-          .selectFromShortcut(userId, library, isCurrent);
-      if (!committed) {
-        return false;
-      }
-
-      await selected.future.timeout(activationBudget);
-      return isCurrent();
-    } finally {
-      subscription.close();
-    }
   }
 
   void dispose() {

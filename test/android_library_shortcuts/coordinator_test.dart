@@ -17,7 +17,7 @@ import 'package:yaabsa/provider/common/library_provider.dart';
 import 'package:yaabsa/provider/common/library_shortcuts_provider.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/ui/previews/preview_fixtures.dart';
-import 'package:yaabsa/util/android_library_shortcuts.dart';
+import 'package:yaabsa/util/library_shortcuts.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -48,7 +48,7 @@ void main() {
     profile.add(user);
     await container.read(activeUserIdProvider.future);
     await container.read(currentUserProvider.future);
-    final shortcuts = AndroidLibraryShortcuts(container, quickActions: actions, isSupported: () => true);
+    final shortcuts = LibraryShortcuts(container, quickActions: actions, isSupported: () => true);
     addTearDown(() async {
       shortcuts.dispose();
       container.dispose();
@@ -199,5 +199,5 @@ class _Harness {
   final ProviderContainer container;
   final StreamController<User?> profile;
   final _LibraryAdapter adapter;
-  final AndroidLibraryShortcuts shortcuts;
+  final LibraryShortcuts shortcuts;
 }

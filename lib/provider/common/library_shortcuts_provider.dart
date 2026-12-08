@@ -6,10 +6,11 @@ import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/provider/common/library_provider.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/util/library_shortcut_preferences.dart';
+import 'package:yaabsa/util/library_icons.dart';
 
 part 'library_shortcuts_provider.g.dart';
 
-typedef LibraryShortcutLabel = ({String id, String name});
+typedef LibraryShortcutLabel = ({String id, String name, String icon});
 typedef LibraryShortcutUpdate = ({String? account, String? scope, List<LibraryShortcutLabel>? libraries});
 
 @riverpod
@@ -64,6 +65,8 @@ LibraryShortcutUpdate? libraryShortcutPublication(Ref ref) {
   }
 
   final libraries = selectShortcutLibraries(ordered.value ?? const [], preferences.value);
-  final labels = libraries.map((library) => (id: library.id, name: library.name.trim())).toList();
+  final labels = libraries.map((library) {
+    return (id: library.id, name: library.name.trim(), icon: libraryIconResourceName(library.icon));
+  }).toList();
   return (account: id, scope: scope, libraries: labels);
 }

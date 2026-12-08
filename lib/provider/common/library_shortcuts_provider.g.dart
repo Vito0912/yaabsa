@@ -129,4 +129,4 @@ final class LibraryShortcutPublicationProvider
   }
 }
 
-String _$libraryShortcutPublicationHash() => r'8f7d71dc28c4df843a1b36d66e90f6d34ee80c09';
+String _$libraryShortcutPublicationHash() => r'33e507cb44984fefb7f7b13dfc2ca1179f9aef07';

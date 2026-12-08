@@ -10304,6 +10304,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get headingExternalPlayback => 'Start playback?';
+
+  @override
+  String confirmExternalPlayback(String title) {
+    return 'An external link wants to play \"$title\". This may replace your current playback.';
+  }
+
+  @override
+  String get errorAppLinkUnavailable =>
+      'This link could not be opened for the current account. Check your connection and access to the content.';
+
+  @override
   String get headingLibraryShortcuts => 'App shortcuts';
 
   @override

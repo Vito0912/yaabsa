@@ -13,7 +13,7 @@ import 'package:yaabsa/api/me/user.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/provider/common/library_provider.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
-import 'package:yaabsa/util/android_library_shortcuts.dart';
+import 'package:yaabsa/util/library_shortcuts.dart';
 
 // builds one identifiable shortcut target
 Library _library(String id) {

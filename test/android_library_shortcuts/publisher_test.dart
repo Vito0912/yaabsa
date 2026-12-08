@@ -7,7 +7,66 @@ import 'package:yaabsa/provider/common/library_shortcuts_provider.dart';
 import 'package:yaabsa/util/library_shortcut_publisher.dart';
 
 void main() {
-  final labels = List.generate(8, (index) => (id: '$index', name: 'Library $index'));
+  const icons = ['abs_library_database', 'abs_library_podcast', 'abs_library_music'];
+  final labels = List.generate(8, (index) => (id: '$index', name: 'Library $index', icon: icons[index % icons.length]));
+
+  test('shortcuts publish each library icon using matching Android and iOS resource names', () async {
+    final writes = <List<ShortcutItem>>[];
+    final publisher = LibraryShortcutPublisher(
+      savedOwner: jsonEncode(['a', 'scope-a']),
+      readLatest: () => (account: 'a', scope: 'scope-a', libraries: labels),
+      clearItems: () async {},
+      setItems: (items) async {
+        writes.add(items);
+      },
+      saveOwner: (_) async {},
+    );
+    addTearDown(publisher.dispose);
+
+    await publisher.queue();
+
+    expect(writes.single.length, 3);
+    expect(writes.single.map((item) => item.icon), icons);
+    expect(jsonDecode(writes.single.first.type), ['scope-a', '0']);
+  });
+
+  test('a library icon change republishes the shortcut without changing its target', () async {
+    LibraryShortcutUpdate? latest = (account: 'a', scope: 'scope-a', libraries: [labels.first]);
+    final writes = <List<ShortcutItem>>[];
+    final publisher = LibraryShortcutPublisher(
+      savedOwner: jsonEncode(['a', 'scope-a']),
+      readLatest: () => latest,
+      clearItems: () async {},
+      setItems: (items) async {
+        writes.add(items);
+      },
+      saveOwner: (_) async {},
+    );
+    addTearDown(publisher.dispose);
+    await publisher.queue();
+    latest = (account: 'a', scope: 'scope-a', libraries: [(id: labels.first.id, name: labels.first.name, icon: icons.last)]);
+    await publisher.queue();
+    expect(writes.length, 2);
+    expect(writes.first.single.type, writes.last.single.type);
+    expect(writes.last.single.icon, icons.last);
+  });
+
+  test('Android shortcuts use the library icon resource with a visible background', () async {
+    final writes = <List<ShortcutItem>>[];
+    final publisher = LibraryShortcutPublisher(
+      savedOwner: jsonEncode(['a', 'scope-a']),
+      iconResourceSuffix: '_shortcut',
+      readLatest: () => (account: 'a', scope: 'scope-a', libraries: [labels.first]),
+      clearItems: () async {},
+      setItems: (items) async {
+        writes.add(items);
+      },
+      saveOwner: (_) async {},
+    );
+    addTearDown(publisher.dispose);
+    await publisher.queue();
+    expect(writes.single.single.icon, 'abs_library_database_shortcut');
+  });
 
   test('caps platform calls and preserves same-account shortcuts during offline startup', () async {
     LibraryShortcutUpdate? latest = (account: 'a', scope: 'scope-a', libraries: null);

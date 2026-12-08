@@ -14506,6 +14506,15 @@
       }
     }
   },
+  "headingExternalPlayback": "Start playback?",
+  "@headingExternalPlayback": {"description": "Confirmation title for playback requested by an external app link"},
+  "confirmExternalPlayback": "An external link wants to play \"{title}\". This may replace your current playback.",
+  "@confirmExternalPlayback": {
+    "description": "Confirmation before an external link starts an audiobook or podcast episode",
+    "placeholders": {"title": {"type": "String", "description": "Audiobook or podcast episode title", "example": "A short story"}}
+  },
+  "errorAppLinkUnavailable": "This link could not be opened for the current account. Check your connection and access to the content.",
+  "@errorAppLinkUnavailable": {"description": "An external app link could not be resolved or opened"},
   "headingLibraryShortcuts": "App shortcuts",
   "@headingLibraryShortcuts": {"description": "Library launcher shortcut setting"},
   "descriptionLibraryShortcuts": "Choose up to three libraries for the app icon menu.",

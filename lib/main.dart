@@ -11,12 +11,13 @@ import 'package:yaabsa/provider/core/server_status_provider.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/provider/core/oidc_provider.dart';
 import 'package:yaabsa/provider/core/locale_provider.dart';
+import 'package:yaabsa/provider/core/app_links_provider.dart';
 import 'package:yaabsa/provider/wear/wear_providers.dart';
 import 'package:yaabsa/util/l10n.dart';
 import 'package:yaabsa/util/globals.dart'
     show appName, audioHandler, containerRef, isAudioHandlerInitialized, packageInfo;
 import 'package:yaabsa/util/aaos_service.dart';
-import 'package:yaabsa/util/android_library_shortcuts.dart';
+import 'package:yaabsa/util/library_shortcuts.dart';
 import 'package:yaabsa/util/app_theme.dart';
 import 'package:yaabsa/util/changelog.dart';
 import 'package:yaabsa/util/handler/tray_handler.dart' show TrayManager;
@@ -40,6 +41,10 @@ Future<void> _resumeLastPlayedOnStartup() async {
     await containerRef.read(currentUserProvider.future);
 
     if (isAudioHandlerInitialized) {
+      if (containerRef.read(appDeepLinksProvider.notifier).hasPlaybackRequest) {
+        return;
+      }
+
       await audioHandler.playLastPlayedIfEnabledOnStartup();
     }
   } catch (e, s) {
@@ -63,7 +68,7 @@ Future<void> _configureAndroidEdgeToEdge() async {
   }
 }
 
-void main() {
+void main(List<String> arguments) {
   runZonedGuarded(
     () async {
       await Init.globals();
@@ -91,13 +96,21 @@ void main() {
       unawaited(containerRef.read(serverStatusProvider.future));
       containerRef.read(absSocketClientProvider);
       containerRef.read(oidcStateProvider.notifier).initializeDeepLinkListener();
+      final appLinks = containerRef.read(appDeepLinksProvider.notifier);
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.linux && arguments.isNotEmpty) {
+        final initialLink = Uri.tryParse(arguments.first);
+        if (initialLink != null) {
+          appLinks.receive(initialLink);
+        }
+      }
+
       Init.initLogger();
 
       await DesktopWindowState.initialize(settingsManager);
 
       // resolve cold shortcuts before mounting the existing router
       final initialization = _initializePlayback().then((_) {
-        return androidLibraryShortcuts.initialize(() => globalRouter.go('/'));
+        return libraryShortcuts.initialize(() => globalRouter.go('/'));
       });
       unawaited(
         initialization.catchError((Object error, StackTrace stack) {
@@ -203,7 +216,8 @@ class _ReadyAppState extends ConsumerState<_ReadyApp> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        androidLibraryShortcuts.routerReady();
+        libraryShortcuts.routerReady();
+        ref.read(appDeepLinksProvider.notifier).routerReady();
       }
     });
   }
