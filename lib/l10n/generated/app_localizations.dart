@@ -16425,6 +16425,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No matching item or files found on server'**
   String get downloadRecoveryScanServerNotFoundSnackbar;
+
+  /// Description editor formatted text mode
+  ///
+  /// In en, this message translates to:
+  /// **'Visual'**
+  String get descriptionEditorVisual;
+
+  /// Description editor raw HTML mode
+  ///
+  /// In en, this message translates to:
+  /// **'HTML'**
+  String get descriptionEditorHtml;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

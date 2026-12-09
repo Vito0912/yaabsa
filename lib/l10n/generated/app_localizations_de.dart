@@ -10586,4 +10586,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get downloadRecoveryScanServerNotFoundSnackbar =>
       'Keinen passenden Eintrag und keine passenden Dateien auf dem Server gefunden';
+
+  @override
+  String get descriptionEditorVisual => 'Visuell';
+
+  @override
+  String get descriptionEditorHtml => 'HTML';
 }

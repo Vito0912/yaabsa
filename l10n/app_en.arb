@@ -14670,5 +14670,13 @@
   "downloadRecoveryScanServerNotFoundSnackbar": "No matching item or files found on server",
   "@downloadRecoveryScanServerNotFoundSnackbar": {
     "description": "Snackbar shown when scanning the server does not match an unverified download folder"
+  },
+  "descriptionEditorVisual": "Visual",
+  "@descriptionEditorVisual": {
+    "description": "Description editor formatted text mode"
+  },
+  "descriptionEditorHtml": "HTML",
+  "@descriptionEditorHtml": {
+    "description": "Description editor raw HTML mode"
   }
 }

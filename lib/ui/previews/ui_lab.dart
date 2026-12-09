@@ -193,6 +193,14 @@ class _UiLabState extends State<UiLab> {
         return librarySortSheetPreview();
       case 'Library filters':
         return libraryFilterSheetPreview();
+      case 'Description editor':
+        return descriptionEditorPreview();
+      case 'Description editor / phone':
+        return descriptionEditorPreview(width: 320);
+      case 'Item editor':
+        return libraryItemEditorPreview();
+      case 'Item editor / phone':
+        return libraryItemEditorPreview(width: 390);
       case 'Collections & playlists':
         return const ManagedListDetailPreview();
       case 'Collections & playlists lists':
@@ -262,6 +270,10 @@ class _UiLabState extends State<UiLab> {
                       'Library playback actions',
                       'Library sorting',
                       'Library filters',
+                      'Description editor',
+                      'Description editor / phone',
+                      'Item editor',
+                      'Item editor / phone',
                       'Collections & playlists',
                       'Collections & playlists lists',
                       'Library entities',

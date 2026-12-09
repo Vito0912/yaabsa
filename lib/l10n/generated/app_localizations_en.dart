@@ -10422,4 +10422,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get downloadRecoveryScanServerNotFoundSnackbar => 'No matching item or files found on server';
+
+  @override
+  String get descriptionEditorVisual => 'Visual';
+
+  @override
+  String get descriptionEditorHtml => 'HTML';
 }

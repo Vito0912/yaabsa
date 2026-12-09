@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yaabsa/api/library/filter_data/library_filter_data.dart';
 import 'package:yaabsa/api/library/filter_data/library_filter_named_entity.dart';
 import 'package:yaabsa/api/library/request/library_filter.dart';
+import 'package:yaabsa/components/app/item/editor/library_item_description_controller.dart';
+import 'package:yaabsa/components/app/item/editor/library_item_description_field.dart';
+import 'package:yaabsa/components/app/item/editor/library_item_editor_form.dart';
 import 'package:yaabsa/components/app/library/library_filter_sheet.dart';
 import 'package:yaabsa/components/app/library/library_sort_sheet.dart';
 import 'package:yaabsa/components/common/list_management_header.dart';
@@ -11,6 +14,54 @@ import 'package:yaabsa/features/library/widgets/managed_list_detail_frame.dart';
 import 'package:yaabsa/util/globals.dart';
 
 import 'preview_theme.dart';
+import 'preview_fixtures.dart';
+
+@Preview(name: 'Description editor / phone', size: Size(390, 600), wrapper: yaabsaPreviewLight)
+@Preview(name: 'Description editor / dark', size: Size(390, 600), wrapper: yaabsaPreviewDark)
+@Preview(name: 'Description editor / desktop', size: Size(800, 600), wrapper: yaabsaPreviewLight)
+Widget descriptionEditorPreview({double? width}) {
+  return Align(
+    alignment: Alignment.topCenter,
+    child: SizedBox(width: width, child: const DescriptionEditorPreview()),
+  );
+}
+
+@Preview(name: 'Item editor / phone', size: Size(390, 844), wrapper: yaabsaPreviewLight)
+@Preview(name: 'Item editor / desktop', size: Size(1000, 900), wrapper: yaabsaPreviewLight)
+Widget libraryItemEditorPreview({double? width}) {
+  return Align(
+    alignment: Alignment.topCenter,
+    child: SizedBox(
+      width: width,
+      child: LibraryItemEditorForm(item: previewDescriptionLibraryItem, isSaving: false, onSave: (_) async {}),
+    ),
+  );
+}
+
+class DescriptionEditorPreview extends StatefulWidget {
+  const DescriptionEditorPreview({super.key});
+
+  @override
+  State<DescriptionEditorPreview> createState() => _DescriptionEditorPreviewState();
+}
+
+class _DescriptionEditorPreviewState extends State<DescriptionEditorPreview> {
+  late final LibraryItemDescriptionController _controller = LibraryItemDescriptionController(previewDescriptionHtml);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(12),
+      children: [LibraryItemDescriptionField(controller: _controller, editorHeight: 250)],
+    );
+  }
+}
 
 @Preview(name: 'Library sorting / phone', size: Size(390, 844), wrapper: yaabsaPreviewLight)
 @Preview(name: 'Library sorting / desktop', size: Size(800, 760), wrapper: yaabsaPreviewLight)

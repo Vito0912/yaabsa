@@ -2721,5 +2721,7 @@
   "downloadRecoveryOfflineBanner": "Du siehst dir Downloads offline an. Melde dich erneut an, um die vollständige Synchronisierung wiederherzustellen.",
   "downloadRecoveryActionScanServer": "Server durchsuchen",
   "downloadRecoveryScanServerMatchedSnackbar": "Passenden Eintrag auf dem Server gefunden",
-  "downloadRecoveryScanServerNotFoundSnackbar": "Keinen passenden Eintrag und keine passenden Dateien auf dem Server gefunden"
+  "downloadRecoveryScanServerNotFoundSnackbar": "Keinen passenden Eintrag und keine passenden Dateien auf dem Server gefunden",
+  "descriptionEditorVisual": "Visuell",
+  "descriptionEditorHtml": "HTML"
 }

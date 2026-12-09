@@ -26,6 +26,23 @@ import 'package:yaabsa/models/internal_media.dart';
 
 final previewReferenceDate = DateTime(2026, 6, 30);
 
+const previewDescriptionHtml =
+    '<section class="imported"><p>A coastal journey with <i>Mira Ellery</i>.</p>'
+    '<p>Read more at <a href="https://example.com/books/the-distant-shore">the publisher</a>.</p></section>';
+
+const previewDescriptionLibraryItem = LibraryItem(
+  id: 'preview-description',
+  ino: 'preview-description',
+  mediaType: 'book',
+  media: Media(
+    bookMedia: BookMedia(
+      id: 'preview-description-media',
+      metadata: MediaMetadata(title: 'The Distant Shore', description: previewDescriptionHtml),
+    ),
+  ),
+  libraryFiles: null,
+);
+
 LibraryItem previewPodcastLibraryItem() {
   return const LibraryItem(
     id: 'preview-podcast',
