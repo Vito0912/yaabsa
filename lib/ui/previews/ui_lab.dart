@@ -189,6 +189,8 @@ class _UiLabState extends State<UiLab> {
         return const PodcastEpisodeFiltersPreview();
       case 'Library playback actions':
         return prominentLibraryPlaybackActionsPreview();
+      case 'Library shortcuts':
+        return libraryShortcutsPhonePreview();
       case 'Library sorting':
         return librarySortSheetPreview();
       case 'Library filters':
@@ -268,6 +270,7 @@ class _UiLabState extends State<UiLab> {
                       'Podcast episode controls',
                       'Podcast filter controls',
                       'Library playback actions',
+                      'Library shortcuts',
                       'Library sorting',
                       'Library filters',
                       'Description editor',

@@ -132,6 +132,16 @@ Library previewUploadLibrary() {
   );
 }
 
+List<Library> previewShortcutLibraries() {
+  final library = previewUploadLibrary();
+  return [
+    library.copyWith(id: 'books', name: 'Audiobooks'),
+    library.copyWith(id: 'podcasts', name: 'Podcasts'),
+    library.copyWith(id: 'music', name: 'Music and live performances'),
+    library.copyWith(id: 'stories', name: 'Stories, lectures and a very long representative library name'),
+  ];
+}
+
 User previewAdminUser() {
   return User(
     id: 'preview-admin',

@@ -57,6 +57,7 @@ dependencies:
   connectivity_plus: ^7.3.2
   url_launcher: ^6.3.3
   app_links: ^7.2.2
+  quick_actions: ^1.1.1
   mobile_scanner: ^7.5.0
   qr_flutter: ^4.1.0
   share_plus: ^13.3.1

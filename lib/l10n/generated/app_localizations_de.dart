@@ -10468,6 +10468,33 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get headingExternalPlayback => 'Wiedergabe starten?';
+
+  @override
+  String confirmExternalPlayback(String title) {
+    return 'Ein externer Link möchte \"$title\" abspielen. Dadurch kann deine aktuelle Wiedergabe ersetzt werden.';
+  }
+
+  @override
+  String get errorAppLinkUnavailable =>
+      'Dieser Link konnte für das aktuelle Konto nicht geöffnet werden. Prüfe deine Verbindung und den Zugriff auf den Inhalt.';
+
+  @override
+  String get headingLibraryShortcuts => 'App-Verknüpfungen';
+
+  @override
+  String get descriptionLibraryShortcuts => 'Wähle bis zu drei Bibliotheken für das Menü des App-Symbols aus.';
+
+  @override
+  String get actionAddLibraryShortcut => 'App-Verknüpfung hinzufügen';
+
+  @override
+  String get actionRemoveLibraryShortcut => 'App-Verknüpfung entfernen';
+
+  @override
+  String get statusLibraryShortcutLimit => 'Drei Verknüpfungen ausgewählt';
+
+  @override
   String get authReauthenticationPreservedMessage => 'Erneut anmelden';
 
   @override

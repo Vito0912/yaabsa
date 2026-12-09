@@ -2,12 +2,15 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/database/settings_manager.dart';
 import 'package:yaabsa/provider/common/library_provider.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/screens/settings/settings_page_scaffold.dart';
 import 'package:yaabsa/api/library/library.dart';
+import 'package:yaabsa/features/library/widgets/library_order_list.dart';
+import 'package:yaabsa/provider/common/library_shortcuts_provider.dart';
+import 'package:yaabsa/util/library_shortcuts.dart';
+import 'package:yaabsa/util/library_shortcut_preferences.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
 import 'package:yaabsa/util/l10n.dart';
 
@@ -20,7 +23,6 @@ class LibraryOrderSettings extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final currentUser = ref.watch(currentUserProvider);
     final userLibrariesAsync = ref.watch(userLibrariesProvider);
-    final db = ref.watch(appDatabaseProvider);
 
     return SettingsPageScaffold(
       title: context.l10n.navLibraries,
@@ -45,58 +47,38 @@ class LibraryOrderSettings extends ConsumerWidget {
                   );
                 }
 
-                return ReorderableListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: libraries.length,
-                  buildDefaultDragHandles: false,
-                  itemBuilder: (context, index) {
-                    final library = libraries[index];
-                    return Card(
-                      key: ValueKey(library.id),
-                      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                      child: ListTile(
-                        leading: ReorderableDragStartListener(index: index, child: const Icon(Icons.drag_handle)),
-                        title: Text(library.name),
-                        subtitle: StreamBuilder<UserSettingEntry?>(
-                          stream: db.watchUserSetting(user.id, 'music_library_${library.id}'),
-                          builder: (context, snapshot) {
-                            final isMusic = snapshot.data?.value == 'true';
-                            return Text(
-                              isMusic ? context.l10n.libraryTypeMusic : context.l10n.libraryTypeDefault,
-                              style: TextStyle(
-                                color: isMusic ? Theme.of(context).colorScheme.primary : null,
-                                fontWeight: isMusic ? FontWeight.w500 : null,
-                              ),
-                            );
-                          },
-                        ),
-                        trailing: StreamBuilder<UserSettingEntry?>(
-                          stream: db.watchUserSetting(user.id, 'music_library_${library.id}'),
-                          builder: (context, snapshot) {
-                            final isMusic = snapshot.data?.value == 'true';
-                            return IconButton(
-                              icon: Icon(
-                                isMusic ? Icons.music_note : Icons.music_note_outlined,
-                                color: isMusic
-                                    ? Theme.of(context).colorScheme.primary
-                                    : Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
-                              ),
-                              onPressed: () async {
-                                await ref
-                                    .read(settingsManagerProvider.notifier)
-                                    .setUserSetting<bool>(user.id, 'music_library_${library.id}', !isMusic);
-                              },
-                              tooltip: context.l10n.actionChangeLibraryType(
-                                isMusic ? context.l10n.libraryTypeDefault : context.l10n.libraryTypeMusic,
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    );
+                final musicIds = <String>{};
+                for (final library in libraries) {
+                  final isMusic = watchUserSetting<bool>(
+                    ref,
+                    user.id,
+                    'music_library_${library.id}',
+                    defaultValue: false,
+                  );
+                  if (isMusic) {
+                    musicIds.add(library.id);
+                  }
+                }
+
+                final shortcuts = supportsLibraryShortcuts ? ref.watch(libraryShortcutIdsProvider(user.id)) : null;
+                final selected = selectShortcutLibraries(libraries, shortcuts?.value);
+                return LibraryOrderList(
+                  libraries: libraries,
+                  musicLibraryIds: musicIds,
+                  shortcutIds: shortcuts == null ? null : selected.map((library) => library.id).toSet(),
+                  onToggleShortcut: shortcuts?.hasValue == true && shortcuts?.isLoading == false
+                      ? (id) async {
+                          await ref
+                              .read(libraryShortcutIdsProvider(user.id).notifier)
+                              .toggle(libraryId: id, libraries: libraries);
+                        }
+                      : null,
+                  onToggleMusic: (id) async {
+                    await ref
+                        .read(settingsManagerProvider.notifier)
+                        .setUserSetting<bool>(user.id, 'music_library_$id', !musicIds.contains(id));
                   },
-                  onReorderItem: (oldIndex, newIndex) async {
+                  onReorder: (oldIndex, newIndex) async {
                     final nextList = List<Library>.from(libraries);
                     final moved = nextList.removeAt(oldIndex);
                     nextList.insert(newIndex, moved);

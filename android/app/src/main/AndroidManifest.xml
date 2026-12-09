@@ -54,6 +54,32 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="yaabsa" android:host="oauth" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="yaabsa" android:host="page" />
+                <data android:scheme="yaabsa" android:host="home" />
+                <data android:scheme="yaabsa" android:host="shelf" />
+                <data android:scheme="yaabsa" android:host="library" />
+                <data android:scheme="yaabsa" android:host="item" />
+                <data android:scheme="yaabsa" android:host="play" />
+                <data android:scheme="yaabsa" android:host="collections" />
+                <data android:scheme="yaabsa" android:host="collection" />
+                <data android:scheme="yaabsa" android:host="playlists" />
+                <data android:scheme="yaabsa" android:host="playlist" />
+                <data android:scheme="yaabsa" android:host="series" />
+                <data android:scheme="yaabsa" android:host="authors" />
+                <data android:scheme="yaabsa" android:host="author" />
+                <data android:scheme="yaabsa" android:host="narrators" />
+                <data android:scheme="yaabsa" android:host="narrator" />
+                <data android:scheme="yaabsa" android:host="latest-episodes" />
+                <data android:scheme="yaabsa" android:host="downloads" />
+                <data android:scheme="yaabsa" android:host="stats" />
+                <data android:scheme="yaabsa" android:host="search" />
+                <data android:scheme="yaabsa" android:host="settings" />
+                <data android:scheme="yaabsa" android:host="player" />
+            </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

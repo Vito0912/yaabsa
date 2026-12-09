@@ -16264,6 +16264,54 @@ abstract class AppLocalizations {
   /// **'Could not match chapters: {reason}'**
   String errorSingleBookChaptersFailed(String reason);
 
+  /// Confirmation title for playback requested by an external app link
+  ///
+  /// In en, this message translates to:
+  /// **'Start playback?'**
+  String get headingExternalPlayback;
+
+  /// Confirmation before an external link starts an audiobook or podcast episode
+  ///
+  /// In en, this message translates to:
+  /// **'An external link wants to play \"{title}\". This may replace your current playback.'**
+  String confirmExternalPlayback(String title);
+
+  /// An external app link could not be resolved or opened
+  ///
+  /// In en, this message translates to:
+  /// **'This link could not be opened for the current account. Check your connection and access to the content.'**
+  String get errorAppLinkUnavailable;
+
+  /// Library launcher shortcut setting
+  ///
+  /// In en, this message translates to:
+  /// **'App shortcuts'**
+  String get headingLibraryShortcuts;
+
+  /// Library launcher shortcut setting
+  ///
+  /// In en, this message translates to:
+  /// **'Choose up to three libraries for the app icon menu.'**
+  String get descriptionLibraryShortcuts;
+
+  /// Library launcher shortcut setting
+  ///
+  /// In en, this message translates to:
+  /// **'Add app shortcut'**
+  String get actionAddLibraryShortcut;
+
+  /// Library launcher shortcut setting
+  ///
+  /// In en, this message translates to:
+  /// **'Remove app shortcut'**
+  String get actionRemoveLibraryShortcut;
+
+  /// Library launcher shortcut setting
+  ///
+  /// In en, this message translates to:
+  /// **'Three shortcuts selected'**
+  String get statusLibraryShortcutLimit;
+
   /// Banner message shown on the sign-in screen when reauthentication is required without losing local data
   ///
   /// In en, this message translates to:

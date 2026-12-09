@@ -39,6 +39,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:yaabsa/util/aaos_service.dart';
+import 'package:yaabsa/util/library_shortcuts.dart';
 
 enum _PageSource { internal, child }
 
@@ -92,6 +93,7 @@ class _LayoutHomeState extends ConsumerState<LayoutHome> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode(debugLabel: 'library-search');
   Timer? _searchDebounce;
+  int _searchFocusRevision = 0;
   String _searchQuery = '';
   int? _searchLimit = 5;
   bool _isMobileSearchExpanded = false;
@@ -101,17 +103,21 @@ class _LayoutHomeState extends ConsumerState<LayoutHome> {
   bool _didRequestAaosMediaCenterLaunch = false;
   bool _aaosMediaCenterLaunchFailed = false;
 
+  // expose the current home without duplicating search or upload state
   @override
   void initState() {
     super.initState();
+    libraryShortcuts.attachHome(this, (canLeave: _canOpenLibraryShortcut, reset: _resetForLibraryShortcut));
     _currentlyDisplayedPageSource = _pageSourceFor(widget.child);
 
     final settings = containerRef.read(settingsManagerProvider.notifier);
     _isSidebarCollapsed = settings.getGlobalSetting<bool>(SettingKeys.sidebarCollapsed);
   }
 
+  // only detach the home that registered these callbacks
   @override
   void dispose() {
+    libraryShortcuts.detachHome(this);
     _searchDebounce?.cancel();
     _searchController.dispose();
     _searchFocusNode.dispose();
@@ -398,17 +404,41 @@ class _LayoutHomeState extends ConsumerState<LayoutHome> {
     });
   }
 
+  // ignore queued focus requests after a shortcut resets home
   void _focusLibrarySearch() {
     final selection = ref.read(multiSelectAppBarProvider);
+    // don't interrupt an in-flight multi-select action
     if (selection?.isBusy ?? false) return;
     selection?.onClearSelection();
+    // expand the mobile search field before focusing it
     if (context.isMobile) _expandMobileSearch();
+    final revision = _searchFocusRevision;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
+      // ignore focus from the previous home view
+      if (!mounted || revision != _searchFocusRevision) return;
       _searchFocusNode.requestFocus();
       _searchController.selection = TextSelection(baseOffset: 0, extentOffset: _searchController.text.length);
     });
     WidgetsBinding.instance.scheduleFrame();
+  }
+
+  // a launcher tap cannot dismiss an active upload
+  bool _canOpenLibraryShortcut() => !_isUploadPageVisible || !_isUploadInProgress;
+
+  // reset to the normal start page without changing preferences or route parameters
+  void _resetForLibraryShortcut() {
+    _searchFocusRevision++;
+    _clearSearch();
+    _searchFocusNode.unfocus();
+    setState(() {
+      _isMobileSearchExpanded = false;
+      _selectedIndex = -1;
+      _lastSelectedLabel = null;
+      _lastConsumedTabIntent = null;
+      _currentlyDisplayedPageSource = _pageSourceFor(widget.child);
+      _isUploadPageVisible = false;
+      _isUploadInProgress = false;
+    });
   }
 
   bool _dismissSearchOrSelection() {
