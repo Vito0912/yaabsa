@@ -10472,4 +10472,157 @@ class AppLocalizationsDe extends AppLocalizations {
   String errorSingleBookChaptersFailed(String reason) {
     return 'Kapitel konnten nicht abgeglichen werden: $reason';
   }
+
+  @override
+  String get headingExternalPlayback => 'Wiedergabe starten?';
+
+  @override
+  String confirmExternalPlayback(String title) {
+    return 'Ein externer Link möchte \"$title\" abspielen. Dadurch kann deine aktuelle Wiedergabe ersetzt werden.';
+  }
+
+  @override
+  String get errorAppLinkUnavailable =>
+      'Dieser Link konnte für das aktuelle Konto nicht geöffnet werden. Prüfe deine Verbindung und den Zugriff auf den Inhalt.';
+
+  @override
+  String get headingLibraryShortcuts => 'App-Verknüpfungen';
+
+  @override
+  String get descriptionLibraryShortcuts => 'Wähle bis zu drei Bibliotheken für das Menü des App-Symbols aus.';
+
+  @override
+  String get actionAddLibraryShortcut => 'App-Verknüpfung hinzufügen';
+
+  @override
+  String get actionRemoveLibraryShortcut => 'App-Verknüpfung entfernen';
+
+  @override
+  String get statusLibraryShortcutLimit => 'Drei Verknüpfungen ausgewählt';
+
+  @override
+  String get authReauthenticationPreservedMessage => 'Erneut anmelden';
+
+  @override
+  String get actionViewDownloadsOffline => 'Downloads offline ansehen';
+
+  @override
+  String get actionRecoverDownloads => 'Downloads wiederherstellen';
+
+  @override
+  String get settingRecoverDownloadsDescription =>
+      'Lokale Downloads finden und wiederherstellen, die nicht in deiner Bibliothek angezeigt werden';
+
+  @override
+  String get downloadRecoveryTitle => 'Downloads wiederherstellen';
+
+  @override
+  String get downloadRecoveryScanAgain => 'Erneut durchsuchen';
+
+  @override
+  String get downloadRecoveryFilterIgnored => 'Ignoriert';
+
+  @override
+  String get downloadRecoveryStatusRecoverable => 'Bereit zur Wiederherstellung';
+
+  @override
+  String get downloadRecoveryStatusReauthRequired => 'Melde dich erneut an, um Metadaten wiederherzustellen';
+
+  @override
+  String get downloadRecoveryStatusMissingAccount => 'Konto oder Server existiert nicht mehr';
+
+  @override
+  String get downloadRecoveryStatusUnverified => 'Ungeprüfte Dateien ohne Metadaten';
+
+  @override
+  String get downloadRecoveryActionIgnore => 'Ignorieren';
+
+  @override
+  String get downloadRecoveryActionUnignore => 'Nicht mehr ignorieren';
+
+  @override
+  String get downloadRecoveryEmptyTitle => 'Keine nicht erfassten Downloads gefunden';
+
+  @override
+  String get downloadRecoveryEmptySubtitle =>
+      'Alle durchsuchten Downloadordner stimmen mit deiner aktuellen Bibliothek überein';
+
+  @override
+  String downloadRecoveryInaccessibleRoots(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$countString Ordner', one: '1 Ordner');
+    return 'Auf $_temp0 konnte nicht zugegriffen werden';
+  }
+
+  @override
+  String get downloadRecoveryDeleteConfirmTitle => 'Lokale Dateien löschen?';
+
+  @override
+  String downloadRecoveryDeleteConfirmBody(int count, String size) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'werden $countString lokale Dateien',
+      one: 'wird 1 lokale Datei',
+    );
+    return 'Dadurch $_temp0 ($size) dauerhaft von diesem Gerät gelöscht.';
+  }
+
+  @override
+  String downloadRecoveryRestoredSnackbar(String title) {
+    return '\"$title\" wiederhergestellt';
+  }
+
+  @override
+  String downloadRecoveryRestoreFailedSnackbar(String title) {
+    return '\"$title\" konnte nicht wiederhergestellt werden. Prüfe deine Verbindung oder melde dich erneut an.';
+  }
+
+  @override
+  String downloadRecoveryDeletedSnackbar(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$countString Dateien', one: '1 Datei');
+    return '$_temp0 gelöscht';
+  }
+
+  @override
+  String downloadRecoveryDeleteFailedSnackbar(int deleted, int failed) {
+    final intl.NumberFormat deletedNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String deletedString = deletedNumberFormat.format(deleted);
+    final intl.NumberFormat failedNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String failedString = failedNumberFormat.format(failed);
+
+    return '$deletedString gelöscht, $failedString Datei(en) konnten nicht entfernt werden';
+  }
+
+  @override
+  String get downloadRecoveryWebUnsupported =>
+      'Die Wiederherstellung von Downloads ist nur auf nativen Plattformen verfügbar';
+
+  @override
+  String get downloadRecoveryOfflineBanner =>
+      'Du siehst dir Downloads offline an. Melde dich erneut an, um die vollständige Synchronisierung wiederherzustellen.';
+
+  @override
+  String get downloadRecoveryActionScanServer => 'Server durchsuchen';
+
+  @override
+  String get downloadRecoveryScanServerMatchedSnackbar => 'Passenden Eintrag auf dem Server gefunden';
+
+  @override
+  String get downloadRecoveryScanServerNotFoundSnackbar =>
+      'Keinen passenden Eintrag und keine passenden Dateien auf dem Server gefunden';
+
+  @override
+  String get descriptionEditorVisual => 'Visuell';
+
+  @override
+  String get descriptionEditorHtml => 'HTML';
 }

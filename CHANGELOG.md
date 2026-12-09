@@ -1,5 +1,63 @@
 # Changelog
 
+## 1.18.2
+
+Sorry for the many updates! This release ensures that downloads are cleaned up correctly and can be re-added, for example, after reinstalling the app. It also allows items to be linked to existing downloads, including those in custom download locations, as long as the folder name matches the item ID and the filenames remain unchanged or/and with the correct sidecar.
+
+Additionally, this update resolves any remaining download-related issues for users who previously had version 1.18.0 installed.
+
+### Added
+
+- Added download recovery to find and restore local downloads missing from the library
+- Added offline access to downloads when signing in again is required
+
+### Fixed
+
+- Fixed sign-in and session refresh issues while preserving local account data
+- Fixed access to existing downloads after changes to the default download folder
+
+## 1.18.1
+
+### Fixed
+
+- Fixed saved accounts, settings and downloads appearing missing after updating to 1.18.0
+
+### Changed
+
+- Restores the original local database when available. Changes saved in the separate 1.18.0 database are not merged.
+
+## 1.18.0
+
+### Added
+
+- (Wear OS) Added standalone sign-in, library browsing and playback without phone pairing
+- Added German translations and an option to follow the system language
+- Added proper settings search
+- Added file uploads to existing books
+- Added controls to set listening progress and started and finished dates
+- Added an option to mark the current book or podcast episode as finished from the player menu
+- Added indicators for missing or invalid library items
+- Added an option to start playback from local progress without waiting for the server
+- Added experimental tools to rename a series across its books and find and delete overly long listening sessions
+- Added bulk audiobook chapter matching and quick chapter matching in the chapter editor
+
+### Fixed
+
+- (Android) Fixed playback getting stuck when seeking and improved recovery from playback failures
+- (Windows) Fixed text-to-speech startup and crashes when closing the app
+- (Linux) Fixed Flatpak startup
+- Improved listening progress synchronization and prevented queued sync requests from accumulating
+
+### Changed
+
+- Redesigned the interface with Material 3 Expressive controls, fields and menus
+- Reorganized settings with clearer account, server and device scopes
+- Redesigned the user and library switchers
+- (Wear OS) Redesigned browsing and playback with configurable cover grids, backgrounds and scrolling
+- (Windows) Updated the audio playback backend
+- Improved library loading, search, caching and statistics calculations
+- Improved volume slider interaction
+
 ## 1.17.0
 
 ### Added

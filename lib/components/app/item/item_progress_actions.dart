@@ -111,6 +111,35 @@ bool areAllSupportedLibraryItemsFinished(List<LibraryItem> items, Map<String, Me
   return hasSupportedItems;
 }
 
+Future<void> markMediaAsFinished({
+  required BuildContext context,
+  required WidgetRef ref,
+  required String libraryItemId,
+  required String title,
+  String? episodeId,
+}) async {
+  await runManagedListMutation(
+    context: context,
+    action: () async {
+      final api = ref.read(absApiProvider);
+      if (api == null) {
+        throw Exception('API not available');
+      }
+
+      await api.getMeApi().patchMediaProgress(
+        libraryItemId,
+        episodeId: episodeId,
+        updatePayload: const <String, dynamic>{'isFinished': true},
+      );
+      await ref
+          .read(mediaProgressProvider.notifier)
+          .fetchOrRefreshIndividualProgress(libraryItemId, episodeId: episodeId);
+    },
+    successMessage: context.l10n.statusNamedProgressMarkedFinished(title),
+    errorFallback: context.l10n.errorMarkNamedProgressFinishedFailed(title),
+  );
+}
+
 Future<void> _setLibraryItemFinishedState({
   required BuildContext context,
   required WidgetRef ref,
@@ -123,6 +152,11 @@ Future<void> _setLibraryItemFinishedState({
     return;
   }
 
+  if (isFinished) {
+    await markMediaAsFinished(context: context, ref: ref, libraryItemId: item.id, title: item.title);
+    return;
+  }
+
   await runManagedListMutation(
     context: context,
     action: () async {
@@ -131,20 +165,10 @@ Future<void> _setLibraryItemFinishedState({
         throw Exception('API not available');
       }
 
-      if (isFinished) {
-        await api.getMeApi().patchMediaProgress(item.id, updatePayload: const <String, dynamic>{'isFinished': true});
-        await ref.read(mediaProgressProvider.notifier).fetchOrRefreshIndividualProgress(item.id);
-        return;
-      }
-
       await _deleteMediaProgressRecord(ref: ref, api: api, libraryItemId: item.id);
     },
-    successMessage: isFinished
-        ? context.l10n.statusNamedProgressMarkedFinished(item.title)
-        : context.l10n.statusNamedProgressCleared(item.title),
-    errorFallback: isFinished
-        ? context.l10n.errorMarkNamedProgressFinishedFailed(item.title)
-        : context.l10n.errorClearNamedProgressFailed(item.title),
+    successMessage: context.l10n.statusNamedProgressCleared(item.title),
+    errorFallback: context.l10n.errorClearNamedProgressFailed(item.title),
   );
 }
 
@@ -354,6 +378,17 @@ Future<void> _setPodcastEpisodeFinishedState({
   final rawTitle = episode.title?.trim();
   final episodeTitle = (rawTitle == null || rawTitle.isEmpty) ? context.l10n.headingEpisode : rawTitle;
 
+  if (isFinished) {
+    await markMediaAsFinished(
+      context: context,
+      ref: ref,
+      libraryItemId: item.id,
+      episodeId: episode.id,
+      title: episodeTitle,
+    );
+    return;
+  }
+
   await runManagedListMutation(
     context: context,
     action: () async {
@@ -362,24 +397,10 @@ Future<void> _setPodcastEpisodeFinishedState({
         throw Exception('API not available');
       }
 
-      if (isFinished) {
-        await api.getMeApi().patchMediaProgress(
-          item.id,
-          episodeId: episode.id,
-          updatePayload: const <String, dynamic>{'isFinished': true},
-        );
-        await ref.read(mediaProgressProvider.notifier).fetchOrRefreshIndividualProgress(item.id, episodeId: episode.id);
-        return;
-      }
-
       await _deleteMediaProgressRecord(ref: ref, api: api, libraryItemId: item.id, episodeId: episode.id);
     },
-    successMessage: isFinished
-        ? context.l10n.statusNamedProgressMarkedFinished(episodeTitle)
-        : context.l10n.statusNamedProgressCleared(episodeTitle),
-    errorFallback: isFinished
-        ? context.l10n.errorMarkNamedProgressFinishedFailed(episodeTitle)
-        : context.l10n.errorClearNamedProgressFailed(episodeTitle),
+    successMessage: context.l10n.statusNamedProgressCleared(episodeTitle),
+    errorFallback: context.l10n.errorClearNamedProgressFailed(episodeTitle),
   );
 }
 

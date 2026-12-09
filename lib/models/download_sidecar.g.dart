@@ -25,6 +25,12 @@ _DownloadSidecar _$DownloadSidecarFromJson(Map<String, dynamic> json) => _Downlo
   fileMimeType: json['fileMimeType'] as String?,
   coverPath: json['coverPath'] as String?,
   createdAtEpochMs: (json['createdAt'] as num).toInt(),
+  downloadType: json['downloadType'] as String?,
+  expectedFileCount: (json['expectedFileCount'] as num?)?.toInt(),
+  fileSize: (json['fileSize'] as num?)?.toInt(),
+  track: json['track'] == null ? null : InternalTrack.fromJson(json['track'] as Map<String, dynamic>),
+  itemSnapshot: json['itemSnapshot'] as Map<String, dynamic>?,
+  episodeSnapshot: json['episodeSnapshot'] as Map<String, dynamic>?,
 );
 
 Map<String, dynamic> _$DownloadSidecarToJson(_DownloadSidecar instance) => <String, dynamic>{
@@ -46,4 +52,10 @@ Map<String, dynamic> _$DownloadSidecarToJson(_DownloadSidecar instance) => <Stri
   'fileMimeType': instance.fileMimeType,
   'coverPath': instance.coverPath,
   'createdAt': instance.createdAtEpochMs,
+  'downloadType': instance.downloadType,
+  'expectedFileCount': instance.expectedFileCount,
+  'fileSize': instance.fileSize,
+  'track': instance.track,
+  'itemSnapshot': instance.itemSnapshot,
+  'episodeSnapshot': instance.episodeSnapshot,
 };

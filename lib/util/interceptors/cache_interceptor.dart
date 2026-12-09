@@ -140,6 +140,7 @@ class CacheInterceptor extends Interceptor {
               statusCode: cachedData['statusCode'],
               statusMessage: cachedData['statusMessage'],
               headers: Headers.fromMap(headers),
+              extra: const {'yaabsaFromCache': true},
             ),
           );
 
@@ -254,6 +255,7 @@ class CacheInterceptor extends Interceptor {
                 statusCode: cachedData['statusCode'],
                 statusMessage: cachedData['statusMessage'],
                 headers: Headers.fromMap(headers),
+                extra: const {'yaabsaFromCache': true},
               ),
             );
           } catch (e) {

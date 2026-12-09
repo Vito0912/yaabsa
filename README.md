@@ -64,6 +64,12 @@ An unofficial cross-platform app for Audiobookshelf
 
 </details>
 
+## Translations
+
+yaabsa uses [Weblate](https://weblate.org/) for translations. Thanks to Weblate for providing free translation hosting through its [Libre plan](https://weblate.org/en/hosting/).
+
+[![Translation status](https://hosted.weblate.org/widgets/vito0912/-/yaabsa/multi-auto.svg)](https://hosted.weblate.org/projects/vito0912/yaabsa/)
+
 ## Usage of AI
 
 As I myself criticize the lack of disclosure about AI, which most ABS apps now use, I want to be clear that later in the making of the app, AI/LLMs were used in the development process. I still know the API endpoints used very well and have already helped a ton of people with API usage.
@@ -174,9 +180,13 @@ Below is a list of all features, but I want to _highlight_ a few, as this client
 | OIDC Login\*\*       | ✅       | ❓    | ✅       | ❓     | ✅     |
 | Auth-code Login      | ✅       | ❓    | ❓       | ❓     | ✅     |
 | Android Live Updates | ✅       | ❌    | ❌       | ❌     | ❌     |
+| App shortcuts        | ✅       | ✅    | ❌       | ❌     | ❌     |
+| App intents\*\*\*   | ✅       | ✅    | ✅       | ✅     | ✅     |
 
 \* Only supports the default download location, due to sandboxing limitations. Will be addressed in the future.\
 \*\* You need to add `yaabsa://oauth` to the list of "Allowed Mobile Redirect URIs" in the OIDC settings of ABS. Please see the [ABS docs](https://audiobookshelf.org/docs/documentation/server-management/oidc-authentication#manual-configuration) for more information.
+
+\*\*\* Play an audiobook, play a podcast episode, open an item, open a library, home, shelf, collections, individual collections, playlists, individual playlists, series, individual series, authors, individual authors, narrators, individual narrators, latest episodes, downloads, statistics, search, settings, player
 
 ### Server Management
 

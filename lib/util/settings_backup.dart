@@ -22,6 +22,9 @@ abstract final class SettingsBackup {
     SettingKeys.dismissedUpdateServerVersion,
     SettingKeys.latestServerVersion,
     SettingKeys.nextServerVersionCheckAllowed,
+    SettingKeys.authReauthenticationReason,
+    SettingKeys.defaultMediaLowercaseMigrated,
+    SettingKeys.downloadRecoveryIgnored,
   };
 
   static bool _isPortable(String key) {

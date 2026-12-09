@@ -206,7 +206,7 @@ class MediaProgressNotifier extends _$MediaProgressNotifier {
       final remainingProgress = currentUser!.mediaProgress!
           .where((progress) => _progressKeyFromMediaProgress(progress) != key)
           .toList(growable: false);
-      await db.addOrUpdateStoredUser(currentUser.copyWith(mediaProgress: remainingProgress));
+      await db.updateStoredUserMetadata(currentUser.copyWith(mediaProgress: remainingProgress));
     }
 
     await _deleteCachedProgress(userId: userId, libraryItemId: libraryItemId, episodeId: episodeId);

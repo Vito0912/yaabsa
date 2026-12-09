@@ -9,6 +9,76 @@ part of 'library_provider.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 
+@ProviderFor(librarySelectionIntent)
+final librarySelectionIntentProvider = LibrarySelectionIntentProvider._();
+
+final class LibrarySelectionIntentProvider extends $FunctionalProvider<Object, Object, Object> with $Provider<Object> {
+  LibrarySelectionIntentProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'librarySelectionIntentProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$librarySelectionIntentHash();
+
+  @$internal
+  @override
+  $ProviderElement<Object> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+
+  @override
+  Object create(Ref ref) {
+    return librarySelectionIntent(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Object value) {
+    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<Object>(value));
+  }
+}
+
+String _$librarySelectionIntentHash() => r'8d6989675dbc6d4df2ba95b190a02330ab256428';
+
+@ProviderFor(launcherCatalogUser)
+final launcherCatalogUserProvider = LauncherCatalogUserProvider._();
+
+final class LauncherCatalogUserProvider extends $FunctionalProvider<User?, User?, User?> with $Provider<User?> {
+  LauncherCatalogUserProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'launcherCatalogUserProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$launcherCatalogUserHash();
+
+  @$internal
+  @override
+  $ProviderElement<User?> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+
+  @override
+  User? create(Ref ref) {
+    return launcherCatalogUser(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(User? value) {
+    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<User?>(value));
+  }
+}
+
+String _$launcherCatalogUserHash() => r'f4cfde1eb56c204e66bc94b54c822292a3187946';
+
 @ProviderFor(userLibrariesOrder)
 final userLibrariesOrderProvider = UserLibrariesOrderFamily._();
 
@@ -72,17 +142,12 @@ final class UserLibrariesOrderFamily extends $Family with $FunctionalFamilyOverr
   String toString() => r'userLibrariesOrderProvider';
 }
 
-/// Provider to fetch all libraries for the current user.
-
 @ProviderFor(userLibraries)
 final userLibrariesProvider = UserLibrariesProvider._();
-
-/// Provider to fetch all libraries for the current user.
 
 final class UserLibrariesProvider
     extends $FunctionalProvider<AsyncValue<List<Library>>, List<Library>, FutureOr<List<Library>>>
     with $FutureModifier<List<Library>>, $FutureProvider<List<Library>> {
-  /// Provider to fetch all libraries for the current user.
   UserLibrariesProvider._()
     : super(
         from: null,
@@ -107,7 +172,50 @@ final class UserLibrariesProvider
   }
 }
 
-String _$userLibrariesHash() => r'1ff8db25b7c1cb0464a9f413ad57ff2e4b6ddd05';
+String _$userLibrariesHash() => r'354ab3cfe604ef67096831c82c041d934500080e';
+
+@ProviderFor(CachedUserLibraries)
+final cachedUserLibrariesProvider = CachedUserLibrariesProvider._();
+
+final class CachedUserLibrariesProvider extends $AsyncNotifierProvider<CachedUserLibraries, List<Library>?> {
+  CachedUserLibrariesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'cachedUserLibrariesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$cachedUserLibrariesHash();
+
+  @$internal
+  @override
+  CachedUserLibraries create() => CachedUserLibraries();
+}
+
+String _$cachedUserLibrariesHash() => r'cd71d09c34d8260ddff045f7912a4430e1c2e9c0';
+
+abstract class _$CachedUserLibraries extends $AsyncNotifier<List<Library>?> {
+  FutureOr<List<Library>?> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<AsyncValue<List<Library>?>, List<Library>?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<List<Library>?>, List<Library>?>,
+              AsyncValue<List<Library>?>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
 
 @ProviderFor(SelectedLibraryId)
 final selectedLibraryIdProvider = SelectedLibraryIdProvider._();
@@ -132,7 +240,7 @@ final class SelectedLibraryIdProvider extends $StreamNotifierProvider<SelectedLi
   SelectedLibraryId create() => SelectedLibraryId();
 }
 
-String _$selectedLibraryIdHash() => r'0e8ed3e5f327225bdcd3e5b9b98e95185feac0b9';
+String _$selectedLibraryIdHash() => r'9e0dbe9be76c34adae748db2a0c1c414ce82e711';
 
 abstract class _$SelectedLibraryId extends $StreamNotifier<String?> {
   Stream<String?> build();

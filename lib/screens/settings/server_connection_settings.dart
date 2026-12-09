@@ -13,6 +13,7 @@ import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/screens/auth/widgets/sign_in_header_editor_dialog.dart';
 import 'package:yaabsa/screens/settings/settings_page_scaffold.dart';
 import 'package:yaabsa/util/globals.dart';
+import 'package:yaabsa/util/interceptors/auth_refresh_interceptor.dart';
 import 'package:yaabsa/util/l10n.dart';
 import 'package:yaabsa/util/network/dio_factory.dart';
 import 'package:yaabsa/ui/components/inputs/styled_form_fields.dart';
@@ -206,8 +207,15 @@ class _ServerConnectionSettingsState extends ConsumerState<ServerConnectionSetti
       }
 
       final db = ref.read(appDatabaseProvider);
-      await db.addOrUpdateStoredUser(updatedUser);
+      if (wantsCredentialUpdate) {
+        await db.saveSignedInAccount(updatedUser);
+        AuthRefreshInterceptor.bumpSessionRevision(updatedUser.id);
+      } else {
+        await db.updateStoredUserMetadata(updatedUser);
+      }
 
+      ref.invalidate(activeUserReauthenticationReasonProvider);
+      ref.invalidate(activeUserAuthSessionProvider);
       ref.invalidate(currentUserProvider);
       ref.invalidate(allStoredUsersProvider);
       ref.invalidate(serverStatusProvider);

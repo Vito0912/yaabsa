@@ -1,17 +1,14 @@
-import 'dart:convert';
-
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_quill/flutter_quill.dart';
 import 'package:yaabsa/api/library/filter_data/library_filter_data.dart';
 import 'package:yaabsa/api/library/filter_data/library_filter_named_entity.dart';
 import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/components/app/item/editor/library_item_description_codec.dart';
+import 'package:yaabsa/components/app/item/editor/library_item_description_controller.dart';
+import 'package:yaabsa/components/app/item/editor/library_item_description_field.dart';
 import 'package:yaabsa/components/app/item/editor/library_item_edit_models.dart';
 import 'package:yaabsa/components/app/item/editor/library_item_editor_field_container.dart';
 import 'package:yaabsa/components/app/item/editor/library_item_editor_inputs.dart';
 import 'package:yaabsa/components/common/inputs/string_chip_list_input.dart';
 import 'package:yaabsa/ui/components/inputs/styled_form_fields.dart';
-import 'package:yaabsa/components/common/inputs/rich_text_quill_field.dart';
 import 'package:yaabsa/util/globals.dart';
 import 'package:yaabsa/util/l10n.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
@@ -50,10 +47,9 @@ class _LibraryItemEditorFormState extends State<LibraryItemEditorForm> {
   late final TextEditingController _itunesIdController;
   late String _podcastTypeValue;
 
-  late QuillController _descriptionController;
+  late LibraryItemDescriptionController _descriptionController;
 
   late LibraryItemEditorDraft _initialDraft;
-  late String _initialDescriptionDeltaSignature;
 
   List<LibraryItemEditorNamedEntity> _authors = const <LibraryItemEditorNamedEntity>[];
   List<String> _narrators = const <String>[];
@@ -80,7 +76,7 @@ class _LibraryItemEditorFormState extends State<LibraryItemEditorForm> {
     _itunesIdController = TextEditingController();
     _podcastTypeValue = 'episodic';
 
-    _descriptionController = QuillController.basic();
+    _descriptionController = LibraryItemDescriptionController('');
     _loadItem(widget.item);
   }
 
@@ -111,15 +107,9 @@ class _LibraryItemEditorFormState extends State<LibraryItemEditorForm> {
 
   void _loadItem(LibraryItem item) {
     final draft = LibraryItemEditorDraft.fromLibraryItem(item);
-    final descriptionDocument = quillDocumentFromHtml(draft.descriptionHtml);
-
     _descriptionController.dispose();
-    _descriptionController = QuillController(
-      document: descriptionDocument,
-      selection: const TextSelection.collapsed(offset: 0),
-    );
+    _descriptionController = LibraryItemDescriptionController(draft.descriptionHtml);
 
-    _initialDescriptionDeltaSignature = jsonEncode(descriptionDocument.toDelta().toJson());
     _initialDraft = draft;
 
     _titleController.text = draft.title;
@@ -160,7 +150,7 @@ class _LibraryItemEditorFormState extends State<LibraryItemEditorForm> {
       tags: _tags,
       publishedYear: _publishedYearController.text,
       publisher: _publisherController.text,
-      descriptionHtml: quillDocumentToHtml(_descriptionController.document),
+      descriptionHtml: _descriptionController.html,
       isbn: _isbnController.text,
       asin: _asinController.text,
       language: _languageController.text,
@@ -195,11 +185,10 @@ class _LibraryItemEditorFormState extends State<LibraryItemEditorForm> {
     }
 
     final currentDraft = _currentDraft();
-    final currentDescriptionDeltaSignature = jsonEncode(_descriptionController.document.toDelta().toJson());
     final diff = buildLibraryItemEditorDiff(
       initial: _initialDraft,
       current: currentDraft,
-      descriptionChanged: currentDescriptionDeltaSignature != _initialDescriptionDeltaSignature,
+      descriptionChanged: currentDraft.descriptionHtml != _initialDraft.descriptionHtml,
     );
 
     if (!diff.hasChanges) {
@@ -661,11 +650,10 @@ class _LibraryItemEditorFormState extends State<LibraryItemEditorForm> {
   }
 
   Widget _buildDescriptionSection(BuildContext context) {
-    return RichTextQuillField(
-      label: context.l10n.fieldDescription,
+    return LibraryItemDescriptionField(
       controller: _descriptionController,
       editorHeight: context.isDesktop ? 250 : 200,
-      placeholder: context.l10n.fieldDescriptionHint,
+      enabled: !widget.isSaving,
     );
   }
 }

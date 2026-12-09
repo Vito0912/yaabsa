@@ -37,7 +37,7 @@ final class SmartDownloadManagerProvider extends $NotifierProvider<SmartDownload
   }
 }
 
-String _$smartDownloadManagerHash() => r'a2b6a0401bed6ba93a4e61f39425a1cdcf76842e';
+String _$smartDownloadManagerHash() => r'bbee6e94eb85afd43b3e0372c9dfa7932fe5a9a5';
 
 abstract class _$SmartDownloadManager extends $Notifier<SmartDownloadState> {
   SmartDownloadState build();

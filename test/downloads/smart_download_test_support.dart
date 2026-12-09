@@ -174,7 +174,7 @@ class DownloadTestHandler implements DownloadHandler {
   }
 
   @override
-  Future<bool> hasActiveTask(String itemId, {String? episodeId}) async {
+  Future<bool> hasActiveTask(String itemId, {String? episodeId, String? userId}) async {
     duplicateChecks++;
     return active.contains('$itemId::${episodeId ?? ''}');
   }

@@ -1,8 +1,17 @@
+import 'package:yaabsa/features/library/widgets/library_order_list.dart';
+import 'package:yaabsa/screens/settings/settings_page_scaffold.dart';
+import 'package:yaabsa/util/l10n.dart';
+
+import 'preview_fixtures.dart';
+
 import 'package:flutter/widget_previews.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yaabsa/api/library/filter_data/library_filter_data.dart';
 import 'package:yaabsa/api/library/filter_data/library_filter_named_entity.dart';
 import 'package:yaabsa/api/library/request/library_filter.dart';
+import 'package:yaabsa/components/app/item/editor/library_item_description_controller.dart';
+import 'package:yaabsa/components/app/item/editor/library_item_description_field.dart';
+import 'package:yaabsa/components/app/item/editor/library_item_editor_form.dart';
 import 'package:yaabsa/components/app/library/library_filter_sheet.dart';
 import 'package:yaabsa/components/app/library/library_sort_sheet.dart';
 import 'package:yaabsa/components/common/list_management_header.dart';
@@ -11,6 +20,54 @@ import 'package:yaabsa/features/library/widgets/managed_list_detail_frame.dart';
 import 'package:yaabsa/util/globals.dart';
 
 import 'preview_theme.dart';
+import 'preview_fixtures.dart';
+
+@Preview(name: 'Description editor / phone', size: Size(390, 600), wrapper: yaabsaPreviewLight)
+@Preview(name: 'Description editor / dark', size: Size(390, 600), wrapper: yaabsaPreviewDark)
+@Preview(name: 'Description editor / desktop', size: Size(800, 600), wrapper: yaabsaPreviewLight)
+Widget descriptionEditorPreview({double? width}) {
+  return Align(
+    alignment: Alignment.topCenter,
+    child: SizedBox(width: width, child: const DescriptionEditorPreview()),
+  );
+}
+
+@Preview(name: 'Item editor / phone', size: Size(390, 844), wrapper: yaabsaPreviewLight)
+@Preview(name: 'Item editor / desktop', size: Size(1000, 900), wrapper: yaabsaPreviewLight)
+Widget libraryItemEditorPreview({double? width}) {
+  return Align(
+    alignment: Alignment.topCenter,
+    child: SizedBox(
+      width: width,
+      child: LibraryItemEditorForm(item: previewDescriptionLibraryItem, isSaving: false, onSave: (_) async {}),
+    ),
+  );
+}
+
+class DescriptionEditorPreview extends StatefulWidget {
+  const DescriptionEditorPreview({super.key});
+
+  @override
+  State<DescriptionEditorPreview> createState() => _DescriptionEditorPreviewState();
+}
+
+class _DescriptionEditorPreviewState extends State<DescriptionEditorPreview> {
+  late final LibraryItemDescriptionController _controller = LibraryItemDescriptionController(previewDescriptionHtml);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(12),
+      children: [LibraryItemDescriptionField(controller: _controller, editorHeight: 250)],
+    );
+  }
+}
 
 @Preview(name: 'Library sorting / phone', size: Size(390, 844), wrapper: yaabsaPreviewLight)
 @Preview(name: 'Library sorting / desktop', size: Size(800, 760), wrapper: yaabsaPreviewLight)
@@ -205,3 +262,56 @@ class _PreviewManagedListCover extends StatelessWidget {
 }
 
 void _ignoreAction() {}
+
+@Preview(name: 'Library shortcuts / phone', size: Size(360, 760), wrapper: yaabsaPreviewLight)
+Widget libraryShortcutsPhonePreview() {
+  return Center(child: SizedBox(width: 360, child: libraryShortcutsPreview()));
+}
+
+@Preview(name: 'Library shortcuts / desktop', size: Size(800, 760), wrapper: yaabsaPreviewDark)
+Widget libraryShortcutsPreview() => const _LibraryShortcutsPreview();
+
+class _LibraryShortcutsPreview extends StatefulWidget {
+  const _LibraryShortcutsPreview();
+
+  @override
+  State<_LibraryShortcutsPreview> createState() => _LibraryShortcutsPreviewState();
+}
+
+class _LibraryShortcutsPreviewState extends State<_LibraryShortcutsPreview> {
+  final _libraries = previewShortcutLibraries();
+  final _shortcuts = <String>{'books', 'podcasts', 'music'};
+  final _music = <String>{'music'};
+
+  void _toggle(Set<String> values, String id) {
+    setState(() {
+      if (!values.remove(id)) {
+        values.add(id);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SettingsPageScaffold(
+      title: context.l10n.navLibraries,
+      embedded: true,
+      showEmbeddedBackButton: true,
+      children: [
+        LibraryOrderList(
+          libraries: _libraries,
+          musicLibraryIds: _music,
+          shortcutIds: _shortcuts,
+          onToggleMusic: (id) => _toggle(_music, id),
+          onToggleShortcut: (id) => _toggle(_shortcuts, id),
+          onReorder: (oldIndex, newIndex) {
+            setState(() {
+              final library = _libraries.removeAt(oldIndex);
+              _libraries.insert(newIndex, library);
+            });
+          },
+        ),
+      ],
+    );
+  }
+}

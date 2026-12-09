@@ -11,6 +11,9 @@ class RichTextQuillField extends StatefulWidget {
     this.editorHeight = 220,
     this.enabled = true,
     this.onChanged,
+    this.toolbarTrailing,
+    this.editor,
+    this.showFormattingToolbar = true,
   });
 
   final String label;
@@ -20,6 +23,9 @@ class RichTextQuillField extends StatefulWidget {
   final double editorHeight;
   final bool enabled;
   final VoidCallback? onChanged;
+  final Widget? toolbarTrailing;
+  final Widget? editor;
+  final bool showFormattingToolbar;
 
   @override
   State<RichTextQuillField> createState() => _RichTextQuillFieldState();
@@ -52,6 +58,10 @@ class _RichTextQuillFieldState extends State<RichTextQuillField> {
   }
 
   Widget _buildToolbarRow() {
+    if (!widget.showFormattingToolbar) {
+      return Row(children: [const Spacer(), if (widget.toolbarTrailing != null) widget.toolbarTrailing!]);
+    }
+
     return Row(
       children: [
         Expanded(
@@ -142,6 +152,7 @@ class _RichTextQuillFieldState extends State<RichTextQuillField> {
             ),
           ),
         ),
+        if (widget.toolbarTrailing != null) ...[const SizedBox(width: 8), widget.toolbarTrailing!],
       ],
     );
   }
@@ -178,13 +189,15 @@ class _RichTextQuillFieldState extends State<RichTextQuillField> {
                   Divider(height: 1, color: colorScheme.outlineVariant),
                   SizedBox(
                     height: widget.editorHeight,
-                    child: QuillEditor.basic(
-                      controller: widget.controller,
-                      config: QuillEditorConfig(
-                        placeholder: widget.placeholder,
-                        padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
-                      ),
-                    ),
+                    child:
+                        widget.editor ??
+                        QuillEditor.basic(
+                          controller: widget.controller,
+                          config: QuillEditorConfig(
+                            placeholder: widget.placeholder,
+                            padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+                          ),
+                        ),
                   ),
                 ],
               ),

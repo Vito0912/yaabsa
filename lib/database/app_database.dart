@@ -12,11 +12,13 @@ import 'package:yaabsa/models/download_availability.dart';
 import 'package:yaabsa/models/download_file_entry.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaabsa/util/download_destination.dart';
+import 'package:yaabsa/util/download_source_files.dart';
 import 'package:yaabsa/models/internal_media.dart';
 import 'package:yaabsa/models/smart_download.dart';
 import 'package:yaabsa/models/queue_source.dart';
 import 'package:yaabsa/api/json/value_parsers.dart';
 import 'package:yaabsa/util/logger.dart';
+import 'package:yaabsa/util/setting_key.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:drift/drift.dart';
 import 'package:yaabsa/database/connection/connection.dart' as impl;
@@ -24,8 +26,11 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'app_database.g.dart';
 part 'download_asset_updates.dart';
+part 'download_path_migration.dart';
+part 'download_recovery_db.dart';
 part 'listening_download_updates.dart';
 part 'smart_download_migration.dart';
+part 'stored_user_auth_updates.dart';
 
 @DataClassName('GlobalSettingEntry')
 class GlobalSettings extends Table {
@@ -2227,7 +2232,7 @@ class AppDatabase extends _$AppDatabase {
           userList.add(User.fromJson(jsonDecode(row.userDataJson)));
         } catch (e, s) {
           logger(
-            'ERROR decoding User from JSON. Row ID: ${row.id}, JSON: ${row.userDataJson}. Error: $e. Stack: $s',
+            'ERROR decoding User from JSON. Row ID: ${row.id}. Error: $e. Stack: $s',
             tag: 'AppDatabase',
             level: InfoLevel.error,
           );
@@ -2254,63 +2259,13 @@ class AppDatabase extends _$AppDatabase {
         users.add(User.fromJson(jsonDecode(row.userDataJson)));
       } catch (e, s) {
         logger(
-          'ERROR decoding User from JSON. Row ID: ${row.id}, JSON: ${row.userDataJson}. Error: $e. Stack: $s',
+          'ERROR decoding User from JSON. Row ID: ${row.id}. Error: $e. Stack: $s',
           tag: 'AppDatabase',
           level: InfoLevel.error,
         );
       }
     }
     return users;
-  }
-
-  Future<void> addOrUpdateStoredUser(User user) async {
-    logger(
-      '[AppDatabase] addOrUpdateStoredUser called for user ID: ${user.id}, username: ${user.username}, isActive: ${user.isActive}, server: ${user.server?.url}',
-      tag: 'AppDatabase',
-      level: InfoLevel.debug,
-    );
-
-    try {
-      final mergedSecrets = await _mergeAuthSecretsForUser(user);
-      await _authSecretStore.writeForUser(
-        user.id,
-        legacyToken: mergedSecrets.legacyToken,
-        accessToken: mergedSecrets.accessToken,
-        refreshToken: mergedSecrets.refreshToken,
-        apiKey: mergedSecrets.apiKey,
-        clearMissing: true,
-      );
-
-      final userToStore = _sanitizeUserForStorage(user);
-      final companion = StoredUsersCompanion(
-        id: Value(userToStore.id),
-        userDataJson: Value(jsonEncode(userToStore.toJson())),
-      );
-
-      await into(storedUsers).insert(companion, mode: InsertMode.replace);
-
-      logger(
-        'addOrUpdateStoredUser completed successfully for user ID: ${user.id}',
-        tag: 'AppDatabase',
-        level: InfoLevel.info,
-      );
-    } catch (e, s) {
-      logger(
-        'addOrUpdateStoredUser ERROR for user ID: ${user.id}. Error: $e. Stack: $s',
-        tag: 'AppDatabase',
-        level: InfoLevel.error,
-      );
-      rethrow;
-    }
-  }
-
-  Future<void> deleteStoredUser(String userId) async {
-    await _authSecretStore.deleteForUser(userId);
-    await deleteStoredMediaProgressByUser(userId);
-    await deleteStoredBookmarkSyncByUser(userId);
-    await deleteBookPlaybackSpeedsByUser(userId);
-    await (delete(listeningDownloadProgress)..where((row) => row.userId.equals(userId))).go();
-    await (delete(storedUsers)..where((tbl) => tbl.id.equals(userId))).go();
   }
 
   Future<User?> getStoredUser(String userId) async {

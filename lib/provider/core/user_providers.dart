@@ -1,3 +1,8 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show Provider;
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:yaabsa/api/me/user.dart';
 import 'package:yaabsa/api/routes/abs_api.dart';
 import 'package:yaabsa/api/routes/interceptors/bearer_auth_interceptor.dart';
@@ -6,24 +11,55 @@ import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/database/auth_secret_store.dart';
 import 'package:yaabsa/database/settings_manager.dart';
 import 'package:yaabsa/provider/core/user_scope_invalidation.dart';
-import 'package:yaabsa/util/globals.dart' show containerRef;
-import 'package:yaabsa/util/interceptors/cache_interceptor.dart';
+import 'package:yaabsa/util/globals.dart' show audioHandler, containerRef, isAudioHandlerInitialized;
+import 'package:yaabsa/util/interceptors/abs_interceptor.dart' show ABSInterceptor;
 import 'package:yaabsa/util/interceptors/auth_refresh_interceptor.dart';
+import 'package:yaabsa/util/interceptors/cache_interceptor.dart';
 import 'package:yaabsa/util/logger.dart';
 import 'package:yaabsa/util/network/dio_factory.dart';
 import 'package:yaabsa/util/setting_key.dart';
-import 'package:dio/dio.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart' show Provider;
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
-import '../../util/interceptors/abs_interceptor.dart' show ABSInterceptor;
 
 part 'user_providers.g.dart';
+
+enum AuthSessionStatus { signedOut, ready, reauthenticationRequired, storageUnavailable }
 
 @Riverpod(keepAlive: true)
 Stream<String?> activeUserId(Ref ref) {
   final db = ref.watch(appDatabaseProvider);
   return db.watchGlobalSetting('activeUserId').map((e) => e?.value);
+}
+
+@Riverpod(keepAlive: true)
+Stream<String?> activeUserReauthenticationReason(Ref ref) async* {
+  final db = ref.watch(appDatabaseProvider);
+  final activeUserId = ref.watch(activeUserIdProvider).value;
+
+  if (activeUserId == null || activeUserId.trim().isEmpty) {
+    yield null;
+    return;
+  }
+
+  yield* db.watchReauthenticationReason(activeUserId);
+}
+
+@Riverpod(keepAlive: true)
+AuthSessionStatus activeUserAuthSession(Ref ref) {
+  final currentUserAsync = ref.watch(currentUserProvider);
+  if (isAuthSecretsUnavailableError(currentUserAsync.error)) {
+    return AuthSessionStatus.storageUnavailable;
+  }
+
+  final activeUserId = ref.watch(activeUserIdProvider).value;
+  if (activeUserId == null || activeUserId.trim().isEmpty) {
+    return AuthSessionStatus.signedOut;
+  }
+
+  final reason = ref.watch(activeUserReauthenticationReasonProvider).value;
+  if (reason != null && reason.isNotEmpty) {
+    return AuthSessionStatus.reauthenticationRequired;
+  }
+
+  return AuthSessionStatus.ready;
 }
 
 @Riverpod(keepAlive: true)
@@ -37,13 +73,14 @@ Stream<User?> currentUser(Ref ref) async* {
       yield null;
       continue;
     }
+
     logger('Active user ID changed to: $userId. Fetching local user.', tag: 'currentUserProvider');
     User? user;
     try {
       user = await db.getStoredUser(userId);
     } on AuthSecretsUnavailableException catch (e, s) {
       logger(
-        'Auth secrets are temporarily unavailable for active user $userId: $e\n$s',
+        'Auth secrets are temporarily unavailable for active user $userId: ${e.runtimeType}\n$s',
         tag: 'currentUserProvider',
         level: InfoLevel.warning,
       );
@@ -56,7 +93,6 @@ Stream<User?> currentUser(Ref ref) async* {
       continue;
     }
 
-    // Serve cached user immediately, then refresh auth/session in the background path.
     yield user;
 
     final refreshedUser = await _refreshCurrentUserFromServer(db: db, user: user);
@@ -113,48 +149,76 @@ bool _stringMapEquals(Map<String, dynamic>? a, Map<String, dynamic>? b) {
 }
 
 Future<User?> _refreshCurrentUserFromServer({required AppDatabase db, required User user}) async {
-  if (user.preferredAuthToken != null && AuthRefreshInterceptor.isJwtExpired(user.preferredAuthToken!)) {
-    logger('Current user token is already expired. Refreshing session directly.', tag: 'currentUserProvider');
-    return AuthRefreshInterceptor.refreshSession(containerRef, onAuthFailed: _handleAuthFailed);
+  final reauthReason = await db.getReauthenticationReason(user.id);
+  if (reauthReason != null) {
+    logger(
+      'Skipping server user refresh while reauthentication is pending for user=${user.id} reason=$reauthReason.',
+      tag: 'currentUserProvider',
+      level: InfoLevel.debug,
+    );
+    return null;
   }
 
-  ABSApi tmp = ABSApi(
+  final currentToken = user.preferredAuthToken;
+  final hasRefresh = nonEmptyAuthSecret(user.refreshToken) != null;
+  if (currentToken == null && !hasRefresh) {
+    await _handleAuthFailed(user.id, 'missingCredentials');
+    return null;
+  }
+
+  if (currentToken == null || AuthRefreshInterceptor.isJwtExpired(currentToken)) {
+    logger('Refreshing session directly for user=${user.id}.', tag: 'currentUserProvider');
+    return AuthRefreshInterceptor.refreshSession(
+      containerRef,
+      ownerUserId: user.id,
+      expectedServerUrl: user.server?.externalUrl,
+      onAuthFailed: _handleAuthFailed,
+    );
+  }
+
+  final tmp = ABSApi(
     dio: createNativeDio(
       options: BaseOptions(baseUrl: user.server!.url, headers: user.server!.headers),
     ),
-    interceptors: [OAuthInterceptor(), BearerAuthInterceptor(), AuthRefreshInterceptor(containerRef)],
+    interceptors: [
+      OAuthInterceptor(),
+      BearerAuthInterceptor(),
+      AuthRefreshInterceptor(
+        containerRef,
+        ownerUserId: user.id,
+        expectedServerUrl: user.server?.externalUrl,
+        onAuthFailed: _handleAuthFailed,
+      ),
+    ],
     basePathOverride: user.server!.url,
   );
-
-  if (user.preferredAuthToken != null) {
-    tmp.setBearerAuth('BearerAuth', user.preferredAuthToken!);
-  }
+  tmp.setBearerAuth('BearerAuth', currentToken);
 
   try {
-    final result = await tmp.getMeApi().checkLogin();
+    final result = await tmp.getMeApi().checkLogin(extra: const <String, dynamic>{'skip_auth_refresh': true});
     final serverUser = result.data?.user;
     if (serverUser == null) {
       return null;
     }
 
-    logger('Fetched user from server: ${serverUser.username}. Updating local database.', tag: 'currentUserProvider');
+    logger('Fetched user from server: ${serverUser.username}. Updating local metadata.', tag: 'currentUserProvider');
     final mergedUser = serverUser.copyWith(
       server: user.server,
+      isActive: user.isActive,
+      token: user.token,
+      accessToken: user.accessToken,
+      refreshToken: user.refreshToken,
+      apiKey: user.apiKey,
       setting: result.data?.serverSettings ?? serverUser.setting ?? user.setting,
     );
-    await db.addOrUpdateStoredUser(mergedUser);
+    await db.updateStoredUserMetadata(mergedUser);
     return mergedUser;
   } catch (e, s) {
-    logger(
-      'Error fetching user from server: $e. Stack: $s. Keeping local user.',
-      tag: 'currentUserProvider',
-      level: InfoLevel.warning,
-    );
     if (e is AuthSecretsUnavailableException) {
       rethrow;
     }
-    // Check if 401 Unauthorized or 403 Forbidden
-    if (e is DioException && (e.response?.statusCode == 401 || e.response?.statusCode == 403)) {
+
+    if (e is DioException && e.response?.statusCode == 401) {
       final latestUser = await db.getStoredUser(user.id);
       final authHeader = e.requestOptions.headers['Authorization']?.toString();
       final failedToken = authHeader != null && authHeader.startsWith('Bearer ')
@@ -163,58 +227,69 @@ Future<User?> _refreshCurrentUserFromServer({required AppDatabase db, required U
 
       if (latestUser != null && latestUser.preferredAuthToken != failedToken) {
         logger(
-          '${e.response?.statusCode} detected for stale token, but token has already been updated in database. Skipping refresh.',
+          '401 detected for stale token, but token has already been updated in database. Skipping refresh.',
           tag: 'currentUserProvider',
           level: InfoLevel.info,
         );
         return latestUser;
       }
 
-      logger(
-        'checkLogin returned ${e.response?.statusCode}. Triggering shared refreshSession.',
-        tag: 'currentUserProvider',
+      logger('checkLogin returned 401. Triggering shared refreshSession.', tag: 'currentUserProvider');
+      return AuthRefreshInterceptor.refreshSession(
+        containerRef,
+        ownerUserId: user.id,
+        expectedServerUrl: user.server?.externalUrl,
+        onAuthFailed: _handleAuthFailed,
       );
-      return AuthRefreshInterceptor.refreshSession(containerRef, onAuthFailed: _handleAuthFailed);
     }
 
-    return null;
-  }
-}
-
-Future<void> _handleAuthFailed(String userId) async {
-  final db = containerRef.read(appDatabaseProvider);
-
-  try {
-    await db.deleteStoredUser(userId);
-  } on AuthSecretsUnavailableException catch (e, s) {
+    final statusCode = e is DioException ? e.response?.statusCode : null;
     logger(
-      'Could not remove authentication data for user $userId because secure storage is unavailable. Keeping the user: $e\n$s',
+      'Error fetching user from server type=${e.runtimeType} status=$statusCode. Keeping local user.\n$s',
       tag: 'currentUserProvider',
       level: InfoLevel.warning,
     );
-    // Re-run currentUser so the router can show the keyring-unavailable
-    // screen while retaining the local StoredUsers row.
-    containerRef.invalidate(currentUserProvider);
-    return;
+    return null;
+  } finally {
+    tmp.dio.close(force: true);
   }
-
-  final remainingUsers = await db.getAllStoredUsers();
-  if (remainingUsers.isNotEmpty) {
-    await db.setActiveUserId(remainingUsers.first.id);
-  } else {
-    await db.clearActiveUserId();
-  }
-  containerRef.invalidate(allStoredUsersProvider);
-  containerRef.invalidate(currentUserProvider);
-  invalidateUserScopedProviders(containerRef);
 }
 
-/// Provider for the list of all stored users.
+Future<void> _handleAuthFailed(String userId, String reason) async {
+  final db = containerRef.read(appDatabaseProvider);
+  AuthRefreshInterceptor.bumpSessionRevision(userId);
+
+  try {
+    await db.markReauthenticationRequired(userId, reason);
+  } catch (e, s) {
+    logger(
+      'Failed to persist reauthentication state for user=$userId: ${e.runtimeType}\n$s',
+      tag: 'currentUserProvider',
+      level: InfoLevel.warning,
+    );
+  }
+
+  logger(
+    'reauthenticationRequired user=$userId reason=$reason accountPreserved=true',
+    tag: 'currentUserProvider',
+    level: InfoLevel.warning,
+  );
+
+  containerRef.invalidate(activeUserReauthenticationReasonProvider);
+  containerRef.invalidate(activeUserAuthSessionProvider);
+  containerRef.invalidate(absApiProvider);
+  containerRef.invalidate(currentUserProvider);
+  invalidateUserScopedProviders(containerRef);
+
+  if (isAudioHandlerInitialized) {
+    unawaited(audioHandler.androidAutoAuthenticationChanged(authenticated: false));
+  }
+}
+
 @Riverpod(keepAlive: true)
 Stream<List<User>> allStoredUsers(Ref ref) {
   final db = ref.watch(appDatabaseProvider);
-  final stream = db.watchAllStoredUsers();
-  return stream;
+  return db.watchAllStoredUsers();
 }
 
 class CacheStartupSettings {
@@ -251,24 +326,28 @@ final cacheStartupSettingsProvider = Provider<CacheStartupSettings>((ref) {
 
 @Riverpod(keepAlive: true)
 ABSApi? absApi(Ref ref) {
-  final currentUser = ref.watch(currentUserProvider).value;
+  final authSession = ref.watch(activeUserAuthSessionProvider);
+  if (authSession != AuthSessionStatus.ready) {
+    return null;
+  }
 
-  if (currentUser == null) return null;
+  final currentUser = ref.watch(currentUserProvider).value;
+  if (currentUser == null) {
+    return null;
+  }
+
+  final token = currentUser.preferredAuthToken;
+  if (token == null) {
+    return null;
+  }
 
   final cacheSettings = ref.read(cacheStartupSettingsProvider);
-
-  String? basePathOverride;
-  String? token;
-
-  if (currentUser.server != null) {
-    basePathOverride = currentUser.server!.url;
-  }
-  token = currentUser.preferredAuthToken;
+  final basePathOverride = currentUser.server?.url;
 
   final bearerInterceptor = BearerAuthInterceptor();
   final oauthInterceptor = OAuthInterceptor();
 
-  List<Interceptor> interceptors = [
+  final interceptors = <Interceptor>[
     bearerInterceptor,
     oauthInterceptor,
     CacheInterceptor(
@@ -279,6 +358,8 @@ ABSApi? absApi(Ref ref) {
     ),
     AuthRefreshInterceptor(
       containerRef,
+      ownerUserId: currentUser.id,
+      expectedServerUrl: currentUser.server?.externalUrl,
       bearerAuthInterceptor: bearerInterceptor,
       oAuthInterceptor: oauthInterceptor,
       onAuthFailed: _handleAuthFailed,
@@ -300,10 +381,8 @@ ABSApi? absApi(Ref ref) {
     user: currentUser,
   );
 
-  if (token != null) {
-    logger('Setting BearerAuth token for user ${currentUser.username}.', tag: 'absApiProvider', level: InfoLevel.debug);
-    api.setBearerAuth('BearerAuth', token);
-  }
+  logger('Setting BearerAuth token for user ${currentUser.username}.', tag: 'absApiProvider', level: InfoLevel.debug);
+  api.setBearerAuth('BearerAuth', token);
 
   return api;
 }

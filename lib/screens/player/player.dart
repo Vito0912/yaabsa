@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:yaabsa/components/app/item/item_progress_actions.dart';
 import 'package:yaabsa/components/player/common/cast_button.dart';
 import 'package:yaabsa/components/player/common/stop_button.dart';
 import 'package:yaabsa/database/settings_manager.dart';
@@ -43,7 +44,17 @@ import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
 import 'package:yaabsa/ui/components/menus/yaabsa_context_menu_button.dart';
 import 'package:yaabsa/util/l10n.dart';
 
-enum _PlayerAppBarMenuAction { queue, stop, addBookmark, carMode, playHistory, cast, equalizer, restartSession }
+enum _PlayerAppBarMenuAction {
+  queue,
+  stop,
+  markAsFinished,
+  addBookmark,
+  carMode,
+  playHistory,
+  cast,
+  equalizer,
+  restartSession,
+}
 
 class Player extends ConsumerStatefulWidget {
   const Player({super.key});
@@ -201,6 +212,19 @@ class _PlayerState extends ConsumerState<Player> {
         _showQueueSheet(context);
       case _PlayerAppBarMenuAction.stop:
         await audioHandler.stop();
+      case _PlayerAppBarMenuAction.markAsFinished:
+        final currentMedia = audioHandler.currentMediaItem;
+        if (currentMedia == null) {
+          return;
+        }
+
+        await markMediaAsFinished(
+          context: context,
+          ref: ref,
+          libraryItemId: currentMedia.itemId,
+          episodeId: currentMedia.episodeId,
+          title: currentMedia.title,
+        );
       case _PlayerAppBarMenuAction.addBookmark:
         _showBookmarksSheet(context);
       case _PlayerAppBarMenuAction.carMode:
@@ -238,6 +262,15 @@ class _PlayerState extends ConsumerState<Player> {
         child: _PlayerAppBarMenuItem(icon: Icons.stop_circle_outlined, label: context.l10n.playbackStop),
       ),
     );
+
+    if (audioHandler.currentMediaItem != null) {
+      items.add(
+        PopupMenuItem<_PlayerAppBarMenuAction>(
+          value: _PlayerAppBarMenuAction.markAsFinished,
+          child: _PlayerAppBarMenuItem(icon: Icons.task_alt_rounded, label: context.l10n.actionMarkAsFinished),
+        ),
+      );
+    }
 
     items.add(
       PopupMenuItem<_PlayerAppBarMenuAction>(

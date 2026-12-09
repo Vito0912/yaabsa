@@ -89,6 +89,41 @@ abstract class Server with _$Server {
 
     activeConnection = nextConnection;
   }
+
+  bool matchesUri(Uri uri, {bool allowSubpath = true, bool matchPath = true}) {
+    final uriScheme = uri.scheme.toLowerCase();
+    final uriHost = uri.host.toLowerCase();
+    final uriPort = uri.hasPort ? uri.port : (uriScheme == 'https' ? 443 : 80);
+    final targetPath = _normalizeSubdirectory(uri.path) ?? '';
+
+    bool matchesEndpoint({required String host, required int port, required bool ssl, required String? subdirectory}) {
+      final endpointScheme = ssl ? 'https' : 'http';
+      if (uriScheme != endpointScheme || uriHost != host.toLowerCase() || uriPort != port) {
+        return false;
+      }
+
+      if (!matchPath) {
+        return true;
+      }
+
+      final basePath = _normalizeSubdirectory(subdirectory) ?? '';
+      if (allowSubpath) {
+        return basePath.isEmpty || targetPath == basePath || targetPath.startsWith('$basePath/');
+      }
+
+      return targetPath == basePath;
+    }
+
+    if (matchesEndpoint(host: externalHost, port: externalPort, ssl: externalSsl, subdirectory: externalSubdirectory)) {
+      return true;
+    }
+
+    if (hasLocalConnection) {
+      return matchesEndpoint(host: localHost!, port: localPort!, ssl: localSsl!, subdirectory: localSubdirectory);
+    }
+
+    return false;
+  }
 }
 
 Uri _parseServerUri(String input) {

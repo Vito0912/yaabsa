@@ -23,6 +23,8 @@ class StyledTextField extends StatelessWidget {
     this.textCapitalization = TextCapitalization.none,
     this.enableSuggestions = true,
     this.autocorrect = true,
+    this.smartDashesType,
+    this.smartQuotesType,
     this.autofillHints,
     this.focusNode,
     this.hintText,
@@ -51,6 +53,8 @@ class StyledTextField extends StatelessWidget {
 
   final Iterable<String>? autofillHints;
   final bool autocorrect;
+  final SmartDashesType? smartDashesType;
+  final SmartQuotesType? smartQuotesType;
   final bool enableSuggestions;
   final TextCapitalization textCapitalization;
   final int? minLines;
@@ -118,6 +122,8 @@ class StyledTextField extends StatelessWidget {
       textCapitalization: textCapitalization,
       enableSuggestions: enableSuggestions,
       autocorrect: autocorrect,
+      smartDashesType: smartDashesType,
+      smartQuotesType: smartQuotesType,
       autofillHints: autofillHints,
       focusNode: focusNode,
       keyboardType: keyboardType,

@@ -14513,5 +14513,197 @@
         "example": "No chapters found"
       }
     }
+  },
+  "headingExternalPlayback": "Start playback?",
+  "@headingExternalPlayback": {"description": "Confirmation title for playback requested by an external app link"},
+  "confirmExternalPlayback": "An external link wants to play \"{title}\". This may replace your current playback.",
+  "@confirmExternalPlayback": {
+    "description": "Confirmation before an external link starts an audiobook or podcast episode",
+    "placeholders": {"title": {"type": "String", "description": "Audiobook or podcast episode title", "example": "A short story"}}
+  },
+  "errorAppLinkUnavailable": "This link could not be opened for the current account. Check your connection and access to the content.",
+  "@errorAppLinkUnavailable": {"description": "An external app link could not be resolved or opened"},
+  "headingLibraryShortcuts": "App shortcuts",
+  "@headingLibraryShortcuts": {"description": "Library launcher shortcut setting"},
+  "descriptionLibraryShortcuts": "Choose up to three libraries for the app icon menu.",
+  "@descriptionLibraryShortcuts": {"description": "Library launcher shortcut setting"},
+  "actionAddLibraryShortcut": "Add app shortcut",
+  "@actionAddLibraryShortcut": {"description": "Library launcher shortcut setting"},
+  "actionRemoveLibraryShortcut": "Remove app shortcut",
+  "@actionRemoveLibraryShortcut": {"description": "Library launcher shortcut setting"},
+  "statusLibraryShortcutLimit": "Three shortcuts selected",
+  "@statusLibraryShortcutLimit": {"description": "Library launcher shortcut setting"},
+  "authReauthenticationPreservedMessage": "Sign in again",
+  "@authReauthenticationPreservedMessage": {
+    "description": "Banner message shown on the sign-in screen when reauthentication is required without losing local data"
+  },
+  "actionViewDownloadsOffline": "View downloads offline",
+  "@actionViewDownloadsOffline": {
+    "description": "Button label allowing a user needing reauthentication to browse downloaded items offline"
+  },
+  "actionRecoverDownloads": "Recover downloads",
+  "@actionRecoverDownloads": {
+    "description": "Button and settings item title for opening the download recovery screen"
+  },
+  "settingRecoverDownloadsDescription": "Find and restore local downloads not shown in your library",
+  "@settingRecoverDownloadsDescription": {
+    "description": "Description for the download recovery settings navigation entry"
+  },
+  "downloadRecoveryTitle": "Recover downloads",
+  "@downloadRecoveryTitle": {
+    "description": "Page title for the orphaned download recovery screen"
+  },
+  "downloadRecoveryScanAgain": "Scan again",
+  "@downloadRecoveryScanAgain": {
+    "description": "Action tooltip and button label to re-scan download locations"
+  },
+  "downloadRecoveryFilterIgnored": "Ignored",
+  "@downloadRecoveryFilterIgnored": {
+    "description": "Filter chip label for ignored recovery candidates"
+  },
+  "downloadRecoveryStatusRecoverable": "Ready to restore",
+  "@downloadRecoveryStatusRecoverable": {
+    "description": "Status text for a download candidate that matches an existing account and can be restored"
+  },
+  "downloadRecoveryStatusReauthRequired": "Sign in again to restore metadata",
+  "@downloadRecoveryStatusReauthRequired": {
+    "description": "Status text for a download candidate whose matching account needs reauthentication"
+  },
+  "downloadRecoveryStatusMissingAccount": "Account or server no longer exists",
+  "@downloadRecoveryStatusMissingAccount": {
+    "description": "Status text for a download candidate whose account or server configuration is absent"
+  },
+  "downloadRecoveryStatusUnverified": "Unverified files without metadata",
+  "@downloadRecoveryStatusUnverified": {
+    "description": "Status text for local media files without a valid recovery sidecar"
+  },
+  "downloadRecoveryActionIgnore": "Ignore",
+  "@downloadRecoveryActionIgnore": {
+    "description": "Action button label to hide a recovery candidate from normal scans"
+  },
+  "downloadRecoveryActionUnignore": "Unignore",
+  "@downloadRecoveryActionUnignore": {
+    "description": "Action button label to restore visibility of an ignored recovery candidate"
+  },
+  "downloadRecoveryEmptyTitle": "No unindexed downloads found",
+  "@downloadRecoveryEmptyTitle": {
+    "description": "Empty state title when no orphaned download candidates match the active filter"
+  },
+  "downloadRecoveryEmptySubtitle": "All scanned download folders match your current library",
+  "@downloadRecoveryEmptySubtitle": {
+    "description": "Empty state subtitle on the download recovery screen"
+  },
+  "downloadRecoveryInaccessibleRoots": "{count, plural, =1{1 folder could not be accessed} other{{count} folders could not be accessed}}",
+  "@downloadRecoveryInaccessibleRoots": {
+    "description": "Notice shown when one or more configured download folders could not be read during recovery scan",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "description": "Number of inaccessible folders",
+        "example": "1"
+      }
+    }
+  },
+  "downloadRecoveryDeleteConfirmTitle": "Delete local files?",
+  "@downloadRecoveryDeleteConfirmTitle": {
+    "description": "Confirmation dialog title when deleting orphaned download files"
+  },
+  "downloadRecoveryDeleteConfirmBody": "This permanently deletes {count, plural, =1{1 local file} other{{count} local files}} ({size}) from this device.",
+  "@downloadRecoveryDeleteConfirmBody": {
+    "description": "Confirmation dialog message showing file count and total size before permanently deleting orphaned files",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "description": "Number of files to delete",
+        "example": "3"
+      },
+      "size": {
+        "type": "String",
+        "description": "Formatted total file size",
+        "example": "142 MB"
+      }
+    }
+  },
+  "downloadRecoveryRestoredSnackbar": "Restored \"{title}\"",
+  "@downloadRecoveryRestoredSnackbar": {
+    "description": "Snackbar shown after restoring a downloaded item",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "description": "Title of the restored item",
+        "example": "Dune"
+      }
+    }
+  },
+  "downloadRecoveryRestoreFailedSnackbar": "Could not restore \"{title}\". Check your connection or sign in again.",
+  "@downloadRecoveryRestoreFailedSnackbar": {
+    "description": "Snackbar shown when restoring a download fails",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "description": "Title of the item that failed to restore",
+        "example": "Dune"
+      }
+    }
+  },
+  "downloadRecoveryDeletedSnackbar": "Deleted {count, plural, =1{1 file} other{{count} files}}",
+  "@downloadRecoveryDeletedSnackbar": {
+    "description": "Snackbar shown after deleting orphaned download files",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "description": "Number of deleted files",
+        "example": "2"
+      }
+    }
+  },
+  "downloadRecoveryDeleteFailedSnackbar": "Deleted {deleted}, failed to remove {failed} file(s)",
+  "@downloadRecoveryDeleteFailedSnackbar": {
+    "description": "Snackbar shown when some orphaned files could not be deleted",
+    "placeholders": {
+      "deleted": {
+        "type": "int",
+        "format": "decimalPattern",
+        "description": "Number of deleted files",
+        "example": "1"
+      },
+      "failed": {
+        "type": "int",
+        "format": "decimalPattern",
+        "description": "Number of files that failed to delete",
+        "example": "1"
+      }
+    }
+  },
+  "downloadRecoveryWebUnsupported": "Download recovery is only available on native platforms",
+  "@downloadRecoveryWebUnsupported": {
+    "description": "Message shown if the download recovery route is opened on web"
+  },
+  "downloadRecoveryOfflineBanner": "You are browsing downloads offline. Sign in again to restore full sync.",
+  "@downloadRecoveryOfflineBanner": {
+    "description": "Banner shown on the downloads page while viewing downloads in offline reauthentication bypass mode"
+  },
+  "downloadRecoveryActionScanServer": "Scan server",
+  "@downloadRecoveryActionScanServer": {
+    "description": "Action button label to query the server for an unverified UUID download folder without sidecar metadata"
+  },
+  "downloadRecoveryScanServerMatchedSnackbar": "Found matching item on server",
+  "@downloadRecoveryScanServerMatchedSnackbar": {
+    "description": "Snackbar shown after matching an unverified UUID download folder against the server"
+  },
+  "downloadRecoveryScanServerNotFoundSnackbar": "No matching item or files found on server",
+  "@downloadRecoveryScanServerNotFoundSnackbar": {
+    "description": "Snackbar shown when scanning the server does not match an unverified download folder"
+  },
+  "descriptionEditorVisual": "Visual",
+  "@descriptionEditorVisual": {
+    "description": "Description editor formatted text mode"
+  },
+  "descriptionEditorHtml": "HTML",
+  "@descriptionEditorHtml": {
+    "description": "Description editor raw HTML mode"
   }
 }
