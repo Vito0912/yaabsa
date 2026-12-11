@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -101,6 +103,31 @@ void main() {
     );
 
     expect((await db.getUserSetting('destination', SettingKeys.rewindInterval))?.value, '25');
+  });
+
+  test('backs up the library sort toggle but not individual sorts', () async {
+    const key = 'library_sort:library';
+    const local = '{"sort":"addedAt","desc":0}';
+    await manager.setUserSetting('destination', SettingKeys.rememberLibrarySort, true);
+    await db.setUserSetting('destination', key, local);
+
+    final exported = SettingsBackup.decode(await manager.exportSettings());
+    expect(exported.users['destination'], {SettingKeys.rememberLibrarySort: 'true'});
+
+    final backup = SettingsBackup.decode(
+      jsonEncode({
+        'format': 'yaabsa-settings',
+        'version': 1,
+        'global': <String, String>{},
+        'users': {
+          'destination': {SettingKeys.rememberLibrarySort: 'false', key: '{"sort":"addedAt","desc":1}'},
+        },
+      }),
+    );
+    expect(backup.users['destination'], {SettingKeys.rememberLibrarySort: 'false'});
+    await manager.importSettings(global: backup.global, users: backup.users);
+    expect(manager.getUserSetting<bool>('destination', SettingKeys.rememberLibrarySort), isFalse);
+    expect((await db.getUserSetting('destination', key))?.value, local);
   });
 
   test('with no saved accounts imports only global preferences', () async {

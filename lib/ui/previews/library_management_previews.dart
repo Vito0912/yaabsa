@@ -20,7 +20,6 @@ import 'package:yaabsa/features/library/widgets/managed_list_detail_frame.dart';
 import 'package:yaabsa/util/globals.dart';
 
 import 'preview_theme.dart';
-import 'preview_fixtures.dart';
 
 @Preview(name: 'Description editor / phone', size: Size(390, 600), wrapper: yaabsaPreviewLight)
 @Preview(name: 'Description editor / dark', size: Size(390, 600), wrapper: yaabsaPreviewDark)

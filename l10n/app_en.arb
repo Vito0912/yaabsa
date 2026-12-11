@@ -6421,6 +6421,14 @@
   "@settingCollapseSeriesDescription": {
     "description": "Supporting text explaining collapse series in settings search results and on its settings page"
   },
+  "settingRememberLibrarySort": "Remember library sorting",
+  "@settingRememberLibrarySort": {
+    "description": "Label for the account setting to remember each library's sort order"
+  },
+  "settingRememberLibrarySortDescription": "Keep the last sort order for each library in this account",
+  "@settingRememberLibrarySortDescription": {
+    "description": "Supporting text for the setting to remember each library's sort order"
+  },
   "settingViewSubtitles": "View subtitles",
   "@settingViewSubtitles": {
     "description": "Label for view subtitles in settings search results, its settings page, and the settings category breadcrumb"

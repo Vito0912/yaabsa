@@ -4586,6 +4586,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingCollapseSeriesDescription => 'Bücher einer Serie zu einem einzelnen Eintrag zusammenfassen';
 
   @override
+  String get settingRememberLibrarySort => 'Bibliothekssortierung merken';
+
+  @override
+  String get settingRememberLibrarySortDescription => 'Letzte Sortierung für jede Bibliothek dieses Kontos beibehalten';
+
+  @override
   String get settingViewSubtitles => 'Bibliotheksuntertitel';
 
   @override
