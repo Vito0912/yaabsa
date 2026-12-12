@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.19.0
+
+### Added
+
+- (Android Auto, Android Automotive OS, CarPlay) Added playback queue browsing and chapter
+- (Android, iOS) Added configurable library shortcuts to the app icon menu by @anstosa
+- Added deep links to open libraries, items and app pages, or start audiobook and podcast episode playback
+- Added an option to remember the sort order in each library by @anstosa
+- Added an HTML mode for editing item descriptions
+- Added player timeline options to adjust elapsed and remaining time for playback speed, place the chapter timeline below the book timeline and require dragging to seek
+
+### Fixed
+
+- (Android Automotive OS) Fixed missing cover images
+
 ## 1.18.2
 
 Sorry for the many updates! This release ensures that downloads are cleaned up correctly and can be re-added, for example, after reinstalling the app. It also allows items to be linked to existing downloads, including those in custom download locations, as long as the folder name matches the item ID and the filenames remain unchanged or/and with the correct sidecar.

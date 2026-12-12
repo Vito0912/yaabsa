@@ -2701,7 +2701,7 @@
   "confirmExternalPlayback": "Ein externer Link möchte \"{title}\" abspielen. Dadurch kann deine aktuelle Wiedergabe ersetzt werden.",
   "errorAppLinkUnavailable": "Dieser Link konnte für das aktuelle Konto nicht geöffnet werden. Prüfe deine Verbindung und den Zugriff auf den Inhalt.",
   "headingLibraryShortcuts": "App-Verknüpfungen",
-  "descriptionLibraryShortcuts": "Wähle bis zu drei Bibliotheken für das Menü des App-Symbols aus.",
+  "descriptionLibraryShortcuts": "Wähle bis zu drei Bibliotheken für das Menü des App-Symbols aus",
   "actionAddLibraryShortcut": "App-Verknüpfung hinzufügen",
   "actionRemoveLibraryShortcut": "App-Verknüpfung entfernen",
   "statusLibraryShortcutLimit": "Drei Verknüpfungen ausgewählt",
@@ -2735,13 +2735,13 @@
   "descriptionEditorVisual": "Visuell",
   "descriptionEditorHtml": "HTML",
   "settingPlayerShowRemainingTime": "Verbleibende Zeit anzeigen",
-  "settingPlayerShowRemainingTimeDescription": "Die verbleibende Zeit im Kapitel oder Buch anzeigen.",
+  "settingPlayerShowRemainingTimeDescription": "Die verbleibende Zeit im Kapitel oder Buch anzeigen",
   "settingPlayerScaleRemainingTime": "Verbleibende Zeit an Wiedergabegeschwindigkeit anpassen",
-  "settingPlayerScaleRemainingTimeDescription": "Die verbleibende Hörzeit mit der aktuellen Wiedergabegeschwindigkeit berechnen.",
+  "settingPlayerScaleRemainingTimeDescription": "Die verbleibende Hörzeit mit der aktuellen Wiedergabegeschwindigkeit berechnen",
   "settingPlayerScaleElapsedTime": "Verstrichene Zeit an Wiedergabegeschwindigkeit anpassen",
-  "settingPlayerScaleElapsedTimeDescription": "Die verstrichene Hörzeit mit der aktuellen Wiedergabegeschwindigkeit berechnen.",
+  "settingPlayerScaleElapsedTimeDescription": "Die verstrichene Hörzeit mit der aktuellen Wiedergabegeschwindigkeit berechnen",
   "settingPlayerChapterTimelineAtBottom": "Kapitelzeitleiste unten",
-  "settingPlayerChapterTimelineAtBottomDescription": "Die Kapitelzeitleiste unter der Buchzeitleiste anzeigen.",
+  "settingPlayerChapterTimelineAtBottomDescription": "Die Kapitelzeitleiste unter der Buchzeitleiste anzeigen",
   "settingPlayerDragOnlySeeking": "Spulen nur durch Ziehen",
-  "settingPlayerDragOnlySeekingDescription": "Die Zeitleiste ziehen, um die Wiedergabeposition zu ändern."
+  "settingPlayerDragOnlySeekingDescription": "Die Zeitleiste ziehen, um die Wiedergabeposition zu ändern"
 }

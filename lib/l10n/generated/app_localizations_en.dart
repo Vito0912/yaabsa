@@ -10325,7 +10325,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get headingLibraryShortcuts => 'App shortcuts';
 
   @override
-  String get descriptionLibraryShortcuts => 'Choose up to three libraries for the app icon menu.';
+  String get descriptionLibraryShortcuts => 'Choose up to three libraries for the app icon menu';
 
   @override
   String get actionAddLibraryShortcut => 'Add app shortcut';
@@ -10466,31 +10466,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingPlayerShowRemainingTime => 'Show remaining time';
 
   @override
-  String get settingPlayerShowRemainingTimeDescription => 'Show the time left in the chapter or book.';
+  String get settingPlayerShowRemainingTimeDescription => 'Show the time left in the chapter or book';
 
   @override
   String get settingPlayerScaleRemainingTime => 'Adjust remaining time for playback speed';
 
   @override
   String get settingPlayerScaleRemainingTimeDescription =>
-      'Calculate remaining listening time using the current playback speed.';
+      'Calculate remaining listening time using the current playback speed';
 
   @override
   String get settingPlayerScaleElapsedTime => 'Adjust elapsed time for playback speed';
 
   @override
   String get settingPlayerScaleElapsedTimeDescription =>
-      'Calculate elapsed listening time using the current playback speed.';
+      'Calculate elapsed listening time using the current playback speed';
 
   @override
   String get settingPlayerChapterTimelineAtBottom => 'Chapter timeline at bottom';
 
   @override
-  String get settingPlayerChapterTimelineAtBottomDescription => 'Place the chapter timeline below the book timeline.';
+  String get settingPlayerChapterTimelineAtBottomDescription => 'Place the chapter timeline below the book timeline';
 
   @override
   String get settingPlayerDragOnlySeeking => 'Require dragging to seek';
 
   @override
-  String get settingPlayerDragOnlySeekingDescription => 'Drag the timeline to change the playback position.';
+  String get settingPlayerDragOnlySeekingDescription => 'Drag the timeline to change the playback position';
 }

@@ -10489,7 +10489,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get headingLibraryShortcuts => 'App-Verknüpfungen';
 
   @override
-  String get descriptionLibraryShortcuts => 'Wähle bis zu drei Bibliotheken für das Menü des App-Symbols aus.';
+  String get descriptionLibraryShortcuts => 'Wähle bis zu drei Bibliotheken für das Menü des App-Symbols aus';
 
   @override
   String get actionAddLibraryShortcut => 'App-Verknüpfung hinzufügen';
@@ -10630,32 +10630,32 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingPlayerShowRemainingTime => 'Verbleibende Zeit anzeigen';
 
   @override
-  String get settingPlayerShowRemainingTimeDescription => 'Die verbleibende Zeit im Kapitel oder Buch anzeigen.';
+  String get settingPlayerShowRemainingTimeDescription => 'Die verbleibende Zeit im Kapitel oder Buch anzeigen';
 
   @override
   String get settingPlayerScaleRemainingTime => 'Verbleibende Zeit an Wiedergabegeschwindigkeit anpassen';
 
   @override
   String get settingPlayerScaleRemainingTimeDescription =>
-      'Die verbleibende Hörzeit mit der aktuellen Wiedergabegeschwindigkeit berechnen.';
+      'Die verbleibende Hörzeit mit der aktuellen Wiedergabegeschwindigkeit berechnen';
 
   @override
   String get settingPlayerScaleElapsedTime => 'Verstrichene Zeit an Wiedergabegeschwindigkeit anpassen';
 
   @override
   String get settingPlayerScaleElapsedTimeDescription =>
-      'Die verstrichene Hörzeit mit der aktuellen Wiedergabegeschwindigkeit berechnen.';
+      'Die verstrichene Hörzeit mit der aktuellen Wiedergabegeschwindigkeit berechnen';
 
   @override
   String get settingPlayerChapterTimelineAtBottom => 'Kapitelzeitleiste unten';
 
   @override
   String get settingPlayerChapterTimelineAtBottomDescription =>
-      'Die Kapitelzeitleiste unter der Buchzeitleiste anzeigen.';
+      'Die Kapitelzeitleiste unter der Buchzeitleiste anzeigen';
 
   @override
   String get settingPlayerDragOnlySeeking => 'Spulen nur durch Ziehen';
 
   @override
-  String get settingPlayerDragOnlySeekingDescription => 'Die Zeitleiste ziehen, um die Wiedergabeposition zu ändern.';
+  String get settingPlayerDragOnlySeekingDescription => 'Die Zeitleiste ziehen, um die Wiedergabeposition zu ändern';
 }
