@@ -161,13 +161,47 @@ extension _BGAudioHandlerAndroidAutoMedia on BGAudioHandler {
     return currentAppLocalizations().downloadedMedia;
   }
 
-  MediaItem? _androidAutoPlayableFromDownload(InternalDownload download) {
+  Future<Uri?> _androidAutoDownloadCoverUri(InternalDownload download, {String? userId}) async {
+    final rawCoverPath = download.coverPath?.trim();
+    if (rawCoverPath == null || rawCoverPath.isEmpty) {
+      return null;
+    }
+
+    final itemId = download.item?.id ?? 'unknown';
+    final episodeKey = download.episode?.id ?? 'item';
+    final cachePrefix = userId != null && userId.isNotEmpty ? userId : 'car';
+    final resolvedCoverPath = await resolveDisplayCoverPath(rawCoverPath, cacheKey: '$cachePrefix:$itemId:$episodeKey');
+    final candidateUri = _androidAutoUriFromPathOrUri(resolvedCoverPath ?? rawCoverPath);
+
+    if (candidateUri == null) {
+      return null;
+    }
+
+    if (candidateUri.scheme == 'file') {
+      try {
+        final stat = await File.fromUri(candidateUri).stat();
+        if (stat.type != FileSystemEntityType.file || stat.size <= 0) {
+          return null;
+        }
+      } catch (_) {
+        return null;
+      }
+    }
+
+    if (candidateUri.scheme == 'content' && candidateUri.host != '${_androidAutoDrawablePackageName()}.covers') {
+      return null;
+    }
+
+    return candidateUri;
+  }
+
+  Future<MediaItem?> _androidAutoPlayableFromDownload(InternalDownload download, {String? userId}) async {
     final item = download.item;
     if (item == null) {
       return null;
     }
 
-    final artUri = _androidAutoUriFromPathOrUri(download.coverPath);
+    final artUri = await _androidAutoDownloadCoverUri(download, userId: userId);
 
     if (download.episode != null) {
       final episode = download.episode!;

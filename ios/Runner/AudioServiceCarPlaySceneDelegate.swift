@@ -3,12 +3,17 @@ import Flutter
 import UIKit
 
 @available(iOS 14.0, *)
-@objc class AudioServiceCarPlaySceneDelegate: NSObject, CPTemplateApplicationSceneDelegate {
+@objc class AudioServiceCarPlaySceneDelegate: NSObject, CPTemplateApplicationSceneDelegate, CPNowPlayingTemplateObserver {
 
     private var interfaceController: CPInterfaceController?
     private var handlerChannel: FlutterMethodChannel?
 
     private var templateForMediaId: [String: CPListTemplate] = [:]
+    private var upNextTemplate: CPListTemplate?
+    private var currentQueueItems: [[String: Any]] = []
+    private var currentQueueTitle: String?
+    private var currentQueueIndex: Int?
+    private var artworkCache: [URL: UIImage] = [:]
     private let maxTemplateDepth = 5
     private let maxContentLoadAttempts = 5
     private let contentLoadRetryDelay: TimeInterval = 1
@@ -22,12 +27,28 @@ import UIKit
         self.interfaceController = interfaceController
         self.handlerChannel = makeHandlerChannel()
 
+        CPNowPlayingTemplate.shared.add(self)
+
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(onChildrenChanged(_:)),
             name: Notification.Name("AudioServiceChildrenChangedNotification"),
             object: nil
         )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(onQueueChanged(_:)),
+            name: Notification.Name("AudioServiceQueueChangedNotification"),
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(onQueueIndexChanged(_:)),
+            name: Notification.Name("AudioServiceQueueIndexChangedNotification"),
+            object: nil
+        )
+
+        syncInitialQueueState()
 
         let rootTemplate = makeLoadingTemplate(title: "Yaabsa")
         interfaceController.setRootTemplate(rootTemplate, animated: false, completion: nil)
@@ -38,10 +59,27 @@ import UIKit
         _ templateApplicationScene: CPTemplateApplicationScene,
         didDisconnectInterfaceController interfaceController: CPInterfaceController
     ) {
+        CPNowPlayingTemplate.shared.remove(self)
         NotificationCenter.default.removeObserver(self)
         self.interfaceController = nil
         self.handlerChannel = nil
         self.templateForMediaId.removeAll()
+        self.upNextTemplate = nil
+        self.currentQueueItems = []
+        self.currentQueueTitle = nil
+        self.currentQueueIndex = nil
+        self.artworkCache.removeAll()
+    }
+
+    func nowPlayingTemplateUpNextButtonTapped(_ nowPlayingTemplate: CPNowPlayingTemplate) {
+        guard let ic = interfaceController, !currentQueueItems.isEmpty else { return }
+
+        let title = (currentQueueTitle?.isEmpty == false) ? currentQueueTitle! : "Up Next"
+        let template = CPListTemplate(title: title, sections: makeUpNextSections())
+        upNextTemplate = template
+
+        guard canPushTemplate(template, on: ic) else { return }
+        ic.pushTemplate(template, animated: true, completion: nil)
     }
 
     private func makeHandlerChannel() -> FlutterMethodChannel? {
@@ -186,6 +224,112 @@ import UIKit
         else { return }
 
         loadChildren(for: parentMediaId, into: template)
+    }
+
+    @objc private func onQueueChanged(_ notification: Notification) {
+        currentQueueItems = (notification.userInfo?["queue"] as? [[String: Any]]) ?? []
+        currentQueueTitle = notification.userInfo?["queueTitle"] as? String
+        updateNowPlayingUpNextButton()
+        refreshUpNextTemplateIfVisible()
+    }
+
+    @objc private func onQueueIndexChanged(_ notification: Notification) {
+        currentQueueIndex = (notification.userInfo?["queueIndex"] as? NSNumber)?.intValue
+        refreshUpNextTemplateIfVisible()
+    }
+
+    private func syncInitialQueueState() {
+        currentQueueItems = (AudioServicePlugin.currentQueue() as? [[String: Any]]) ?? []
+        currentQueueTitle = AudioServicePlugin.currentQueueTitle()
+        currentQueueIndex = AudioServicePlugin.currentQueueIndex()?.intValue
+        updateNowPlayingUpNextButton()
+    }
+
+    private func updateNowPlayingUpNextButton() {
+        let nowPlaying = CPNowPlayingTemplate.shared
+        nowPlaying.isUpNextButtonEnabled = !currentQueueItems.isEmpty
+        nowPlaying.upNextTitle = currentQueueTitle ?? ""
+    }
+
+    private func refreshUpNextTemplateIfVisible() {
+        guard let ic = interfaceController, let template = upNextTemplate else { return }
+
+        let isPresented = ic.templates.contains(where: { $0 === template })
+        if !isPresented {
+            upNextTemplate = nil
+            return
+        }
+
+        if currentQueueItems.isEmpty {
+            if ic.topTemplate === template {
+                ic.popTemplate(animated: true, completion: nil)
+            }
+            upNextTemplate = nil
+            return
+        }
+
+        template.updateSections(makeUpNextSections())
+    }
+
+    private func makeUpNextSections() -> [CPListSection] {
+        let limit = CPListTemplate.maximumItemCount
+        let total = currentQueueItems.count
+        let startIndex: Int
+        if total > limit, let active = currentQueueIndex {
+            let leading = min(active, max(0, limit / 4))
+            startIndex = max(0, min(active - leading, total - limit))
+        } else {
+            startIndex = 0
+        }
+        let endIndex = min(total, startIndex + limit)
+
+        let listItems: [CPListItem] = (startIndex..<endIndex).map { actualIndex in
+            let rawItem = currentQueueItems[actualIndex]
+            let title = (rawItem["displayTitle"] as? String)
+                ?? (rawItem["title"] as? String)
+                ?? ""
+            let subtitle = (rawItem["displaySubtitle"] as? String)
+                ?? (rawItem["artist"] as? String)
+            let item = CPListItem(text: title, detailText: subtitle)
+            item.isPlaying = (currentQueueIndex == actualIndex)
+            item.handler = { [weak self] _, completion in
+                self?.handleUpNextItemSelected(index: actualIndex)
+                completion()
+            }
+
+            if let artUriString = rawItem["artUri"] as? String,
+               let artUrl = URL(string: artUriString) {
+                attachArtwork(from: artUrl, to: item)
+            }
+
+            return item
+        }
+
+        return listItems.isEmpty ? [] : [CPListSection(items: listItems)]
+    }
+
+    private func handleUpNextItemSelected(index: Int) {
+        handlerChannel?.invokeMethod("skipToQueueItem", arguments: ["index": index], result: nil)
+        if let ic = interfaceController, ic.topTemplate === upNextTemplate {
+            ic.popTemplate(animated: true, completion: nil)
+        }
+    }
+
+    private func attachArtwork(from url: URL, to item: CPListItem) {
+        if let cached = artworkCache[url] {
+            item.setImage(cached)
+            return
+        }
+
+        fetchArtwork(from: url) { [weak self] image in
+            guard let self = self, let image = image else { return }
+            let resized = self.resizeImageIfNeeded(image, maxSize: CPListItem.maximumImageSize)
+            if self.artworkCache.count >= 64 {
+                self.artworkCache.removeAll()
+            }
+            self.artworkCache[url] = resized
+            item.setImage(resized)
+        }
     }
 
     private func retryOrShowError(

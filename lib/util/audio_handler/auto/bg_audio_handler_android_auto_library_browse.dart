@@ -350,7 +350,7 @@ extension _BGAudioHandlerAndroidAutoLibraryBrowse on BGAudioHandler {
     final seen = <String>{};
 
     for (final download in completeDownloads) {
-      final mediaItem = _androidAutoPlayableFromDownload(download);
+      final mediaItem = await _androidAutoPlayableFromDownload(download, userId: user.id);
       if (mediaItem == null) {
         continue;
       }

@@ -102,6 +102,7 @@ extension _BGAudioHandlerSpeech on BGAudioHandler {
         mediaItemStream.add(media);
         _refreshChapterNotificationState();
         _updateMediaItemForChapterNotification();
+        _scheduleAndroidCarQueueSync();
       }
 
       _refreshPlayerControlState();

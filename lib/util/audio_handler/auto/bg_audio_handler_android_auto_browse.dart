@@ -54,6 +54,7 @@ extension _BGAudioHandlerAndroidAutoBrowse on BGAudioHandler {
         _androidAutoBrowsableItem(
           id: _androidAutoDownloadsNodeId,
           title: currentAppLocalizations().navDownloads,
+          artUri: _androidAutoDrawableIconUri('aaos_browse_download'),
           categoryStyle: true,
         ),
     ]);

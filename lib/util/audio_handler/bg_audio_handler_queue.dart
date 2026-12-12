@@ -88,6 +88,7 @@ extension _BGAudioHandlerQueue on BGAudioHandler {
     if (!_queueSnapshotSubject.isClosed) {
       _queueSnapshotSubject.add(_buildQueueSnapshot());
     }
+    _scheduleAndroidCarQueueSync();
     unawaited(_updatePlaybackState());
   }
 

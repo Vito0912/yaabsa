@@ -10,6 +10,7 @@ import 'dart:math' as math;
 import 'package:audio_service/audio_service.dart';
 import 'package:yaabsa/util/android_cover_cache.dart';
 import 'package:yaabsa/util/library_icons.dart';
+import 'package:yaabsa/util/local_cover_path.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:background_downloader/background_downloader.dart' show TaskRecord, TaskStatus;
 import 'package:device_info_plus/device_info_plus.dart';
@@ -112,6 +113,7 @@ part 'auto/bg_audio_handler_car_library_icons.dart';
 part 'auto/bg_audio_handler_automotive_browse_actions.dart';
 part 'auto/bg_audio_handler_automotive_lifecycle.dart';
 part 'auto/bg_audio_handler_android_auto_preferences.dart';
+part 'auto/bg_audio_handler_car_queue.dart';
 part 'auto/bg_audio_handler_android_auto_library_browse.dart';
 
 const String _androidAutoCustomActionRewind = 'aa.custom.rewind';
@@ -244,6 +246,15 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   int get sleepTimerPlaybackGeneration => _sleepTimerPlaybackGeneration;
   late final BehaviorSubject<double> _volumeSubject;
   bool _isDisposing = false;
+
+  _AndroidCarQueueMode _carQueueMode = _AndroidCarQueueMode.none;
+  List<PlayerQueueEntry> _carQueueEntries = const <PlayerQueueEntry>[];
+  List<InternalChapter> _carQueueChapters = const <InternalChapter>[];
+  int _carQueueChapterWindowStart = 0;
+  int? _carQueueActiveIndex;
+  String? _carQueueSignature;
+  int _carQueueSyncGeneration = 0;
+
   bool _downloadHandoffInProgress = false;
   List<PlayerQueueEntry> queueList = [];
   List<PlayerQueueEntry> _originalQueueList = [];
@@ -1053,6 +1064,11 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   }
 
   @override
+  Future<void> skipToQueueItem(int index) {
+    return _handleAndroidCarSkipToQueueItem(index);
+  }
+
+  @override
   Future<dynamic> customAction(String name, [Map<String, dynamic>? extras]) async {
     final handled = await _handleCustomAction(name, extras: extras);
 
@@ -1100,6 +1116,7 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     _refreshPlayerControlState();
     _emitShouldShowPlayer();
     _persistQueueIntentSoon();
+    _scheduleAndroidCarQueueSync();
 
     if (isReaderNarration) {
       return;
@@ -2864,6 +2881,8 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
         return;
       }
 
+      _handleAndroidCarChapterChanged(chapter);
+
       final wasEnabled = _chapterNotificationEnabled;
 
       _refreshChapterNotificationState();
@@ -3107,6 +3126,7 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
         updatePosition: hasPlaybackContext ? updatePosition : Duration.zero,
         bufferedPosition: hasPlaybackContext ? bufferedPosition : Duration.zero,
         speed: hasPlaybackContext ? effectiveSpeed : 1.0,
+        queueIndex: hasPlaybackContext ? _carQueueActiveIndex : null,
       ),
     );
     _updateLiveUpdateNotification();

@@ -22,7 +22,7 @@ Future<List<MediaItem>> prepareAndroidCarArtwork(List<MediaItem> items, {require
       try {
         final source = File.fromUri(uri);
         final stat = await source.stat();
-        if (stat.type != FileSystemEntityType.file) {
+        if (stat.type != FileSystemEntityType.file || stat.size <= 0) {
           return item.copyWith(artUri: null);
         }
 
