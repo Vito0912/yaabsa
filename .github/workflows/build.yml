@@ -1175,6 +1175,10 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Install ZIP tools
+        shell: pwsh
+        run: choco install zip unzip --yes --no-progress
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
