@@ -157,6 +157,15 @@ class SeekBar extends ConsumerWidget {
               : SeekBarMarkerMode.chapters
         : configuredMarkerMode;
     final showRemaining = showRemainingSetting.asData?.value == 'true';
+    final scaleRemainingTime =
+        ref.watch(globalSettingByKeyProvider(SettingKeys.playerScaleRemainingTime)).asData?.value == 'true';
+    final scaleElapsedTime =
+        ref.watch(globalSettingByKeyProvider(SettingKeys.playerScaleElapsedTime)).asData?.value == 'true';
+    final chapterAtBottom =
+        ref.watch(globalSettingByKeyProvider(SettingKeys.playerChapterTimelineAtBottom)).asData?.value == 'true';
+    final dragOnlySeeking =
+        ref.watch(globalSettingByKeyProvider(SettingKeys.playerDragOnlySeeking)).asData?.value == 'true';
+
     final showSleepTimerMarker = SettingsParser.decodeValue<bool>(
       showSleepTimerMarkerSetting.asData?.value,
       defaultSettings[SettingKeys.sleepTimerShowMarker] as bool? ?? false,
@@ -168,7 +177,11 @@ class SeekBar extends ConsumerWidget {
           .setGlobalSetting<bool>(SettingKeys.playerShowRemainingTime, !showRemaining);
     }
 
-    final positionStream = audioHandler.positionStream.sampleTime(_seekBarUiUpdateInterval);
+    final positionStream = Rx.combineLatest2<Duration, double, ({Duration position, double speed})>(
+      audioHandler.positionStream.sampleTime(_seekBarUiUpdateInterval),
+      audioHandler.effectivePlaybackSpeedStream.startWith(audioHandler.effectivePlaybackSpeed),
+      (position, speed) => (position: position, speed: speed),
+    );
     final totalDurationStream = audioHandler.durationStream;
     final chaptersStream = audioHandler.chaptersStream;
 
@@ -203,11 +216,12 @@ class SeekBar extends ConsumerWidget {
             builder: (context, totalDurationSnapshot) {
               final totalDuration = totalDurationSnapshot.data ?? Duration.zero;
 
-              return StreamBuilder<Duration>(
+              return StreamBuilder<({Duration position, double speed})>(
                 stream: positionStream,
-                initialData: audioHandler.position,
+                initialData: (position: audioHandler.position, speed: audioHandler.effectivePlaybackSpeed),
                 builder: (context, positionSnapshot) {
-                  final currentPosition = positionSnapshot.data ?? Duration.zero;
+                  final currentPosition = positionSnapshot.data?.position ?? Duration.zero;
+                  final playbackSpeed = positionSnapshot.data?.speed ?? 1.0;
                   final currentChapter = _getCurrentChapter(chapters, currentPosition);
 
                   final shouldShowChapter =
@@ -252,6 +266,10 @@ class SeekBar extends ConsumerWidget {
                         leftTime: chapterElapsed,
                         rightTime: chapterDuration,
                         showRemaining: showRemaining,
+                        scaleRemainingTime: scaleRemainingTime,
+                        scaleElapsedTime: scaleElapsedTime,
+                        playbackSpeed: playbackSpeed,
+                        dragOnlySeeking: dragOnlySeeking,
                         onToggleRemaining: toggleRemaining,
                         onSeek: (seekPosition) => audioHandler.seekAbsolute(seekPosition),
                         markers: const <SeekTimelineMarker>[],
@@ -286,6 +304,10 @@ class SeekBar extends ConsumerWidget {
                         leftTime: currentPosition,
                         rightTime: totalDuration,
                         showRemaining: showRemaining,
+                        scaleRemainingTime: scaleRemainingTime,
+                        scaleElapsedTime: scaleElapsedTime,
+                        playbackSpeed: playbackSpeed,
+                        dragOnlySeeking: dragOnlySeeking,
                         onToggleRemaining: toggleRemaining,
                         onSeek: (seekPosition) => audioHandler.seekAbsolute(seekPosition),
                         markers: fullTimelineMarkers,
@@ -309,7 +331,7 @@ class SeekBar extends ConsumerWidget {
                   return Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: seekRows,
+                    children: chapterAtBottom ? seekRows.reversed.toList() : seekRows,
                   );
                 },
               );

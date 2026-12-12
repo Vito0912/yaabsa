@@ -33,6 +33,36 @@ String _encodeBluetoothAddresses(Set<String> addresses) => encodeBluetoothDevice
 class PlayerSettingDefs {
   const PlayerSettingDefs._();
 
+  static const playerShowRemainingTime = SettingDefinition<bool>(
+    key: SettingKeys.playerShowRemainingTime,
+    scope: SettingScope.app,
+    defaultValue: false,
+  );
+
+  static const playerScaleRemainingTime = SettingDefinition<bool>(
+    key: SettingKeys.playerScaleRemainingTime,
+    scope: SettingScope.app,
+    defaultValue: false,
+  );
+
+  static const playerScaleElapsedTime = SettingDefinition<bool>(
+    key: SettingKeys.playerScaleElapsedTime,
+    scope: SettingScope.app,
+    defaultValue: false,
+  );
+
+  static const playerChapterTimelineAtBottom = SettingDefinition<bool>(
+    key: SettingKeys.playerChapterTimelineAtBottom,
+    scope: SettingScope.app,
+    defaultValue: false,
+  );
+
+  static const playerDragOnlySeeking = SettingDefinition<bool>(
+    key: SettingKeys.playerDragOnlySeeking,
+    scope: SettingScope.app,
+    defaultValue: false,
+  );
+
   static const playerSeekBarMode = SettingDefinition<String>(
     key: SettingKeys.playerSeekBarMode,
     scope: SettingScope.app,

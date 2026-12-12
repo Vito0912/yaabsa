@@ -16497,6 +16497,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'HTML'**
   String get descriptionEditorHtml;
+
+  /// Label for the player setting that displays remaining time on the chapter and full-book timelines
+  ///
+  /// In en, this message translates to:
+  /// **'Show remaining time'**
+  String get settingPlayerShowRemainingTime;
+
+  /// Description of the player setting that displays remaining time on playback timelines
+  ///
+  /// In en, this message translates to:
+  /// **'Show the time left in the chapter or book.'**
+  String get settingPlayerShowRemainingTimeDescription;
+
+  /// Label for the player setting that adjusts remaining listening time to the current playback speed
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust remaining time for playback speed'**
+  String get settingPlayerScaleRemainingTime;
+
+  /// Description of the player setting that adjusts remaining time for playback speed
+  ///
+  /// In en, this message translates to:
+  /// **'Calculate remaining listening time using the current playback speed.'**
+  String get settingPlayerScaleRemainingTimeDescription;
+
+  /// Label for the player setting that adjusts elapsed listening time to the current playback speed
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust elapsed time for playback speed'**
+  String get settingPlayerScaleElapsedTime;
+
+  /// Description of the player setting that adjusts elapsed time for playback speed
+  ///
+  /// In en, this message translates to:
+  /// **'Calculate elapsed listening time using the current playback speed.'**
+  String get settingPlayerScaleElapsedTimeDescription;
+
+  /// Label for the player setting that places the chapter timeline below the full-book timeline
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter timeline at bottom'**
+  String get settingPlayerChapterTimelineAtBottom;
+
+  /// Description of the player setting that changes the order of the chapter and full-book timelines
+  ///
+  /// In en, this message translates to:
+  /// **'Place the chapter timeline below the book timeline.'**
+  String get settingPlayerChapterTimelineAtBottomDescription;
+
+  /// Label for the player setting that requires dragging the timeline to change playback position
+  ///
+  /// In en, this message translates to:
+  /// **'Require dragging to seek'**
+  String get settingPlayerDragOnlySeeking;
+
+  /// Description of the player setting that disables seeking by tapping the timeline
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the timeline to change the playback position.'**
+  String get settingPlayerDragOnlySeekingDescription;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

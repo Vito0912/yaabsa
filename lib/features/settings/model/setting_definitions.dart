@@ -35,6 +35,11 @@ class AppSettingDefs {
   static const toolsRenameSeries = AccountSettingDefs.toolsRenameSeries;
   static const toolsDeleteLongListeningSessions = AccountSettingDefs.toolsDeleteLongListeningSessions;
 
+  static const playerShowRemainingTime = PlayerSettingDefs.playerShowRemainingTime;
+  static const playerScaleRemainingTime = PlayerSettingDefs.playerScaleRemainingTime;
+  static const playerScaleElapsedTime = PlayerSettingDefs.playerScaleElapsedTime;
+  static const playerChapterTimelineAtBottom = PlayerSettingDefs.playerChapterTimelineAtBottom;
+  static const playerDragOnlySeeking = PlayerSettingDefs.playerDragOnlySeeking;
   static const playerSeekBarMode = PlayerSettingDefs.playerSeekBarMode;
   static const playerSeekBarMarkerMode = PlayerSettingDefs.playerSeekBarMarkerMode;
   static const fullPlayerTransportMode = PlayerSettingDefs.fullPlayerTransportMode;

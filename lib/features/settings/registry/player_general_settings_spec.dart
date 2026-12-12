@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yaabsa/features/settings/model/setting_definition.dart';
 import 'package:yaabsa/features/settings/model/setting_definitions.dart';
 import 'package:yaabsa/features/settings/model/settings_spec.dart';
+import 'package:yaabsa/features/settings/model/settings_availability.dart';
 import 'package:yaabsa/features/settings/registry/player_general_behavior_spec.dart';
 import 'package:yaabsa/features/settings/registry/settings_routes.dart';
 import 'package:yaabsa/screens/player/layout/player_presentation_config.dart';
@@ -31,6 +32,48 @@ SettingsSectionSpec _buildTimelineSection() {
     id: 'player.general.timeline',
     title: (ctx) => ctx.l10n.settingsCategoryTimeline,
     entries: [
+      SettingsToggleEntry(
+        id: 'player_show_remaining_time',
+        title: (ctx) => ctx.l10n.settingPlayerShowRemainingTime,
+        description: (ctx) => ctx.l10n.settingPlayerShowRemainingTimeDescription,
+        keywords: (l10n) => <String>['timeline', 'time', 'speed', 'seek', 'chapter'],
+        definition: AppSettingDefs.playerShowRemainingTime,
+      ),
+      SettingsToggleEntry(
+        id: 'player_scale_remaining_time',
+        title: (ctx) => ctx.l10n.settingPlayerScaleRemainingTime,
+        description: (ctx) => ctx.l10n.settingPlayerScaleRemainingTimeDescription,
+        keywords: (l10n) => <String>['timeline', 'time', 'speed', 'seek', 'chapter'],
+        definition: AppSettingDefs.playerScaleRemainingTime,
+        availability: (ctx) {
+          if (!ctx.readSetting(AppSettingDefs.playerShowRemainingTime)) {
+            return const SettingsAvailability.hidden();
+          }
+
+          return const SettingsAvailability.available();
+        },
+      ),
+      SettingsToggleEntry(
+        id: 'player_scale_elapsed_time',
+        title: (ctx) => ctx.l10n.settingPlayerScaleElapsedTime,
+        description: (ctx) => ctx.l10n.settingPlayerScaleElapsedTimeDescription,
+        keywords: (l10n) => <String>['timeline', 'time', 'speed', 'seek', 'chapter'],
+        definition: AppSettingDefs.playerScaleElapsedTime,
+      ),
+      SettingsToggleEntry(
+        id: 'player_chapter_timeline_at_bottom',
+        title: (ctx) => ctx.l10n.settingPlayerChapterTimelineAtBottom,
+        description: (ctx) => ctx.l10n.settingPlayerChapterTimelineAtBottomDescription,
+        keywords: (l10n) => <String>['timeline', 'time', 'speed', 'seek', 'chapter'],
+        definition: AppSettingDefs.playerChapterTimelineAtBottom,
+      ),
+      SettingsToggleEntry(
+        id: 'player_drag_only_seeking',
+        title: (ctx) => ctx.l10n.settingPlayerDragOnlySeeking,
+        description: (ctx) => ctx.l10n.settingPlayerDragOnlySeekingDescription,
+        keywords: (l10n) => <String>['timeline', 'time', 'speed', 'seek', 'chapter'],
+        definition: AppSettingDefs.playerDragOnlySeeking,
+      ),
       SettingsChoiceEntry<String>(
         id: 'player_seek_bar_mode',
         title: (ctx) => ctx.l10n.fieldTimelineMode,

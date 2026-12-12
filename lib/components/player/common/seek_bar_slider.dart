@@ -67,6 +67,7 @@ class SeekBarSlider extends StatefulWidget {
     this.showSleepTimerRange = true,
     this.onSleepTimerMarkerTap,
     this.seekOnReleaseOnly = false,
+    this.dragOnlySeeking = false,
   });
 
   final double trackHeight;
@@ -86,6 +87,7 @@ class SeekBarSlider extends StatefulWidget {
   final bool showSleepTimerRange;
   final Future<void> Function()? onSleepTimerMarkerTap;
   final bool seekOnReleaseOnly;
+  final bool dragOnlySeeking;
 
   @override
   State<SeekBarSlider> createState() => _SeekBarSliderState();
@@ -478,6 +480,7 @@ class _SeekBarSliderState extends State<SeekBarSlider> {
                     clipBehavior: Clip.none,
                     children: [
                       Slider(
+                        allowedInteraction: widget.dragOnlySeeking ? SliderInteraction.slideOnly : null,
                         value: (_dragValue ?? widget.sliderValue).clamp(
                           0.0,
                           widget.hasSeekRange ? widget.maxSliderValue : 0.0,

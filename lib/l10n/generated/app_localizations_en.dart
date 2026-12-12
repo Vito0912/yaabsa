@@ -10461,4 +10461,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get descriptionEditorHtml => 'HTML';
+
+  @override
+  String get settingPlayerShowRemainingTime => 'Show remaining time';
+
+  @override
+  String get settingPlayerShowRemainingTimeDescription => 'Show the time left in the chapter or book.';
+
+  @override
+  String get settingPlayerScaleRemainingTime => 'Adjust remaining time for playback speed';
+
+  @override
+  String get settingPlayerScaleRemainingTimeDescription =>
+      'Calculate remaining listening time using the current playback speed.';
+
+  @override
+  String get settingPlayerScaleElapsedTime => 'Adjust elapsed time for playback speed';
+
+  @override
+  String get settingPlayerScaleElapsedTimeDescription =>
+      'Calculate elapsed listening time using the current playback speed.';
+
+  @override
+  String get settingPlayerChapterTimelineAtBottom => 'Chapter timeline at bottom';
+
+  @override
+  String get settingPlayerChapterTimelineAtBottomDescription => 'Place the chapter timeline below the book timeline.';
+
+  @override
+  String get settingPlayerDragOnlySeeking => 'Require dragging to seek';
+
+  @override
+  String get settingPlayerDragOnlySeekingDescription => 'Drag the timeline to change the playback position.';
 }

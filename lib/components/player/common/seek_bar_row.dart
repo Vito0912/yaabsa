@@ -26,6 +26,10 @@ class SeekBarRow extends StatelessWidget {
     this.centerLabel,
     this.isEstimated = false,
     this.seekOnReleaseOnly = false,
+    this.dragOnlySeeking = false,
+    this.playbackSpeed = 1,
+    this.scaleElapsedTime = false,
+    this.scaleRemainingTime = false,
     this.sleepTimerMarker,
     this.showSleepTimerPin = true,
     this.showSleepTimerRange = true,
@@ -52,6 +56,10 @@ class SeekBarRow extends StatelessWidget {
   final String? centerLabel;
   final bool isEstimated;
   final bool seekOnReleaseOnly;
+  final bool dragOnlySeeking;
+  final double playbackSpeed;
+  final bool scaleElapsedTime;
+  final bool scaleRemainingTime;
   final SleepTimerMarker? sleepTimerMarker;
   final bool showSleepTimerPin;
   final bool showSleepTimerRange;
@@ -70,7 +78,10 @@ class SeekBarRow extends StatelessWidget {
 
   Widget _buildTimeLabel(BuildContext context, Duration time, {bool isRightLabel = false}) {
     final colorScheme = Theme.of(context).colorScheme;
-    final formatted = formatDuration(time);
+    final shouldScale = isRightLabel ? showRemaining && scaleRemainingTime : scaleElapsedTime;
+    final validSpeed = playbackSpeed.isFinite && playbackSpeed > 0 ? playbackSpeed : 1.0;
+    final displayTime = shouldScale ? Duration(microseconds: (time.inMicroseconds / validSpeed).round()) : time;
+    final formatted = formatDuration(displayTime);
     final value = (isRightLabel && showRemaining) ? '-$formatted' : formatted;
     final timeText = isEstimated ? '≈$value' : value;
 
@@ -127,6 +138,7 @@ class SeekBarRow extends StatelessWidget {
       markerMode: markerMode,
       executeSeek: executeSeek,
       seekOnReleaseOnly: seekOnReleaseOnly,
+      dragOnlySeeking: dragOnlySeeking,
       buildPreviewLabel: buildPreviewLabel,
       previewLabelFontSize: previewLabelFontSize,
       sleepTimerMarker: sleepTimerMarker,

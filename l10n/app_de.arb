@@ -2733,5 +2733,15 @@
   "downloadRecoveryScanServerMatchedSnackbar": "Passenden Eintrag auf dem Server gefunden",
   "downloadRecoveryScanServerNotFoundSnackbar": "Keinen passenden Eintrag und keine passenden Dateien auf dem Server gefunden",
   "descriptionEditorVisual": "Visuell",
-  "descriptionEditorHtml": "HTML"
+  "descriptionEditorHtml": "HTML",
+  "settingPlayerShowRemainingTime": "Verbleibende Zeit anzeigen",
+  "settingPlayerShowRemainingTimeDescription": "Die verbleibende Zeit im Kapitel oder Buch anzeigen.",
+  "settingPlayerScaleRemainingTime": "Verbleibende Zeit an Wiedergabegeschwindigkeit anpassen",
+  "settingPlayerScaleRemainingTimeDescription": "Die verbleibende Hörzeit mit der aktuellen Wiedergabegeschwindigkeit berechnen.",
+  "settingPlayerScaleElapsedTime": "Verstrichene Zeit an Wiedergabegeschwindigkeit anpassen",
+  "settingPlayerScaleElapsedTimeDescription": "Die verstrichene Hörzeit mit der aktuellen Wiedergabegeschwindigkeit berechnen.",
+  "settingPlayerChapterTimelineAtBottom": "Kapitelzeitleiste unten",
+  "settingPlayerChapterTimelineAtBottomDescription": "Die Kapitelzeitleiste unter der Buchzeitleiste anzeigen.",
+  "settingPlayerDragOnlySeeking": "Spulen nur durch Ziehen",
+  "settingPlayerDragOnlySeekingDescription": "Die Zeitleiste ziehen, um die Wiedergabeposition zu ändern."
 }

@@ -162,6 +162,10 @@ class SettingKeys {
   static const String latestServerVersion = 'latest_server_version';
   static const String nextServerVersionCheckAllowed = 'next_server_version_check_allowed';
   static const String playerShowRemainingTime = 'player_show_remaining_time';
+  static const String playerScaleRemainingTime = 'player_scale_remaining_time';
+  static const String playerScaleElapsedTime = 'player_scale_elapsed_time';
+  static const String playerChapterTimelineAtBottom = 'player_chapter_timeline_at_bottom';
+  static const String playerDragOnlySeeking = 'player_drag_only_seeking';
   static const String podcastEpisodeSortMode = 'podcast_episode_sort_mode';
   static const String readerElevenLabsModel = 'reader_elevenlabs_model';
   static const String readerElevenLabsLanguage = 'reader_elevenlabs_language';
@@ -357,6 +361,10 @@ final defaultSettings = {
   SettingKeys.latestServerVersion: '',
   SettingKeys.nextServerVersionCheckAllowed: 0,
   SettingKeys.playerShowRemainingTime: false,
+  SettingKeys.playerScaleRemainingTime: false,
+  SettingKeys.playerScaleElapsedTime: false,
+  SettingKeys.playerChapterTimelineAtBottom: false,
+  SettingKeys.playerDragOnlySeeking: false,
   SettingKeys.readerElevenLabsModel: 'eleven_flash_v2_5',
   SettingKeys.readerElevenLabsLanguage: '',
   SettingKeys.readerElevenLabsVoiceId: '',

@@ -208,6 +208,12 @@ void _ignorePlaybackAction() {}
 @Preview(name: 'Seek timeline / AMOLED', size: Size(720, 240), wrapper: yaabsaPreviewAmoled)
 Widget seekTimelinePreview() => const Padding(padding: EdgeInsets.all(20), child: SeekTimelinePreview());
 
+@Preview(name: 'Timeline / speed adjusted / phone', size: Size(360, 180), wrapper: yaabsaPreviewLight)
+@Preview(name: 'Timeline / speed adjusted / dark', size: Size(600, 180), wrapper: yaabsaPreviewDark)
+Widget speedAdjustedSeekTimelinePreview() {
+  return const Padding(padding: EdgeInsets.all(20), child: SeekTimelinePreview(speedAdjusted: true));
+}
+
 @Preview(name: 'Volume slider / horizontal / light', size: Size(640, 220), wrapper: yaabsaPreviewLight)
 @Preview(name: 'Volume slider / horizontal / dark', size: Size(640, 220), wrapper: yaabsaPreviewDark)
 @Preview(name: 'Volume slider / horizontal / AMOLED', size: Size(640, 220), wrapper: yaabsaPreviewAmoled)
@@ -743,9 +749,10 @@ class PlayerComponentSettingsPreview extends StatelessWidget {
 }
 
 class SeekTimelinePreview extends StatelessWidget {
-  const SeekTimelinePreview({super.key, this.compact = false});
+  const SeekTimelinePreview({super.key, this.compact = false, this.speedAdjusted = false});
 
   final bool compact;
+  final bool speedAdjusted;
 
   static const _duration = Duration(hours: 3, minutes: 42);
   static const _position = Duration(minutes: 57, seconds: 18);
@@ -779,6 +786,10 @@ class SeekTimelinePreview extends StatelessWidget {
       leftTime: _position,
       rightTime: _duration - _position,
       showRemaining: true,
+      playbackSpeed: speedAdjusted ? 2 : 1,
+      scaleElapsedTime: speedAdjusted,
+      scaleRemainingTime: speedAdjusted,
+      dragOnlySeeking: speedAdjusted,
       onToggleRemaining: () {},
       onSeek: (_) async {},
       markers: [

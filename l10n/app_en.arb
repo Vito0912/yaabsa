@@ -14705,5 +14705,45 @@
   "descriptionEditorHtml": "HTML",
   "@descriptionEditorHtml": {
     "description": "Description editor raw HTML mode"
+  },
+  "settingPlayerShowRemainingTime": "Show remaining time",
+  "@settingPlayerShowRemainingTime": {
+    "description": "Label for the player setting that displays remaining time on the chapter and full-book timelines"
+  },
+  "settingPlayerShowRemainingTimeDescription": "Show the time left in the chapter or book.",
+  "@settingPlayerShowRemainingTimeDescription": {
+    "description": "Description of the player setting that displays remaining time on playback timelines"
+  },
+  "settingPlayerScaleRemainingTime": "Adjust remaining time for playback speed",
+  "@settingPlayerScaleRemainingTime": {
+    "description": "Label for the player setting that adjusts remaining listening time to the current playback speed"
+  },
+  "settingPlayerScaleRemainingTimeDescription": "Calculate remaining listening time using the current playback speed.",
+  "@settingPlayerScaleRemainingTimeDescription": {
+    "description": "Description of the player setting that adjusts remaining time for playback speed"
+  },
+  "settingPlayerScaleElapsedTime": "Adjust elapsed time for playback speed",
+  "@settingPlayerScaleElapsedTime": {
+    "description": "Label for the player setting that adjusts elapsed listening time to the current playback speed"
+  },
+  "settingPlayerScaleElapsedTimeDescription": "Calculate elapsed listening time using the current playback speed.",
+  "@settingPlayerScaleElapsedTimeDescription": {
+    "description": "Description of the player setting that adjusts elapsed time for playback speed"
+  },
+  "settingPlayerChapterTimelineAtBottom": "Chapter timeline at bottom",
+  "@settingPlayerChapterTimelineAtBottom": {
+    "description": "Label for the player setting that places the chapter timeline below the full-book timeline"
+  },
+  "settingPlayerChapterTimelineAtBottomDescription": "Place the chapter timeline below the book timeline.",
+  "@settingPlayerChapterTimelineAtBottomDescription": {
+    "description": "Description of the player setting that changes the order of the chapter and full-book timelines"
+  },
+  "settingPlayerDragOnlySeeking": "Require dragging to seek",
+  "@settingPlayerDragOnlySeeking": {
+    "description": "Label for the player setting that requires dragging the timeline to change playback position"
+  },
+  "settingPlayerDragOnlySeekingDescription": "Drag the timeline to change the playback position.",
+  "@settingPlayerDragOnlySeekingDescription": {
+    "description": "Description of the player setting that disables seeking by tapping the timeline"
   }
 }
