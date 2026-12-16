@@ -62,6 +62,36 @@ class AccountSettingDefs {
     defaultValue: true,
   );
 
+  static const aaosOnDriveSyncProgress = SettingDefinition<bool>(
+    key: SettingKeys.aaosOnDriveSyncProgress,
+    scope: SettingScope.app,
+    defaultValue: false,
+  );
+
+  static const aaosOnDriveRefreshProgress = SettingDefinition<bool>(
+    key: SettingKeys.aaosOnDriveRefreshProgress,
+    scope: SettingScope.app,
+    defaultValue: false,
+  );
+
+  static const aaosOnDriveResumePlayback = SettingDefinition<bool>(
+    key: SettingKeys.aaosOnDriveResumePlayback,
+    scope: SettingScope.app,
+    defaultValue: false,
+  );
+
+  static const aaosOnParkSyncProgress = SettingDefinition<bool>(
+    key: SettingKeys.aaosOnParkSyncProgress,
+    scope: SettingScope.app,
+    defaultValue: false,
+  );
+
+  static const aaosOnParkPausePlayback = SettingDefinition<bool>(
+    key: SettingKeys.aaosOnParkPausePlayback,
+    scope: SettingScope.app,
+    defaultValue: false,
+  );
+
   static const androidAutoLibrarySortDescending = SettingDefinition<bool>(
     key: SettingKeys.androidAutoLibrarySortDescending,
     scope: SettingScope.account,

@@ -8260,6 +8260,54 @@
   "@settingGroupListsByFirstLetter": {
     "description": "Label for grouping long car integration lists alphabetically"
   },
+  "settingAaosGearChangeActions": "Gear change actions",
+  "@settingAaosGearChangeActions": {
+    "description": "Navigation label for Android Automotive OS gear change action settings"
+  },
+  "settingAaosGearChangeActionsDescription": "Run automatic actions when shifting between Park and Drive",
+  "@settingAaosGearChangeActionsDescription": {
+    "description": "Supporting text explaining Android Automotive OS gear change actions"
+  },
+  "headingAaosOnShiftToDrive": "When shifting to Drive",
+  "@headingAaosOnShiftToDrive": {
+    "description": "Section heading for actions triggered when shifting from Park to Drive"
+  },
+  "headingAaosOnShiftToPark": "When shifting to Park",
+  "@headingAaosOnShiftToPark": {
+    "description": "Section heading for actions triggered when shifting into Park"
+  },
+  "settingAaosActionSyncProgress": "Sync progress",
+  "@settingAaosActionSyncProgress": {
+    "description": "Toggle label for pushing playback progress to the server on a gear change"
+  },
+  "settingAaosActionSyncProgressDescription": "Push playback progress to the server",
+  "@settingAaosActionSyncProgressDescription": {
+    "description": "Supporting text explaining the sync progress gear change action"
+  },
+  "settingAaosActionRefreshProgress": "Refresh progress",
+  "@settingAaosActionRefreshProgress": {
+    "description": "Toggle label for fetching playback progress from the server on a gear change"
+  },
+  "settingAaosActionRefreshProgressDescription": "Fetch the latest playback progress from the server",
+  "@settingAaosActionRefreshProgressDescription": {
+    "description": "Supporting text explaining the refresh progress gear change action"
+  },
+  "settingAaosActionResumePlayback": "Resume playback",
+  "@settingAaosActionResumePlayback": {
+    "description": "Toggle label for resuming playback when shifting to Drive"
+  },
+  "settingAaosActionResumePlaybackDescription": "Start or resume the last played item",
+  "@settingAaosActionResumePlaybackDescription": {
+    "description": "Supporting text explaining the resume playback gear change action"
+  },
+  "settingAaosActionPausePlayback": "Pause playback",
+  "@settingAaosActionPausePlayback": {
+    "description": "Toggle label for pausing playback when shifting into Park"
+  },
+  "settingAaosActionPausePlaybackDescription": "Pause active audio playback",
+  "@settingAaosActionPausePlaybackDescription": {
+    "description": "Supporting text explaining the pause playback gear change action"
+  },
   "settingGroupListsByFirstLetterDescription": "Group entries alphabetically for easier browsing in long {integration} lists",
   "@settingGroupListsByFirstLetterDescription": {
     "description": "Supporting text explaining alphabetical grouping in a car integration",

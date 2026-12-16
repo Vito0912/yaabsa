@@ -5,10 +5,15 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/services.dart';
-import 'package:yaabsa/util/globals.dart' show audioHandler, isAudioHandlerInitialized;
+import 'package:yaabsa/database/settings_manager.dart';
+import 'package:yaabsa/provider/common/media_progress_provider.dart';
+import 'package:yaabsa/provider/core/server_status_provider.dart';
+import 'package:yaabsa/provider/core/user_providers.dart';
+import 'package:yaabsa/util/globals.dart' show audioHandler, containerRef, isAudioHandlerInitialized;
 import 'package:yaabsa/util/logger.dart';
 import 'package:yaabsa/util/l10n.dart';
 import 'package:yaabsa/util/router.dart';
+import 'package:yaabsa/util/setting_key.dart';
 
 class AaosTelemetryState {
   const AaosTelemetryState({required this.isAndroid, required this.isAutomotiveDevice, this.statusMessage});
@@ -42,6 +47,8 @@ class AaosService {
   static final AaosService instance = AaosService._();
 
   static const String _automotiveFeatureFlag = 'android.hardware.type.automotive';
+  static const String _transitionParkToDrive = 'park_to_drive';
+  static const String _transitionToPark = 'to_park';
   static const MethodChannel _channel = MethodChannel('de.vito0912.yaabsa/aaos');
 
   final DeviceInfoPlugin _deviceInfoPlugin = DeviceInfoPlugin();
@@ -49,6 +56,8 @@ class AaosService {
 
   AaosTelemetryState _state = AaosTelemetryState.initial();
   bool _initialized = false;
+  bool _drivingStateFlushInProgress = false;
+  ({String transition, String source})? _pendingDrivingStateFlush;
 
   Stream<AaosTelemetryState> get stream => _stateController.stream;
   AaosTelemetryState get currentState => _state;
@@ -67,6 +76,9 @@ class AaosService {
 
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'readinessProbe') {
+        if (currentState.isAutomotiveDevice) {
+          unawaited(syncDrivingStateMonitorWithSettings());
+        }
         return true;
       } else if (call.method == 'openSettings') {
         final currentUri = globalRouter.routeInformationProvider.value.uri;
@@ -91,6 +103,12 @@ class AaosService {
 
         final intent = DateTime.now().microsecondsSinceEpoch;
         globalRouter.go('/add-user?authRequired=1&intent=aaos-signin-$intent');
+      } else if (call.method == 'onDrivingStateTransition') {
+        final arguments = call.arguments;
+        final transition = arguments is Map ? arguments['transition'] as String? : null;
+        final source = arguments is Map ? arguments['source'] as String? : null;
+        unawaited(_handleDrivingStateTransition(transition: transition ?? 'unknown', source: source ?? 'unknown'));
+        return true;
       }
       return null;
     });
@@ -106,10 +124,192 @@ class AaosService {
       ),
     );
 
+    if (isAutomotiveDevice) {
+      await syncDrivingStateMonitorWithSettings();
+    }
+
     try {
       await _channel.invokeMethod<void>('ready');
     } catch (error) {
       logger('Failed to signal AAOS Flutter readiness: $error', tag: 'AAOS', level: InfoLevel.warning);
+    }
+  }
+
+  Future<void> syncDrivingStateMonitorWithSettings() async {
+    if (kIsWeb || !Platform.isAndroid || !currentState.isAutomotiveDevice) {
+      return;
+    }
+
+    final shouldMonitor = _hasAnyGearChangeActionEnabled();
+
+    try {
+      await _channel
+          .invokeMethod<void>('setDrivingStateSyncEnabled', <String, Object>{'enabled': shouldMonitor})
+          .timeout(const Duration(seconds: 2));
+    } on MissingPluginException {
+      logger(
+        'Native AAOS driving-state channel unavailable while updating setting',
+        tag: 'AAOS',
+        level: InfoLevel.debug,
+      );
+    } catch (error) {
+      logger('Failed to update AAOS driving-state monitor state: $error', tag: 'AAOS', level: InfoLevel.warning);
+    }
+  }
+
+  bool _hasAnyGearChangeActionEnabled() {
+    final settingsManager = containerRef.read(settingsManagerProvider.notifier);
+
+    return settingsManager.getGlobalSetting<bool>(SettingKeys.aaosOnDriveSyncProgress) ||
+        settingsManager.getGlobalSetting<bool>(SettingKeys.aaosOnDriveRefreshProgress) ||
+        settingsManager.getGlobalSetting<bool>(SettingKeys.aaosOnDriveResumePlayback) ||
+        settingsManager.getGlobalSetting<bool>(SettingKeys.aaosOnParkSyncProgress) ||
+        settingsManager.getGlobalSetting<bool>(SettingKeys.aaosOnParkPausePlayback);
+  }
+
+  Future<void> _handleDrivingStateTransition({required String transition, required String source}) async {
+    if (kIsWeb || !Platform.isAndroid || !currentState.isAutomotiveDevice) {
+      return;
+    }
+
+    if (!_hasAnyGearChangeActionEnabled()) {
+      return;
+    }
+
+    if (_drivingStateFlushInProgress) {
+      _pendingDrivingStateFlush = (transition: transition, source: source);
+      return;
+    }
+
+    _drivingStateFlushInProgress = true;
+    var currentEvent = (transition: transition, source: source);
+
+    try {
+      while (true) {
+        logger(
+          'AAOS transition (${currentEvent.transition} via ${currentEvent.source}); running configured actions',
+          tag: 'AAOS',
+          level: InfoLevel.info,
+        );
+
+        await _runActionsForDrivingTransition(transition: currentEvent.transition, source: currentEvent.source);
+
+        final queuedEvent = _pendingDrivingStateFlush;
+        if (queuedEvent == null) {
+          break;
+        }
+
+        _pendingDrivingStateFlush = null;
+        currentEvent = queuedEvent;
+      }
+    } finally {
+      _drivingStateFlushInProgress = false;
+    }
+  }
+
+  Future<void> _runActionsForDrivingTransition({required String transition, required String source}) async {
+    final settingsManager = containerRef.read(settingsManagerProvider.notifier);
+
+    if (transition == _transitionParkToDrive) {
+      final shouldSync = settingsManager.getGlobalSetting<bool>(SettingKeys.aaosOnDriveSyncProgress);
+      final shouldRefresh = settingsManager.getGlobalSetting<bool>(SettingKeys.aaosOnDriveRefreshProgress);
+      final shouldResume = settingsManager.getGlobalSetting<bool>(SettingKeys.aaosOnDriveResumePlayback);
+
+      if (shouldSync) {
+        await _runSyncFlushAction(transition: transition, source: source);
+      }
+
+      if (shouldRefresh) {
+        await _runRefreshProgressAction(transition: transition, source: source);
+      }
+
+      if (shouldResume) {
+        await _runResumePlaybackAction(transition: transition, source: source);
+      }
+
+      return;
+    }
+
+    if (transition == _transitionToPark) {
+      final shouldPause = settingsManager.getGlobalSetting<bool>(SettingKeys.aaosOnParkPausePlayback);
+      final shouldSync = settingsManager.getGlobalSetting<bool>(SettingKeys.aaosOnParkSyncProgress);
+
+      if (shouldPause) {
+        await _runPausePlaybackAction(transition: transition, source: source);
+      }
+
+      if (shouldSync) {
+        await _runSyncFlushAction(transition: transition, source: source);
+      }
+    }
+  }
+
+  Future<void> _runSyncFlushAction({required String transition, required String source}) async {
+    try {
+      if (isAudioHandlerInitialized) {
+        await audioHandler.flushSyncNow(attemptRemoteEvenIfUnreachable: true);
+      }
+
+      await replayPendingOfflineSyncs(containerRef, reason: 'aaos:$transition:$source');
+    } catch (error, stackTrace) {
+      logger(
+        'AAOS sync flush failed for $transition ($source): $error\n$stackTrace',
+        tag: 'AAOS',
+        level: InfoLevel.warning,
+      );
+    }
+  }
+
+  Future<void> _runRefreshProgressAction({required String transition, required String source}) async {
+    try {
+      final currentUser = containerRef.read(currentUserProvider).value;
+      if (currentUser == null) {
+        return;
+      }
+
+      await containerRef.read(mediaProgressProvider.notifier).refreshAllProgress(clearBefore: false);
+
+      if (isAudioHandlerInitialized) {
+        audioHandler.invalidateAndroidAutoBrowseState(notify: true);
+      }
+    } catch (error, stackTrace) {
+      logger(
+        'AAOS progress refresh failed for $transition ($source): $error\n$stackTrace',
+        tag: 'AAOS',
+        level: InfoLevel.warning,
+      );
+    }
+  }
+
+  Future<void> _runResumePlaybackAction({required String transition, required String source}) async {
+    try {
+      if (!isAudioHandlerInitialized || audioHandler.playbackState.value.playing) {
+        return;
+      }
+
+      await audioHandler.playLastPlayed();
+    } catch (error, stackTrace) {
+      logger(
+        'AAOS resume playback failed for $transition ($source): $error\n$stackTrace',
+        tag: 'AAOS',
+        level: InfoLevel.warning,
+      );
+    }
+  }
+
+  Future<void> _runPausePlaybackAction({required String transition, required String source}) async {
+    try {
+      if (!isAudioHandlerInitialized || !audioHandler.playbackState.value.playing) {
+        return;
+      }
+
+      await audioHandler.pause();
+    } catch (error, stackTrace) {
+      logger(
+        'AAOS pause playback failed for $transition ($source): $error\n$stackTrace',
+        tag: 'AAOS',
+        level: InfoLevel.warning,
+      );
     }
   }
 

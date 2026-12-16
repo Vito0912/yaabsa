@@ -12,6 +12,7 @@ class SettingsRoutes {
   static const String downloads = '/settings/downloads';
   static const String smartDownloads = '/settings/library/smart-downloads';
   static const String androidAuto = '/settings/android-auto';
+  static const String androidAutoGearActions = '/settings/android-auto/gear-actions';
   static const String androidAutoLibrary = '/settings/android-auto/library';
   static const String androidAutoPodcastLibrary = '/settings/android-auto/podcast-library';
 

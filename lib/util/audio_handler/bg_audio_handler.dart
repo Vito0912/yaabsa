@@ -2896,6 +2896,14 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
 
   Future<bool> restartListeningSession() => isReaderNarration ? Future.value(false) : _syncService.restartSession();
 
+  Future<bool> flushSyncNow({bool attemptRemoteEvenIfUnreachable = false}) async {
+    if (isReaderNarration) {
+      return false;
+    }
+
+    return _syncService.syncNow(attemptRemoteEvenIfUnreachable: attemptRemoteEvenIfUnreachable);
+  }
+
   Map<String, String> get currentRequestHeaders => _currentRequestHeadersInternal;
 
   Future<void> _updatePlaybackState() async {

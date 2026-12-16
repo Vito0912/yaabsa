@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:yaabsa/api/me/user.dart';
+import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/database/settings_manager.dart';
 import 'package:yaabsa/provider/core/server_reachability_provider.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
@@ -146,6 +147,7 @@ class PlaybackSyncService {
     required Duration position,
     required double listenedTime,
     required bool force,
+    bool attemptRemoteEvenIfUnreachable = false,
     DateTime? segmentStart,
     DateTime? recordedAt,
   }) async {
@@ -159,6 +161,7 @@ class PlaybackSyncService {
           position: position,
           listenedTime: listenedTime,
           force: force,
+          attemptRemoteEvenIfUnreachable: attemptRemoteEvenIfUnreachable,
           segmentStart: segmentStart,
           recordedAt: recordedAt ?? DateTime.now(),
         );
@@ -171,7 +174,12 @@ class PlaybackSyncService {
     return result;
   }
 
-  Future<bool> _enqueueSync({Duration? positionOverride, bool force = false, PlaybackSessionBinding? binding}) async {
+  Future<bool> _enqueueSync({
+    Duration? positionOverride,
+    bool force = false,
+    bool attemptRemoteEvenIfUnreachable = false,
+    PlaybackSessionBinding? binding,
+  }) async {
     final capturedBinding = binding ?? _ref.read(sessionRepositoryProvider).currentSessionBinding;
     final capturedPosition = positionOverride ?? _position();
     final segmentStart = _currentSegmentStartTime;
@@ -184,6 +192,7 @@ class PlaybackSyncService {
       segmentStart: segmentStart,
       recordedAt: recordedAt,
       force: force,
+      attemptRemoteEvenIfUnreachable: attemptRemoteEvenIfUnreachable,
     );
   }
 
@@ -269,10 +278,13 @@ class PlaybackSyncService {
     required Duration position,
     required double listenedTime,
     required bool force,
+    bool attemptRemoteEvenIfUnreachable = false,
     required DateTime? segmentStart,
     required DateTime recordedAt,
   }) async {
-    if (binding == null) return false;
+    if (binding == null) {
+      return false;
+    }
     final repository = _ref.read(sessionRepositoryProvider);
     var target = repository.isCurrentSessionBinding(binding) ? repository.currentSessionBinding! : binding;
     var remaining = listenedTime;
@@ -281,7 +293,9 @@ class PlaybackSyncService {
     if (_restartAtMidnight) {
       while (repository.isCurrentSessionBinding(target) && repository.recordingStartedAt != null) {
         final boundary = clock.nextMidnight(repository.recordingStartedAt!);
-        if (boundary.isAfter(recordedAt)) break;
+        if (boundary.isAfter(recordedAt)) {
+          break;
+        }
         final earlier = start != null && start.isBefore(boundary);
         final before = earlier
             ? (boundary.difference(start).inMicroseconds / Duration.microsecondsPerSecond)
@@ -293,11 +307,14 @@ class PlaybackSyncService {
           position: position,
           listenedTime: before,
           force: true,
+          attemptRemoteEvenIfUnreachable: attemptRemoteEvenIfUnreachable,
           recordedAt: boundary.subtract(const Duration(milliseconds: 1)),
         )) {
           return false;
         }
-        if (!repository.isCurrentSessionBinding(target)) return false;
+        if (!repository.isCurrentSessionBinding(target)) {
+          return false;
+        }
         final rotatedAt = earlier ? boundary : recordedAt;
         repository.restartListeningSession(
           startedAt: rotatedAt,
@@ -306,7 +323,9 @@ class PlaybackSyncService {
         );
         target = repository.currentSessionBinding!;
         remaining -= before;
-        if (earlier) start = boundary;
+        if (earlier) {
+          start = boundary;
+        }
       }
     }
     return _dispatchSync(
@@ -314,6 +333,7 @@ class PlaybackSyncService {
       position: position,
       listenedTime: remaining,
       force: force,
+      attemptRemoteEvenIfUnreachable: attemptRemoteEvenIfUnreachable,
       recordedAt: recordedAt,
     );
   }
@@ -323,6 +343,7 @@ class PlaybackSyncService {
     required Duration position,
     required double listenedTime,
     required bool force,
+    bool attemptRemoteEvenIfUnreachable = false,
     DateTime? recordedAt,
   }) async {
     if (_disposed || binding == null) {
@@ -357,7 +378,7 @@ class PlaybackSyncService {
           );
     }
 
-    final bool canReachServer = _ref.read(serverReachabilityProvider);
+    final bool canReachServer = attemptRemoteEvenIfUnreachable || _ref.read(serverReachabilityProvider);
     return _ref
         .read(sessionRepositoryProvider)
         .syncSessionBinding(
@@ -367,6 +388,65 @@ class PlaybackSyncService {
           canReachServer: canReachServer,
           recordedAt: recordedAt,
         );
+  }
+
+  Future<bool> syncNow({bool attemptRemoteEvenIfUnreachable = false}) async {
+    if (_disposed) {
+      return false;
+    }
+
+    if (_currentSegmentStartTime == null && _pendingSyncCount > 0) {
+      await _syncQueue.catchError((_) {});
+      if (_disposed) {
+        return false;
+      }
+    }
+
+    final capturedBinding = _activeSegmentBinding ?? _ref.read(sessionRepositoryProvider).currentSessionBinding;
+    if (capturedBinding == null) {
+      return false;
+    }
+
+    final hasUnsyncedPlayback = _currentSegmentStartTime != null || _hasPlaybackSinceLastFlush;
+    if (!hasUnsyncedPlayback) {
+      return _replayPendingSyncForBinding(
+        binding: capturedBinding,
+        attemptRemoteEvenIfUnreachable: attemptRemoteEvenIfUnreachable,
+      );
+    }
+
+    final capturedPosition = _position();
+    final segmentGeneration = _segmentGeneration;
+
+    final synced = await _enqueueSync(
+      positionOverride: capturedPosition,
+      binding: capturedBinding,
+      force: true,
+      attemptRemoteEvenIfUnreachable: attemptRemoteEvenIfUnreachable,
+    );
+
+    if (synced && !(_syncTimer?.isActive ?? false) && segmentGeneration == _segmentGeneration) {
+      _hasPlaybackSinceLastFlush = false;
+    }
+
+    return synced;
+  }
+
+  Future<bool> _replayPendingSyncForBinding({
+    required PlaybackSessionBinding binding,
+    required bool attemptRemoteEvenIfUnreachable,
+  }) async {
+    final canReachServer = attemptRemoteEvenIfUnreachable || _ref.read(serverReachabilityProvider);
+    if (!canReachServer) {
+      return false;
+    }
+
+    final pendingSync = await _ref.read(appDatabaseProvider).getSync(binding.sessionId);
+    if (_disposed || pendingSync == null) {
+      return false;
+    }
+
+    return _ref.read(sessionRepositoryProvider).replayStoredSync(pendingSync);
   }
 
   Future<bool> flush({

@@ -1,11 +1,19 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           xmlns:tools="http://schemas.android.com/tools">
 
+    <uses-permission android:name="android.car.permission.CAR_POWERTRAIN" />
+
     <uses-feature
         android:name="android.hardware.type.automotive"
         android:required="true" />
 
-    <application android:appCategory="audio">
+    <application
+        android:name="de.vito0912.yaabsa.AaosApplication"
+        android:appCategory="audio"
+        tools:replace="android:name">
+        <uses-library
+            android:name="android.car"
+            android:required="false" />
         <service
             android:name="de.vito0912.yaabsa.WearSignInListenerService"
             tools:node="remove" />

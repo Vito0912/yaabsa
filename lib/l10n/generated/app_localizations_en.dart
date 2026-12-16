@@ -5806,6 +5806,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingGroupListsByFirstLetter => 'Group long lists by first letter';
 
   @override
+  String get settingAaosGearChangeActions => 'Gear change actions';
+
+  @override
+  String get settingAaosGearChangeActionsDescription => 'Run automatic actions when shifting between Park and Drive';
+
+  @override
+  String get headingAaosOnShiftToDrive => 'When shifting to Drive';
+
+  @override
+  String get headingAaosOnShiftToPark => 'When shifting to Park';
+
+  @override
+  String get settingAaosActionSyncProgress => 'Sync progress';
+
+  @override
+  String get settingAaosActionSyncProgressDescription => 'Push playback progress to the server';
+
+  @override
+  String get settingAaosActionRefreshProgress => 'Refresh progress';
+
+  @override
+  String get settingAaosActionRefreshProgressDescription => 'Fetch the latest playback progress from the server';
+
+  @override
+  String get settingAaosActionResumePlayback => 'Resume playback';
+
+  @override
+  String get settingAaosActionResumePlaybackDescription => 'Start or resume the last played item';
+
+  @override
+  String get settingAaosActionPausePlayback => 'Pause playback';
+
+  @override
+  String get settingAaosActionPausePlaybackDescription => 'Pause active audio playback';
+
+  @override
   String settingGroupListsByFirstLetterDescription(String integration) {
     return 'Group entries alphabetically for easier browsing in long $integration lists';
   }

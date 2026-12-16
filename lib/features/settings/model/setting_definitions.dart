@@ -17,6 +17,11 @@ class AppSettingDefs {
   static const showShuffleButton = AccountSettingDefs.showShuffleButton;
 
   static const androidAutoGroupByLetters = AccountSettingDefs.androidAutoGroupByLetters;
+  static const aaosOnDriveSyncProgress = AccountSettingDefs.aaosOnDriveSyncProgress;
+  static const aaosOnDriveRefreshProgress = AccountSettingDefs.aaosOnDriveRefreshProgress;
+  static const aaosOnDriveResumePlayback = AccountSettingDefs.aaosOnDriveResumePlayback;
+  static const aaosOnParkSyncProgress = AccountSettingDefs.aaosOnParkSyncProgress;
+  static const aaosOnParkPausePlayback = AccountSettingDefs.aaosOnParkPausePlayback;
   static const androidAutoLibrarySortDescending = AccountSettingDefs.androidAutoLibrarySortDescending;
   static const androidAutoLibrarySortField = AccountSettingDefs.androidAutoLibrarySortField;
   static const androidAutoPodcastSortDescending = AccountSettingDefs.androidAutoPodcastSortDescending;

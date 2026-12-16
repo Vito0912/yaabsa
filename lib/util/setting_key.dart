@@ -65,6 +65,11 @@ class SettingKeys {
   static const String restrictAutoResumeToSelectedBluetoothDevices =
       'restrict_auto_resume_to_selected_bluetooth_devices';
   static const String autoResumeBluetoothDeviceAddresses = 'auto_resume_bluetooth_device_addresses';
+  static const String aaosOnDriveSyncProgress = 'aaos_on_drive_sync_progress';
+  static const String aaosOnDriveRefreshProgress = 'aaos_on_drive_refresh_progress';
+  static const String aaosOnDriveResumePlayback = 'aaos_on_drive_resume_playback';
+  static const String aaosOnParkSyncProgress = 'aaos_on_park_sync_progress';
+  static const String aaosOnParkPausePlayback = 'aaos_on_park_pause_playback';
 
   // User-Specific Settings
   static const String syncInterval = 'sync_interval';
@@ -268,6 +273,11 @@ final defaultSettings = {
   SettingKeys.audioAnnouncementMode: 'duck',
   SettingKeys.restrictAutoResumeToSelectedBluetoothDevices: false,
   SettingKeys.autoResumeBluetoothDeviceAddresses: '[]',
+  SettingKeys.aaosOnDriveSyncProgress: false,
+  SettingKeys.aaosOnDriveRefreshProgress: false,
+  SettingKeys.aaosOnDriveResumePlayback: false,
+  SettingKeys.aaosOnParkSyncProgress: false,
+  SettingKeys.aaosOnParkPausePlayback: false,
 
   SettingKeys.syncInterval: 10,
   SettingKeys.startPlaybackFromLocalProgress: false,

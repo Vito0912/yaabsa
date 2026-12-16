@@ -5916,6 +5916,43 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingGroupListsByFirstLetter => 'Lange Listen nach Anfangsbuchstaben gruppieren';
 
   @override
+  String get settingAaosGearChangeActions => 'Aktionen bei Gangwechsel';
+
+  @override
+  String get settingAaosGearChangeActionsDescription =>
+      'Automatische Aktionen beim Schalten zwischen Parken (P) und Fahren (D) ausführen';
+
+  @override
+  String get headingAaosOnShiftToDrive => 'Beim Schalten auf Fahren (D)';
+
+  @override
+  String get headingAaosOnShiftToPark => 'Beim Schalten auf Parken (P)';
+
+  @override
+  String get settingAaosActionSyncProgress => 'Fortschritt synchronisieren';
+
+  @override
+  String get settingAaosActionSyncProgressDescription => 'Wiedergabefortschritt an den Server senden';
+
+  @override
+  String get settingAaosActionRefreshProgress => 'Fortschritt aktualisieren';
+
+  @override
+  String get settingAaosActionRefreshProgressDescription => 'Aktuellen Wiedergabefortschritt vom Server abrufen';
+
+  @override
+  String get settingAaosActionResumePlayback => 'Wiedergabe fortsetzen';
+
+  @override
+  String get settingAaosActionResumePlaybackDescription => 'Zuletzt gehörten Eintrag starten oder fortsetzen';
+
+  @override
+  String get settingAaosActionPausePlayback => 'Wiedergabe pausieren';
+
+  @override
+  String get settingAaosActionPausePlaybackDescription => 'Aktive Audiowiedergabe pausieren';
+
+  @override
   String settingGroupListsByFirstLetterDescription(String integration) {
     return 'Einträge in langen $integration-Listen alphabetisch gruppieren, damit sie leichter zu durchsuchen sind';
   }

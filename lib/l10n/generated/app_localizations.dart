@@ -9634,6 +9634,78 @@ abstract class AppLocalizations {
   /// **'Group long lists by first letter'**
   String get settingGroupListsByFirstLetter;
 
+  /// Navigation label for Android Automotive OS gear change action settings
+  ///
+  /// In en, this message translates to:
+  /// **'Gear change actions'**
+  String get settingAaosGearChangeActions;
+
+  /// Supporting text explaining Android Automotive OS gear change actions
+  ///
+  /// In en, this message translates to:
+  /// **'Run automatic actions when shifting between Park and Drive'**
+  String get settingAaosGearChangeActionsDescription;
+
+  /// Section heading for actions triggered when shifting from Park to Drive
+  ///
+  /// In en, this message translates to:
+  /// **'When shifting to Drive'**
+  String get headingAaosOnShiftToDrive;
+
+  /// Section heading for actions triggered when shifting into Park
+  ///
+  /// In en, this message translates to:
+  /// **'When shifting to Park'**
+  String get headingAaosOnShiftToPark;
+
+  /// Toggle label for pushing playback progress to the server on a gear change
+  ///
+  /// In en, this message translates to:
+  /// **'Sync progress'**
+  String get settingAaosActionSyncProgress;
+
+  /// Supporting text explaining the sync progress gear change action
+  ///
+  /// In en, this message translates to:
+  /// **'Push playback progress to the server'**
+  String get settingAaosActionSyncProgressDescription;
+
+  /// Toggle label for fetching playback progress from the server on a gear change
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh progress'**
+  String get settingAaosActionRefreshProgress;
+
+  /// Supporting text explaining the refresh progress gear change action
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch the latest playback progress from the server'**
+  String get settingAaosActionRefreshProgressDescription;
+
+  /// Toggle label for resuming playback when shifting to Drive
+  ///
+  /// In en, this message translates to:
+  /// **'Resume playback'**
+  String get settingAaosActionResumePlayback;
+
+  /// Supporting text explaining the resume playback gear change action
+  ///
+  /// In en, this message translates to:
+  /// **'Start or resume the last played item'**
+  String get settingAaosActionResumePlaybackDescription;
+
+  /// Toggle label for pausing playback when shifting into Park
+  ///
+  /// In en, this message translates to:
+  /// **'Pause playback'**
+  String get settingAaosActionPausePlayback;
+
+  /// Supporting text explaining the pause playback gear change action
+  ///
+  /// In en, this message translates to:
+  /// **'Pause active audio playback'**
+  String get settingAaosActionPausePlaybackDescription;
+
   /// Supporting text explaining alphabetical grouping in a car integration
   ///
   /// In en, this message translates to:

@@ -279,6 +279,11 @@ class MainActivity : AudioServiceFragmentActivity() {
 					notifyAaosOpenSignInIfPending()
 				}
 				"launchMediaCenter" -> handleLaunchMediaCenter(call, result)
+				"setDrivingStateSyncEnabled" -> {
+					val enabled = call.argument<Boolean>("enabled") ?: false
+					AaosDrivingStateBridge.setEnabled(applicationContext, enabled)
+					result.success(null)
+				}
 				else -> result.notImplemented()
 			}
 		}

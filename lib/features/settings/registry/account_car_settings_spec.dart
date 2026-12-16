@@ -19,7 +19,12 @@ String _carIntegrationLabel(SettingsContext ctx) {
 }
 
 List<SettingsPageSpec> buildAccountCarSettingsPages() {
-  return <SettingsPageSpec>[_buildCarIntegrationPage(), _buildCarLibraryPage(), _buildCarPodcastLibraryPage()];
+  return <SettingsPageSpec>[
+    _buildCarIntegrationPage(),
+    _buildAaosGearActionsPage(),
+    _buildCarLibraryPage(),
+    _buildCarPodcastLibraryPage(),
+  ];
 }
 
 SettingsPageSpec _buildCarIntegrationPage() {
@@ -58,6 +63,26 @@ SettingsPageSpec _buildCarIntegrationPage() {
             onTapOverride: (context, ref) async {
               await AaosService.instance.launchMediaCenter(finishActivity: true);
             },
+          ),
+          SettingsNavEntry(
+            id: 'aaos_gear_change_actions_nav',
+            title: (ctx) => ctx.l10n.settingAaosGearChangeActions,
+            description: (ctx) => ctx.l10n.settingAaosGearChangeActionsDescription,
+            keywords: (l10n) => <String>[
+              l10n.settingsAndroidAutomotive,
+              'aaos',
+              'car',
+              'gear',
+              'park',
+              'drive',
+              'sync',
+              'pause',
+              'resume',
+            ],
+            icon: Icons.tune_rounded,
+            scopeOverride: SettingScope.app,
+            targetRoute: SettingsRoutes.androidAutoGearActions,
+            targetPageId: 'account.car.gear_actions',
           ),
         ],
       ),
@@ -102,6 +127,96 @@ SettingsPageSpec _buildCarIntegrationPage() {
             icon: Icons.podcasts_outlined,
             targetRoute: SettingsRoutes.androidAutoPodcastLibrary,
             targetPageId: 'account.car.podcast_library',
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+SettingsPageSpec _buildAaosGearActionsPage() {
+  return SettingsPageSpec(
+    id: 'account.car.gear_actions',
+    parentId: 'account.car',
+    route: SettingsRoutes.androidAutoGearActions,
+    scope: SettingScope.app,
+    icon: Icons.tune_rounded,
+    title: (ctx) => ctx.l10n.settingAaosGearChangeActions,
+    requiresSignIn: true,
+    availability: (ctx) {
+      if (ctx.isAaos) {
+        return const SettingsAvailability.available();
+      }
+
+      return const SettingsAvailability.hidden();
+    },
+    sections: [
+      SettingsSectionSpec(
+        id: 'account.car.gear_actions.drive',
+        title: (ctx) => ctx.l10n.headingAaosOnShiftToDrive,
+        entries: [
+          SettingsToggleEntry(
+            id: 'aaos_on_drive_sync_progress',
+            title: (ctx) => ctx.l10n.settingAaosActionSyncProgress,
+            description: (ctx) => ctx.l10n.settingAaosActionSyncProgressDescription,
+            keywords: (l10n) => <String>[l10n.settingsAndroidAutomotive, 'aaos', 'drive', 'park', 'sync', 'gear'],
+            definition: AppSettingDefs.aaosOnDriveSyncProgress,
+            onChanged: (ref, nextValue) async {
+              await AaosService.instance.syncDrivingStateMonitorWithSettings();
+            },
+          ),
+          SettingsToggleEntry(
+            id: 'aaos_on_drive_refresh_progress',
+            title: (ctx) => ctx.l10n.settingAaosActionRefreshProgress,
+            description: (ctx) => ctx.l10n.settingAaosActionRefreshProgressDescription,
+            keywords: (l10n) => <String>[
+              l10n.settingsAndroidAutomotive,
+              'aaos',
+              'drive',
+              'refresh',
+              'progress',
+              'gear',
+            ],
+            definition: AppSettingDefs.aaosOnDriveRefreshProgress,
+            onChanged: (ref, nextValue) async {
+              await AaosService.instance.syncDrivingStateMonitorWithSettings();
+            },
+          ),
+          SettingsToggleEntry(
+            id: 'aaos_on_drive_resume_playback',
+            title: (ctx) => ctx.l10n.settingAaosActionResumePlayback,
+            description: (ctx) => ctx.l10n.settingAaosActionResumePlaybackDescription,
+            keywords: (l10n) => <String>[l10n.settingsAndroidAutomotive, 'aaos', 'drive', 'resume', 'play', 'gear'],
+            definition: AppSettingDefs.aaosOnDriveResumePlayback,
+            onChanged: (ref, nextValue) async {
+              await AaosService.instance.syncDrivingStateMonitorWithSettings();
+            },
+          ),
+        ],
+      ),
+      SettingsSectionSpec(
+        id: 'account.car.gear_actions.park',
+        title: (ctx) => ctx.l10n.headingAaosOnShiftToPark,
+        entries: [
+          SettingsToggleEntry(
+            id: 'aaos_on_park_sync_progress',
+            title: (ctx) => ctx.l10n.settingAaosActionSyncProgress,
+            description: (ctx) => ctx.l10n.settingAaosActionSyncProgressDescription,
+            keywords: (l10n) => <String>[l10n.settingsAndroidAutomotive, 'aaos', 'park', 'sync', 'gear'],
+            definition: AppSettingDefs.aaosOnParkSyncProgress,
+            onChanged: (ref, nextValue) async {
+              await AaosService.instance.syncDrivingStateMonitorWithSettings();
+            },
+          ),
+          SettingsToggleEntry(
+            id: 'aaos_on_park_pause_playback',
+            title: (ctx) => ctx.l10n.settingAaosActionPausePlayback,
+            description: (ctx) => ctx.l10n.settingAaosActionPausePlaybackDescription,
+            keywords: (l10n) => <String>[l10n.settingsAndroidAutomotive, 'aaos', 'park', 'pause', 'gear'],
+            definition: AppSettingDefs.aaosOnParkPausePlayback,
+            onChanged: (ref, nextValue) async {
+              await AaosService.instance.syncDrivingStateMonitorWithSettings();
+            },
           ),
         ],
       ),

@@ -192,7 +192,30 @@ Stream<bool> serverStatus(Ref ref) async* {
   yield* controller.stream;
 }
 
-Future<void> _onServerReachable(Ref ref, {required bool reconnected}) async {
+Future<void> replayPendingOfflineSyncs(ProviderContainer container, {String reason = 'manual_flush'}) {
+  return _replayOfflineSyncBacklog(
+    db: container.read(appDatabaseProvider),
+    sessionRepository: container.read(sessionRepositoryProvider),
+    bookmarksNotifier: container.read(userBookmarksProvider.notifier),
+    logMessage: 'Flushing offline sync backlog ($reason)',
+  );
+}
+
+Future<void> _onServerReachable(Ref ref, {required bool reconnected}) {
+  return _replayOfflineSyncBacklog(
+    db: ref.read(appDatabaseProvider),
+    sessionRepository: ref.read(sessionRepositoryProvider),
+    bookmarksNotifier: ref.read(userBookmarksProvider.notifier),
+    logMessage: reconnected ? 'Reconnected to server' : 'Server reachable, checking offline sync backlog',
+  );
+}
+
+Future<void> _replayOfflineSyncBacklog({
+  required AppDatabase db,
+  required SessionRepository sessionRepository,
+  required UserBookmarksNotifier bookmarksNotifier,
+  required String logMessage,
+}) async {
   if (_isSyncReplayInProgress) {
     logger(
       'Sync replay already running, skipping duplicate trigger.',
@@ -205,14 +228,8 @@ Future<void> _onServerReachable(Ref ref, {required bool reconnected}) async {
   _isSyncReplayInProgress = true;
 
   try {
-    logger(
-      reconnected ? 'Reconnected to server' : 'Server reachable, checking offline sync backlog',
-      tag: 'ServerStatusProvider',
-      level: InfoLevel.debug,
-    );
+    logger(logMessage, tag: 'ServerStatusProvider', level: InfoLevel.debug);
 
-    final AppDatabase db = ref.read(appDatabaseProvider);
-    final sessionRepository = ref.read(sessionRepositoryProvider);
     final users = await db.getAllStoredUsersMetadata();
     final userIds = users.map((user) => user.id).toSet();
 
@@ -244,14 +261,14 @@ Future<void> _onServerReachable(Ref ref, {required bool reconnected}) async {
       }
     }
 
-    final bookmarkSyncCount = await ref.read(userBookmarksProvider.notifier).syncPendingMutations();
+    final bookmarkSyncCount = await bookmarksNotifier.syncPendingMutations();
     if (bookmarkSyncCount > 0) {
       logger(
         'Synced $bookmarkSyncCount queued bookmark mutations.',
         tag: 'ServerStatusProvider',
         level: InfoLevel.debug,
       );
-      await ref.read(userBookmarksProvider.notifier).refresh();
+      await bookmarksNotifier.refresh();
     }
   } finally {
     _isSyncReplayInProgress = false;
