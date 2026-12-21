@@ -149,7 +149,7 @@ class WearAudioHandler extends BaseAudioHandler {
       return;
     }
     try {
-      await seek(target);
+      await _seek(target, userInitiated: false);
     } catch (error) {
       logger('Could not follow remote watch progress: $error', tag: 'WearAudio');
     }
@@ -348,7 +348,9 @@ class WearAudioHandler extends BaseAudioHandler {
   }
 
   @override
-  Future<void> seek(Duration position) async {
+  Future<void> seek(Duration position) => _seek(position, userInitiated: true);
+
+  Future<void> _seek(Duration position, {required bool userInitiated}) async {
     final media = _media;
     if (media == null) {
       return;
@@ -357,8 +359,13 @@ class WearAudioHandler extends BaseAudioHandler {
     if (target > media.totalDuration) {
       target = media.totalDuration;
     }
+    final changedWhilePaused = userInitiated && !_player.playing && target != this.position;
     final index = media.getIndexForDuration(target);
     await _player.seek(target - media.offsetForTrack(index), index: index);
+
+    if (changedWhilePaused && !_disposed && identical(media, _media)) {
+      _syncService.markProgressDirty();
+    }
   }
 
   @override

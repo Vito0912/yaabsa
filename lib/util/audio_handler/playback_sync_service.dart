@@ -49,7 +49,7 @@ class PlaybackSyncService {
     _currentSegmentStartTime = null;
     _reachabilitySubscription = _ref.listen<bool>(serverReachabilityProvider, (previous, next) {
       if (previous == false && next && !_disposed) {
-        unawaited(_enqueueSync(force: true));
+        unawaited(syncNow());
       }
     });
 
