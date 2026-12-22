@@ -100,7 +100,7 @@
   "@startupUnableToStartTitle": {
     "description": "Title shown on the startup error screen when app initialization fails"
   },
-  "startupAudioServiceError": "Impossibile avviare il servizio audio. Chiudi e riavvia l'app",
+  "startupAudioServiceError": "Impossibile avviare il servizio audio. Chiudi e riavvia l’app",
   "@startupAudioServiceError": {
     "description": "Message shown on the startup error screen when the audio service fails"
   },
@@ -286,7 +286,7 @@
   "@librarySubtitleModeChooseFields": {
     "description": "Option that lets the user choose which subtitle details appear under library content"
   },
-  "librarySubtitleModeAutomaticDescription": "Mostra le informazioni in base all'ordinamento attuale",
+  "librarySubtitleModeAutomaticDescription": "Mostra le informazioni in base all’ordinamento attuale",
   "@librarySubtitleModeAutomaticDescription": {
     "description": "Explanation of automatic subtitle field selection in subtitle settings"
   },
@@ -320,7 +320,7 @@
   },
   "fieldPublishedYear": "Anno di pubblicazione",
   "@fieldPublishedYear": {
-    "description": "Field option for showing a book's publication year in library subtitles"
+    "description": "Field option for showing a book’s publication year in library subtitles"
   },
   "fieldNarrator": "Narratore",
   "@fieldNarrator": {
@@ -402,11 +402,11 @@
   "@playbackPlayLastPlayed": {
     "description": "Label for an action in the tray menu that resumes the most recently played item"
   },
-  "trayQuitApp": "Esci dall'app",
+  "trayQuitApp": "Esci dall’app",
   "@trayQuitApp": {
     "description": "Label for the desktop tray action that closes yaabsa"
   },
-  "aaosInactiveStatus": "L'integrazione con Android Automotive non è attiva",
+  "aaosInactiveStatus": "L’integrazione con Android Automotive non è attiva",
   "@aaosInactiveStatus": {
     "description": "Status shown in automotive settings when the Android Automotive integration is inactive"
   },
@@ -441,19 +441,19 @@
       }
     }
   },
-  "downloadLocationDocumentsFallback": "Cartella documenti dell'app (alternativa)",
+  "downloadLocationDocumentsFallback": "Cartella documenti dell’app (alternativa)",
   "@downloadLocationDocumentsFallback": {
     "description": "Description of the app documents folder used when the system Downloads folder is unavailable"
   },
-  "downloadLocationPrivateDocuments": "Cartella documenti dell'app (archiviazione privata)",
+  "downloadLocationPrivateDocuments": "Cartella documenti dell’app (archiviazione privata)",
   "@downloadLocationPrivateDocuments": {
     "description": "Description of the private app storage folder used for downloads on Android"
   },
-  "downloadLocationSandboxedDocuments": "Cartella documenti dell'app (isolata dal sistema)",
+  "downloadLocationSandboxedDocuments": "Cartella documenti dell’app (isolata dal sistema)",
   "@downloadLocationSandboxedDocuments": {
     "description": "Description of the operating system sandboxed app documents folder used for downloads"
   },
-  "downloadLocationAppDocuments": "Cartella documenti dell'app",
+  "downloadLocationAppDocuments": "Cartella documenti dell’app",
   "@downloadLocationAppDocuments": {
     "description": "Description of the app documents folder used for downloaded media"
   },
@@ -505,7 +505,7 @@
   "@statusUnableToLoadRetry": {
     "description": "Message below a browse item that can be selected to retry loading"
   },
-  "statusMayTakeTimeToLoad": "Il caricamento potrebbe richiedere un po' di tempo",
+  "statusMayTakeTimeToLoad": "Il caricamento potrebbe richiedere un po’ di tempo",
   "@statusMayTakeTimeToLoad": {
     "description": "Subtitle warning that a media section may take time to load"
   },
@@ -515,7 +515,7 @@
   },
   "statusLoadingLibrary": "Caricamento libreria",
   "@statusLoadingLibrary": {
-    "description": "Status shown while the app prepares the user's library"
+    "description": "Status shown while the app prepares the user’s library"
   },
   "errorBrowseNotReady": "La navigazione di Android Automotive non è pronta",
   "@errorBrowseNotReady": {
@@ -790,11 +790,11 @@
   "@readerDeviceVoices": {
     "description": "Name of the built-in speech engine in the voice selector"
   },
-  "validationRequestHeadersRequired": "Nome e valore dell'intestazione sono obbligatori",
+  "validationRequestHeadersRequired": "Nome e valore dell’intestazione sono obbligatori",
   "@validationRequestHeadersRequired": {
     "description": "Validation message shown when a request header is missing its name or value"
   },
-  "validationRequestHeadersInvalid": "Inserisci un nome e un valore validi per l'intestazione",
+  "validationRequestHeadersInvalid": "Inserisci un nome e un valore validi per l’intestazione",
   "@validationRequestHeadersInvalid": {
     "description": "Validation message shown when a request header contains invalid characters"
   },
@@ -1054,7 +1054,7 @@
   "@audioFileModeFromCurrent": {
     "description": "Option that downloads the current audio file and later files"
   },
-  "errorDownloadSessionChanged": "L'account connesso è cambiato. Riprova il download",
+  "errorDownloadSessionChanged": "L’account connesso è cambiato. Riprova il download",
   "@errorDownloadSessionChanged": {
     "description": "Error shown when the active account changes while a download is being prepared"
   },
@@ -1245,7 +1245,7 @@
       }
     }
   },
-  "sessionDeletePrompt": "{count, plural, =1{Eliminare questa sessione? L'operazione non può essere annullata} other{Eliminare le {count} sessioni selezionate? L'operazione non può essere annullata}}",
+  "sessionDeletePrompt": "{count, plural, =1{Eliminare questa sessione? L’operazione non può essere annullata} other{Eliminare le {count} sessioni selezionate? L’operazione non può essere annullata}}",
   "@sessionDeletePrompt": {
     "description": "Confirmation prompt asking whether to permanently delete one or more listening sessions",
     "placeholders": {
@@ -1269,7 +1269,7 @@
   "@sessionAllEpisodes": {
     "description": "Option that includes sessions for every episode"
   },
-  "errorCouldNotLoadUser": "Impossibile caricare l'utente",
+  "errorCouldNotLoadUser": "Impossibile caricare l’utente",
   "@errorCouldNotLoadUser": {
     "description": "Error shown when user information cannot be loaded for session history"
   },
@@ -1362,7 +1362,7 @@
   "@errorConnectionUnavailable": {
     "description": "Error shown when a screen requires a server connection that is unavailable"
   },
-  "errorAdminLibraryStatistics": "Le statistiche dell'intera libreria sono disponibili solo per gli amministratori",
+  "errorAdminLibraryStatistics": "Le statistiche dell’intera libreria sono disponibili solo per gli amministratori",
   "@errorAdminLibraryStatistics": {
     "description": "Message shown when a non-administrator opens server library statistics"
   },
@@ -1453,7 +1453,7 @@
   "@sessionDeleteSharedTitle": {
     "description": "Title of a confirmation dialog for deleting a shared listening session"
   },
-  "sessionDeleteSharedPrompt": "Eliminare definitivamente questa sessione condivisa? L'operazione non può essere annullata",
+  "sessionDeleteSharedPrompt": "Eliminare definitivamente questa sessione condivisa? L’operazione non può essere annullata",
   "@sessionDeleteSharedPrompt": {
     "description": "Confirmation prompt asking whether to permanently delete a shared listening session"
   },
@@ -1489,7 +1489,7 @@
   "@booksNoneSelected": {
     "description": "Empty state shown in the selected books panel"
   },
-  "deleteAudiobookTitle": "{count, plural, =1{Eliminare l'audiolibro?} other{Eliminare gli audiolibri?}}",
+  "deleteAudiobookTitle": "{count, plural, =1{Eliminare l’audiolibro?} other{Eliminare gli audiolibri?}}",
   "@deleteAudiobookTitle": {
     "description": "Title of a confirmation dialog for deleting one or more audiobooks",
     "placeholders": {
@@ -1500,7 +1500,7 @@
       }
     }
   },
-  "deleteAudiobookWarning": "{count, plural, =1{Questa azione rimuoverà l'audiolibro da Audiobookshelf e non può essere annullata} other{Questa azione rimuoverà {count} audiolibri da Audiobookshelf e non può essere annullata}}",
+  "deleteAudiobookWarning": "{count, plural, =1{Questa azione rimuoverà l’audiolibro da Audiobookshelf e non può essere annullata} other{Questa azione rimuoverà {count} audiolibri da Audiobookshelf e non può essere annullata}}",
   "@deleteAudiobookWarning": {
     "description": "Warning shown before one or more audiobooks are deleted from Audiobookshelf",
     "placeholders": {
@@ -1512,7 +1512,7 @@
       }
     }
   },
-  "deleteModePrompt": "Scegli un'opzione di eliminazione",
+  "deleteModePrompt": "Scegli un’opzione di eliminazione",
   "@deleteModePrompt": {
     "description": "Prompt asking the user to choose what to remove when deleting an audiobook"
   },
@@ -1651,15 +1651,15 @@
   "@errorElevenLabsApiKeyRejected": {
     "description": "Error shown when ElevenLabs does not accept the saved API key"
   },
-  "errorElevenLabsModelsReadPermission": "Questa chiave non può elencare i modelli. Abilita l'autorizzazione di lettura Modelli o usa un modello disponibile",
+  "errorElevenLabsModelsReadPermission": "Questa chiave non può elencare i modelli. Abilita l’autorizzazione di lettura Modelli o usa un modello disponibile",
   "@errorElevenLabsModelsReadPermission": {
     "description": "Error shown when the API key cannot list speech models"
   },
-  "errorElevenLabsVoicesReadPermission": "Questa chiave non può elencare le voci. Abilita l'autorizzazione di lettura Voci o inserisci un ID voce",
+  "errorElevenLabsVoicesReadPermission": "Questa chiave non può elencare le voci. Abilita l’autorizzazione di lettura Voci o inserisci un ID voce",
   "@errorElevenLabsVoicesReadPermission": {
     "description": "Error shown when the API key cannot list speech voices"
   },
-  "errorElevenLabsSpeechPermission": "Abilita l'autorizzazione Sintesi vocale per questa chiave ElevenLabs",
+  "errorElevenLabsSpeechPermission": "Abilita l’autorizzazione Sintesi vocale per questa chiave ElevenLabs",
   "@errorElevenLabsSpeechPermission": {
     "description": "Error shown when the API key cannot generate speech"
   },
@@ -1703,7 +1703,7 @@
   "@errorElevenLabsUnavailable": {
     "description": "Error shown when the app cannot reach the ElevenLabs service"
   },
-  "errorSecureStorageUnavailable": "Impossibile accedere all'archivio sicuro. Sblocca il portachiavi e riprova",
+  "errorSecureStorageUnavailable": "Impossibile accedere all’archivio sicuro. Sblocca il portachiavi e riprova",
   "@errorSecureStorageUnavailable": {
     "description": "Error shown when the app cannot read the saved speech provider key"
   },
@@ -1735,7 +1735,7 @@
   "@errorElevenLabsModelRequired": {
     "description": "Error shown when the selected ElevenLabs model is unsupported"
   },
-  "errorElevenLabsRequestIdMissing": "ElevenLabs non ha restituito un ID richiesta per l'audio combinato",
+  "errorElevenLabsRequestIdMissing": "ElevenLabs non ha restituito un ID richiesta per l’audio combinato",
   "@errorElevenLabsRequestIdMissing": {
     "description": "Error shown when ElevenLabs does not return an identifier for generated speech"
   },
@@ -1747,7 +1747,7 @@
   "@errorElevenLabsSpeechAudioInvalid": {
     "description": "Error shown when generated speech audio cannot be read"
   },
-  "errorReaderSpeechAudioUnavailable": "Impossibile riprodurre l'audio narrato",
+  "errorReaderSpeechAudioUnavailable": "Impossibile riprodurre l’audio narrato",
   "@errorReaderSpeechAudioUnavailable": {
     "description": "Error shown when the app cannot play audio created by the reader speech engine"
   },
@@ -1823,11 +1823,11 @@
   "@errorCastSeekFailed": {
     "description": "Error shown when a receiver cannot seek within the selected audio"
   },
-  "errorCastPlaybackStartFailed": "Il ricevitore non ha avviato la riproduzione. Controlla il supporto audio e l'uscita",
+  "errorCastPlaybackStartFailed": "Il ricevitore non ha avviato la riproduzione. Controlla il supporto audio e l’uscita",
   "@errorCastPlaybackStartFailed": {
     "description": "Error shown when a receiver does not begin playing the selected audio"
   },
-  "errorCastPlaybackStalled": "Il ricevitore ha interrotto l'avanzamento della riproduzione. Controlla il supporto audio e l'uscita",
+  "errorCastPlaybackStalled": "Il ricevitore ha interrotto l’avanzamento della riproduzione. Controlla il supporto audio e l’uscita",
   "@errorCastPlaybackStalled": {
     "description": "Error shown when playback stops advancing on a receiver"
   },
@@ -2107,7 +2107,7 @@
   "@statsListeningUnavailable": {
     "description": "Message shown when listening totals cannot be loaded"
   },
-  "statsActivityUnavailable": "Impossibile caricare l'attività di ascolto",
+  "statsActivityUnavailable": "Impossibile caricare l’attività di ascolto",
   "@statsActivityUnavailable": {
     "description": "Message shown when listening activity cannot be loaded"
   },
@@ -2115,7 +2115,7 @@
   "@statsAdvancedUnavailable": {
     "description": "Message shown when advanced listening analytics are unavailable"
   },
-  "statsYearUnavailable": "Nessun dato di riepilogo annuale disponibile per quest'anno",
+  "statsYearUnavailable": "Nessun dato di riepilogo annuale disponibile per quest’anno",
   "@statsYearUnavailable": {
     "description": "Message shown when the selected year has no listening summary"
   },
@@ -2127,11 +2127,11 @@
   "@statsNoRecentSessions": {
     "description": "Message shown when there are no recent listening sessions"
   },
-  "statsNoTopAuthorsYear": "Nessun autore principale disponibile per quest'anno",
+  "statsNoTopAuthorsYear": "Nessun autore principale disponibile per quest’anno",
   "@statsNoTopAuthorsYear": {
     "description": "Message shown when the selected year has no author ranking"
   },
-  "statsNoTopGenresYear": "Nessun genere principale disponibile per quest'anno",
+  "statsNoTopGenresYear": "Nessun genere principale disponibile per quest’anno",
   "@statsNoTopGenresYear": {
     "description": "Message shown when the selected year has no genre ranking"
   },
@@ -2265,7 +2265,7 @@
   "@playerNoMediaToBookmark": {
     "description": "Message shown when there is no active media to bookmark"
   },
-  "playerSleepTimerStart": "Torna all'inizio del timer di spegnimento",
+  "playerSleepTimerStart": "Torna all’inizio del timer di spegnimento",
   "@playerSleepTimerStart": {
     "description": "Tooltip for returning playback to the sleep timer start position"
   },
@@ -2400,7 +2400,7 @@
       }
     }
   },
-  "statsNoTopNarratorsYear": "Nessun narratore principale disponibile per quest'anno",
+  "statsNoTopNarratorsYear": "Nessun narratore principale disponibile per quest’anno",
   "@statsNoTopNarratorsYear": {
     "description": "Message shown when the selected year has no narrator ranking"
   },
@@ -2559,7 +2559,7 @@
   "@statsAchievementTimeTraveler": {
     "description": "Achievement name shown in listening statistics after logging at least 500 hours of total listening time"
   },
-  "statsAchievementListeningLegend": "Leggenda dell'ascolto",
+  "statsAchievementListeningLegend": "Leggenda dell’ascolto",
   "@statsAchievementListeningLegend": {
     "description": "Achievement name shown in listening statistics after logging at least 1,000 hours of total listening time"
   },
@@ -2607,7 +2607,7 @@
   "@statsAchievementDedicatedListener": {
     "description": "Achievement name shown in listening statistics after recording listening activity on 100 or more different days"
   },
-  "statsAchievementYearRoundListener": "Ascoltatore tutto l'anno",
+  "statsAchievementYearRoundListener": "Ascoltatore tutto l’anno",
   "@statsAchievementYearRoundListener": {
     "description": "Achievement name shown in listening statistics after recording listening activity on 365 or more different days"
   },
@@ -2691,7 +2691,7 @@
   "@statsAchievementSettlingIn": {
     "description": "Achievement name shown in listening statistics after recording a single session lasting at least 15 minutes"
   },
-  "statsAchievementHalfHourHero": "Eroe della mezz'ora",
+  "statsAchievementHalfHourHero": "Eroe della mezz’ora",
   "@statsAchievementHalfHourHero": {
     "description": "Achievement name shown in listening statistics after recording a single session lasting at least 30 minutes"
   },
@@ -2983,7 +2983,7 @@
   "@uploading": {
     "description": "Status shown while an upload is in progress"
   },
-  "uploadWaitingForServer": "Caricamento completato. In attesa dell'elaborazione del server…",
+  "uploadWaitingForServer": "Caricamento completato. In attesa dell’elaborazione del server…",
   "@uploadWaitingForServer": {
     "description": "Status shown after file transfer while the server processes the upload"
   },
@@ -3267,7 +3267,7 @@
   "@authWatchConnected": {
     "description": "Status shown after a Wear OS watch connects"
   },
-  "authOpenIdRedirect": "Continua nel browser per completare l'accesso OpenID Connect",
+  "authOpenIdRedirect": "Continua nel browser per completare l’accesso OpenID Connect",
   "@authOpenIdRedirect": {
     "description": "Message shown while an OpenID Connect sign in is handed to the browser"
   },
@@ -3318,7 +3318,7 @@
   "@authCodeHint": {
     "description": "Hint for entering an authentication code"
   },
-  "authCameraUnavailable": "Accesso alla fotocamera non disponibile. Consenti l'accesso nelle impostazioni del dispositivo oppure incolla il codice",
+  "authCameraUnavailable": "Accesso alla fotocamera non disponibile. Consenti l’accesso nelle impostazioni del dispositivo oppure incolla il codice",
   "@authCameraUnavailable": {
     "description": "Message shown when the QR scanner cannot access the camera"
   },
@@ -3354,7 +3354,7 @@
   "@validationServerAddressRequired": {
     "description": "Validation message shown when the server address is invalid"
   },
-  "errorLocalLoginDisabled": "L'accesso locale è disabilitato su questo server. Usa OpenID Connect",
+  "errorLocalLoginDisabled": "L’accesso locale è disabilitato su questo server. Usa OpenID Connect",
   "@errorLocalLoginDisabled": {
     "description": "Message shown when the server does not allow username and password sign in"
   },
@@ -3362,11 +3362,11 @@
   "@validationApiKeyRequired": {
     "description": "Validation message shown when the API key field is empty"
   },
-  "errorApiKeyInvalidResponse": "L'accesso con chiave API ha restituito una risposta non valida",
+  "errorApiKeyInvalidResponse": "L’accesso con chiave API ha restituito una risposta non valida",
   "@errorApiKeyInvalidResponse": {
     "description": "Message shown when API key authentication returns incomplete account data"
   },
-  "errorInitialPasswordUnavailable": "La password iniziale non è disponibile. Inserisci manualmente la password dell'account",
+  "errorInitialPasswordUnavailable": "La password iniziale non è disponibile. Inserisci manualmente la password dell’account",
   "@errorInitialPasswordUnavailable": {
     "description": "Message shown when an imported code has no initial password"
   },
@@ -3382,11 +3382,11 @@
   "@authGuestPasswordWarning": {
     "description": "Confirmation message shown before signing in with a guest password that cannot be changed"
   },
-  "errorWatchTokenMissing": "Il server non ha restituito un token di accesso per l'orologio",
+  "errorWatchTokenMissing": "Il server non ha restituito un token di accesso per l’orologio",
   "@errorWatchTokenMissing": {
     "description": "Message shown when watch pairing cannot obtain an account token"
   },
-  "errorWatchCredentialSendFailed": "Impossibile inviare i dati di accesso all'orologio. Assicurati che sia in attesa e riprova",
+  "errorWatchCredentialSendFailed": "Impossibile inviare i dati di accesso all’orologio. Assicurati che sia in attesa e riprova",
   "@errorWatchCredentialSendFailed": {
     "description": "Message shown when account details cannot be sent during watch pairing"
   },
@@ -3394,7 +3394,7 @@
   "@errorOpenIdDisabled": {
     "description": "Message shown when the server does not allow OpenID Connect sign in"
   },
-  "errorOpenIdStartFailed": "Impossibile avviare l'accesso OpenID Connect: {error}",
+  "errorOpenIdStartFailed": "Impossibile avviare l’accesso OpenID Connect: {error}",
   "@errorOpenIdStartFailed": {
     "description": "Message shown when OpenID Connect sign in cannot start",
     "placeholders": {
@@ -3405,7 +3405,7 @@
       }
     }
   },
-  "authHeaderNameDuplicate": "Esiste già un'intestazione con questo nome",
+  "authHeaderNameDuplicate": "Esiste già un’intestazione con questo nome",
   "@authHeaderNameDuplicate": {
     "description": "Validation message shown when a custom request header name is duplicated"
   },
@@ -3572,11 +3572,11 @@
   "@errorPodcastAlreadyInLibrary": {
     "description": "Message shown when a podcast cannot be added because it already exists"
   },
-  "errorPodcastFeedUrlMissing": "Questo risultato non ha un URL feed RSS. Incolla direttamente l'URL del feed",
+  "errorPodcastFeedUrlMissing": "Questo risultato non ha un URL feed RSS. Incolla direttamente l’URL del feed",
   "@errorPodcastFeedUrlMissing": {
     "description": "Message shown when a podcast search result has no feed address"
   },
-  "errorPodcastFeedUnreadable": "Impossibile leggere questo feed RSS. Controlla l'URL e riprova",
+  "errorPodcastFeedUnreadable": "Impossibile leggere questo feed RSS. Controlla l’URL e riprova",
   "@errorPodcastFeedUnreadable": {
     "description": "Message shown when a podcast feed cannot be loaded"
   },
@@ -3894,7 +3894,7 @@
   "@actionSelect": {
     "description": "Label for selecting one or more items"
   },
-  "downloadDeletePrompt": "Eliminare {count, plural, =1{questo download dall'archivio locale e rimuoverlo dai Download?} other{questi {count} download dall'archivio locale e rimuoverli dai Download?}}",
+  "downloadDeletePrompt": "Eliminare {count, plural, =1{questo download dall’archivio locale e rimuoverlo dai Download?} other{questi {count} download dall’archivio locale e rimuoverli dai Download?}}",
   "@downloadDeletePrompt": {
     "description": "Confirmation prompt shown before downloaded media is removed from local storage",
     "placeholders": {
@@ -3980,7 +3980,7 @@
   "@statusPodcastLibraryNoFolders": {
     "description": "Guidance shown when podcast search cannot run because the library has no folders"
   },
-  "podcastSearchEmptyPrompt": "Cerca per nome del podcast o incolla l'URL di un feed RSS per aggiungerne uno",
+  "podcastSearchEmptyPrompt": "Cerca per nome del podcast o incolla l’URL di un feed RSS per aggiungerne uno",
   "@podcastSearchEmptyPrompt": {
     "description": "Guidance shown before podcast search results are available"
   },
@@ -4012,7 +4012,7 @@
   "@headingListeningSessions": {
     "description": "Heading for listening session lists, including the admin library session section"
   },
-  "headingYearInRewind": "Riepilogo dell'anno",
+  "headingYearInRewind": "Riepilogo dell’anno",
   "@headingYearInRewind": {
     "description": "Heading for the yearly listening recap section"
   },
@@ -4126,7 +4126,7 @@
   "@aaosOpenMediaCenter": {
     "description": "Label for opening the Android Automotive media app"
   },
-  "wearPairingNoPhoneConnected": "Nessun telefono connesso. Connetti l'orologio al telefono e riprova",
+  "wearPairingNoPhoneConnected": "Nessun telefono connesso. Connetti l’orologio al telefono e riprova",
   "@wearPairingNoPhoneConnected": {
     "description": "Error shown when watch pairing cannot find a phone"
   },
@@ -4182,7 +4182,7 @@
   "@readerLoadingEbookFiles": {
     "description": "Status shown while local ebook files are prepared for reading"
   },
-  "errorMissingEbookToken": "Token di autenticazione mancante per il caricamento dell'e-book",
+  "errorMissingEbookToken": "Token di autenticazione mancante per il caricamento dell’e-book",
   "@errorMissingEbookToken": {
     "description": "Error shown when ebook files cannot be loaded without an account token"
   },
@@ -4361,7 +4361,7 @@
       }
     }
   },
-  "readerNoSearchMatches": "Nessuna corrispondenza trovata. Prova un'altra parola o frase",
+  "readerNoSearchMatches": "Nessuna corrispondenza trovata. Prova un’altra parola o frase",
   "@readerNoSearchMatches": {
     "description": "Empty state shown when reader search finds no matches"
   },
@@ -4859,7 +4859,7 @@
   "@readerSpeechLanguageUnsupported": {
     "description": "Validation error shown when a speech model does not support the preferred language"
   },
-  "errorAnnotationUpdateFailed": "Impossibile aggiornare l'annotazione",
+  "errorAnnotationUpdateFailed": "Impossibile aggiornare l’annotazione",
   "@errorAnnotationUpdateFailed": {
     "description": "Error shown when an annotation cannot be edited or removed"
   },
@@ -5373,7 +5373,7 @@
   "@alignmentEnd": {
     "description": "Text alignment option that aligns content with the reading direction end"
   },
-  "playerCoverFitHeight": "Adatta all'altezza",
+  "playerCoverFitHeight": "Adatta all’altezza",
   "@playerCoverFitHeight": {
     "description": "Cover fitting option that scales the image to the available height"
   },
@@ -5393,7 +5393,7 @@
   "@playerSeekTimeBelowSeekBar": {
     "description": "Option for showing seek times below the player seek bar"
   },
-  "playerSeekTimeUnderAppBar": "Sotto la barra dell'app",
+  "playerSeekTimeUnderAppBar": "Sotto la barra dell’app",
   "@playerSeekTimeUnderAppBar": {
     "description": "Option for showing seek times below the player app bar"
   },
@@ -5671,7 +5671,7 @@
       }
     }
   },
-  "hintSignInToViewActivity": "Accedi per visualizzare l'attività di riproduzione",
+  "hintSignInToViewActivity": "Accedi per visualizzare l’attività di riproduzione",
   "@hintSignInToViewActivity": {
     "description": "Prompt shown when playback activity is unavailable without an active account"
   },
@@ -5679,7 +5679,7 @@
   "@statusNoPlaybackActivityYet": {
     "description": "Empty state shown when no playback activity has been recorded"
   },
-  "hintPlaybackActivityWillAppear": "L'attività di riproduzione, timer di spegnimento e sincronizzazione apparirà qui",
+  "hintPlaybackActivityWillAppear": "L’attività di riproduzione, timer di spegnimento e sincronizzazione apparirà qui",
   "@hintPlaybackActivityWillAppear": {
     "description": "Supporting text shown below the empty playback activity state"
   },
@@ -5742,7 +5742,7 @@
   "@statusAddingBookmark": {
     "description": "Button label shown while a bookmark is being saved"
   },
-  "errorBookmarkPlaybackRequired": "Ascolta ancora un po' prima di creare un segnalibro",
+  "errorBookmarkPlaybackRequired": "Ascolta ancora un po’ prima di creare un segnalibro",
   "@errorBookmarkPlaybackRequired": {
     "description": "Message shown when the current playback position is too close to the beginning for a bookmark"
   },
@@ -5777,7 +5777,7 @@
   "@statusBookmarkDeleted": {
     "description": "Confirmation shown after a bookmark is deleted"
   },
-  "confirmDeleteBookmarkAt": "Rimuovere il segnalibro a {position}? L'operazione non può essere annullata",
+  "confirmDeleteBookmarkAt": "Rimuovere il segnalibro a {position}? L’operazione non può essere annullata",
   "@confirmDeleteBookmarkAt": {
     "description": "Confirmation prompt asking whether to permanently delete a bookmark at a playback position",
     "placeholders": {
@@ -6149,7 +6149,7 @@
   "@settingsBackupTitle": {
     "description": "Label for settings backup in settings search results and on its settings page"
   },
-  "settingsBackupDescription": "Importa o esporta le preferenze dell'app e i layout del player",
+  "settingsBackupDescription": "Importa o esporta le preferenze dell’app e i layout del player",
   "@settingsBackupDescription": {
     "description": "Supporting text explaining settings backup in settings search results and on its settings page"
   },
@@ -6157,7 +6157,7 @@
   "@settingRefreshProgressOnResume": {
     "description": "Label for refresh progress on resume in settings search results and on its settings page"
   },
-  "settingRefreshProgressOnResumeDescription": "Aggiorna l'avanzamento di libri ed episodi quando l'app torna in primo piano",
+  "settingRefreshProgressOnResumeDescription": "Aggiorna l’avanzamento di libri ed episodi quando l’app torna in primo piano",
   "@settingRefreshProgressOnResumeDescription": {
     "description": "Supporting text explaining refresh progress on resume in settings search results and on its settings page"
   },
@@ -6165,7 +6165,7 @@
   "@settingDisableFdkAacDecoder": {
     "description": "Label for disable fdk aac decoder in settings search results and on its settings page"
   },
-  "settingDisableFdkAacDecoderDescription": "Evita arresti anomali nel decoder FDK AAC. Riavvia l'app per applicare",
+  "settingDisableFdkAacDecoderDescription": "Evita arresti anomali nel decoder FDK AAC. Riavvia l’app per applicare",
   "@settingDisableFdkAacDecoderDescription": {
     "description": "Supporting text explaining disable fdk aac decoder in settings search results and on its settings page"
   },
@@ -6177,7 +6177,7 @@
   "@settingServerManagementDescription": {
     "description": "Supporting text explaining server management in settings search results and on its settings page"
   },
-  "settingTimelineModeDescription": "Scegli se la barra di avanzamento segue un capitolo, l'intero audiolibro o entrambi",
+  "settingTimelineModeDescription": "Scegli se la barra di avanzamento segue un capitolo, l’intero audiolibro o entrambi",
   "@settingTimelineModeDescription": {
     "description": "Supporting text explaining timeline mode in settings search results and on its settings page"
   },
@@ -6209,7 +6209,7 @@
   "@settingRememberPlaybackSpeedPerBook": {
     "description": "Label for remember playback speed per book in settings search results and on its settings page"
   },
-  "settingRememberPlaybackSpeedPerBookDescription": "Ogni libro ricorda la propria velocità e i nuovi libri iniziano con l'ultima velocità usata",
+  "settingRememberPlaybackSpeedPerBookDescription": "Ogni libro ricorda la propria velocità e i nuovi libri iniziano con l’ultima velocità usata",
   "@settingRememberPlaybackSpeedPerBookDescription": {
     "description": "Supporting text explaining remember playback speed per book in settings search results and on its settings page"
   },
@@ -6217,7 +6217,7 @@
   "@settingAutoQueue": {
     "description": "Label for auto queue in settings search results and on its settings page"
   },
-  "settingAutoQueueDescription": "Accoda automaticamente i libri successivi all'avvio della riproduzione",
+  "settingAutoQueueDescription": "Accoda automaticamente i libri successivi all’avvio della riproduzione",
   "@settingAutoQueueDescription": {
     "description": "Supporting text explaining auto queue in settings search results and on its settings page"
   },
@@ -6309,11 +6309,11 @@
   "@settingShowSleepTimerMarkerDescription": {
     "description": "Supporting text explaining show sleep timer marker in settings search results and on its settings page"
   },
-  "settingAutoRestartTimerOnPlaybackStart": "Riavvia automaticamente il timer all'avvio",
+  "settingAutoRestartTimerOnPlaybackStart": "Riavvia automaticamente il timer all’avvio",
   "@settingAutoRestartTimerOnPlaybackStart": {
     "description": "Label for auto-restart timer on playback start in settings search results and on its settings page"
   },
-  "settingAutoRestartTimerOnPlaybackStartDescription": "Avvia automaticamente un nuovo timer di spegnimento con l'ultima durata usata all'avvio della riproduzione",
+  "settingAutoRestartTimerOnPlaybackStartDescription": "Avvia automaticamente un nuovo timer di spegnimento con l’ultima durata usata all’avvio della riproduzione",
   "@settingAutoRestartTimerOnPlaybackStartDescription": {
     "description": "Supporting text explaining auto-restart timer on playback start in settings search results and on its settings page"
   },
@@ -6329,7 +6329,7 @@
   "@settingAutoRestartRangeStart": {
     "description": "Label for auto-restart range start in settings search results and on its settings page"
   },
-  "settingAutoRestartRangeStartDescription": "Il riavvio automatico del timer di spegnimento si attiva a quest'ora",
+  "settingAutoRestartRangeStartDescription": "Il riavvio automatico del timer di spegnimento si attiva a quest’ora",
   "@settingAutoRestartRangeStartDescription": {
     "description": "Supporting text explaining auto-restart range start in settings search results and on its settings page"
   },
@@ -6337,7 +6337,7 @@
   "@settingAutoRestartRangeEnd": {
     "description": "Label for auto-restart range end in settings search results and on its settings page"
   },
-  "settingAutoRestartRangeEndDescription": "Il riavvio automatico del timer di spegnimento rimane attivo fino a quest'ora",
+  "settingAutoRestartRangeEndDescription": "Il riavvio automatico del timer di spegnimento rimane attivo fino a quest’ora",
   "@settingAutoRestartRangeEndDescription": {
     "description": "Supporting text explaining auto-restart range end in settings search results and on its settings page"
   },
@@ -6377,7 +6377,7 @@
   "@settingShakeToRewind": {
     "description": "Label for shake to rewind in settings search results and on its settings page"
   },
-  "settingShakeToRewindDescription": "Scuoti durante la riproduzione per riavvolgere dell'intervallo configurato",
+  "settingShakeToRewindDescription": "Scuoti durante la riproduzione per riavvolgere dell’intervallo configurato",
   "@settingShakeToRewindDescription": {
     "description": "Supporting text explaining shake to rewind in settings search results and on its settings page"
   },
@@ -6393,7 +6393,7 @@
   "@settingShakeVibrationFeedback": {
     "description": "Label for shake vibration feedback in settings search results and on its settings page"
   },
-  "settingShakeVibrationFeedbackDescription": "Vibra quando viene attivata un'azione tramite scuotimento",
+  "settingShakeVibrationFeedbackDescription": "Vibra quando viene attivata un’azione tramite scuotimento",
   "@settingShakeVibrationFeedbackDescription": {
     "description": "Supporting text explaining shake vibration feedback in settings search results and on its settings page"
   },
@@ -6417,17 +6417,17 @@
   "@settingCollapseSeries": {
     "description": "Label for collapse series in settings search results and on its settings page"
   },
-  "settingCollapseSeriesDescription": "Raggruppa i libri di una serie in un'unica voce",
+  "settingCollapseSeriesDescription": "Raggruppa i libri di una serie in un’unica voce",
   "@settingCollapseSeriesDescription": {
     "description": "Supporting text explaining collapse series in settings search results and on its settings page"
   },
   "settingRememberLibrarySort": "Ricorda ordinamento libreria",
   "@settingRememberLibrarySort": {
-    "description": "Label for the account setting to remember each library's sort order"
+    "description": "Label for the account setting to remember each library’s sort order"
   },
-  "settingRememberLibrarySortDescription": "Mantieni l'ultimo criterio di ordinamento per ciascuna libreria in questo account",
+  "settingRememberLibrarySortDescription": "Mantieni l’ultimo criterio di ordinamento per ciascuna libreria in questo account",
   "@settingRememberLibrarySortDescription": {
-    "description": "Supporting text for the setting to remember each library's sort order"
+    "description": "Supporting text for the setting to remember each library’s sort order"
   },
   "settingViewSubtitles": "Visualizza sottotitoli",
   "@settingViewSubtitles": {
@@ -6493,7 +6493,7 @@
   "@settingSmartDownloadsDescription": {
     "description": "Supporting text explaining smart downloads in settings search results and on its settings page"
   },
-  "settingLanguageDescription": "Configura la lingua di visualizzazione dell'app",
+  "settingLanguageDescription": "Configura la lingua di visualizzazione dell’app",
   "@settingLanguageDescription": {
     "description": "Supporting text explaining language in settings search results and on its settings page"
   },
@@ -6525,7 +6525,7 @@
   "@settingMediaNotificationType": {
     "description": "Label for media notification type in settings search results and on its settings page"
   },
-  "settingMediaNotificationTypeDescription": "Scegli se l'avanzamento nella notifica segue l'intero libro o il capitolo attuale",
+  "settingMediaNotificationTypeDescription": "Scegli se l’avanzamento nella notifica segue l’intero libro o il capitolo attuale",
   "@settingMediaNotificationTypeDescription": {
     "description": "Supporting text explaining media notification type in settings search results and on its settings page"
   },
@@ -6537,11 +6537,11 @@
   "@settingMediaNotificationActionsDescription": {
     "description": "Supporting text explaining media notification actions in settings search results and on its settings page"
   },
-  "settingAutoPlayLastPlayedOnAppStart": "Riproduci automaticamente l'ultimo elemento all'avvio",
+  "settingAutoPlayLastPlayedOnAppStart": "Riproduci automaticamente l’ultimo elemento all’avvio",
   "@settingAutoPlayLastPlayedOnAppStart": {
     "description": "Label for auto-play last played on app start in settings search results and on its settings page"
   },
-  "settingAutoPlayLastPlayedOnAppStartDescription": "Riprendi l'ultimo elemento ascoltato all'avvio dell'app se non è terminato",
+  "settingAutoPlayLastPlayedOnAppStartDescription": "Riprendi l’ultimo elemento ascoltato all’avvio dell’app se non è terminato",
   "@settingAutoPlayLastPlayedOnAppStartDescription": {
     "description": "Supporting text explaining auto-play last played on app start in settings search results and on its settings page"
   },
@@ -6549,7 +6549,7 @@
   "@settingAlwaysShowMiniPlayer": {
     "description": "Label for always show mini player in settings search results and on its settings page"
   },
-  "settingAlwaysShowMiniPlayerDescription": "Mantieni sempre visibile il mini player per l'elemento riprodotto più di recente",
+  "settingAlwaysShowMiniPlayerDescription": "Mantieni sempre visibile il mini player per l’elemento riprodotto più di recente",
   "@settingAlwaysShowMiniPlayerDescription": {
     "description": "Supporting text explaining always show mini player in settings search results and on its settings page"
   },
@@ -6557,7 +6557,7 @@
   "@settingKeepWebSocketActiveInBackground": {
     "description": "Label for keep websocket active in background in settings search results and on its settings page"
   },
-  "settingKeepWebSocketActiveInBackgroundDescription": "Mantieni l'app connessa in background per sincronizzare gli aggiornamenti (potrebbe aumentare il consumo della batteria)",
+  "settingKeepWebSocketActiveInBackgroundDescription": "Mantieni l’app connessa in background per sincronizzare gli aggiornamenti (potrebbe aumentare il consumo della batteria)",
   "@settingKeepWebSocketActiveInBackgroundDescription": {
     "description": "Supporting text explaining keep websocket active in background in settings search results and on its settings page"
   },
@@ -6617,7 +6617,7 @@
   "@settingReaderFontSizeDescription": {
     "description": "Supporting text explaining reader font size in settings search results and on its settings page"
   },
-  "settingReaderLineSpacingDescription": "Regola l'interlinea del testo del lettore",
+  "settingReaderLineSpacingDescription": "Regola l’interlinea del testo del lettore",
   "@settingReaderLineSpacingDescription": {
     "description": "Supporting text explaining reader line spacing in settings search results and on its settings page"
   },
@@ -6768,7 +6768,7 @@
   "@settingsRemoveAccountTitle": {
     "description": "Confirmation dialog title before removing a saved account from this device"
   },
-  "settingsRemoveAccountPrompt": "Rimuovere l'account salvato per {username} da questo dispositivo?",
+  "settingsRemoveAccountPrompt": "Rimuovere l’account salvato per {username} da questo dispositivo?",
   "@settingsRemoveAccountPrompt": {
     "description": "Confirmation message explaining that a saved account will be removed from this device",
     "placeholders": {
@@ -6790,7 +6790,7 @@
       }
     }
   },
-  "settingsAccountRemovalFailed": "Impossibile rimuovere l'account per {username}",
+  "settingsAccountRemovalFailed": "Impossibile rimuovere l’account per {username}",
   "@settingsAccountRemovalFailed": {
     "description": "Snackbar shown when a saved account could not be removed",
     "placeholders": {
@@ -6863,7 +6863,7 @@
   "@settingsInformationTitle": {
     "description": "Label for opening app version and license information"
   },
-  "settingsInformationDescription": "Versione dell'app, licenze e altre informazioni",
+  "settingsInformationDescription": "Versione dell’app, licenze e altre informazioni",
   "@settingsInformationDescription": {
     "description": "Supporting text for app information and license details"
   },
@@ -6901,11 +6901,11 @@
   },
   "fieldSeriesNumber": "Numero serie",
   "@fieldSeriesNumber": {
-    "description": "Title of the prompt for entering a book's number in a series"
+    "description": "Title of the prompt for entering a book’s number in a series"
   },
   "fieldSequence": "Sequenza",
   "@fieldSequence": {
-    "description": "Label for entering a book's position within a series"
+    "description": "Label for entering a book’s position within a series"
   },
   "hintSeriesSequence": "Ad esempio 1, 2.5 o 03 senza spazi",
   "@hintSeriesSequence": {
@@ -6917,19 +6917,19 @@
   },
   "fieldSubtitle": "Sottotitolo",
   "@fieldSubtitle": {
-    "description": "Label for an item's subtitle in a metadata form"
+    "description": "Label for an item’s subtitle in a metadata form"
   },
   "fieldReleaseDate": "Data di pubblicazione",
   "@fieldReleaseDate": {
-    "description": "Label for a podcast's release date field"
+    "description": "Label for a podcast’s release date field"
   },
   "fieldIsbn": "ISBN",
   "@fieldIsbn": {
-    "description": "Label for an item's ISBN field"
+    "description": "Label for an item’s ISBN field"
   },
   "fieldAsin": "ASIN",
   "@fieldAsin": {
-    "description": "Label for an item's ASIN field"
+    "description": "Label for an item’s ASIN field"
   },
   "fieldFeedUrl": "URL feed",
   "@fieldFeedUrl": {
@@ -6937,7 +6937,7 @@
   },
   "fieldItunesId": "ID iTunes",
   "@fieldItunesId": {
-    "description": "Label for a podcast's iTunes identifier field"
+    "description": "Label for a podcast’s iTunes identifier field"
   },
   "headingMetadata": "Metadati",
   "@headingMetadata": {
@@ -7222,7 +7222,7 @@
   "@operationReloadChapters": {
     "description": "Operation name used when reporting a chapter reload failure"
   },
-  "statusNoAudioTracksForEmbedding": "Nessuna traccia audio disponibile per l'incorporamento dei metadati",
+  "statusNoAudioTracksForEmbedding": "Nessuna traccia audio disponibile per l’incorporamento dei metadati",
   "@statusNoAudioTracksForEmbedding": {
     "description": "Empty state shown when an item has no audio tracks for metadata embedding"
   },
@@ -7234,7 +7234,7 @@
   "@headingChaptersToEmbed": {
     "description": "Heading above chapter markers that will be written to audio files"
   },
-  "settingBackupAudioFilesBeforeEmbedding": "Esegui backup dei file audio prima dell'incorporamento",
+  "settingBackupAudioFilesBeforeEmbedding": "Esegui backup dei file audio prima dell’incorporamento",
   "@settingBackupAudioFilesBeforeEmbedding": {
     "description": "Option to save copies of audio files before embedding metadata"
   },
@@ -7242,7 +7242,7 @@
   "@settingForceChapterEmbedding": {
     "description": "Option to replace existing chapter markers when embedding metadata"
   },
-  "settingForceChapterEmbeddingDescription": "Sostituisci gli indicatori di capitolo esistenti durante l'incorporamento dei metadati",
+  "settingForceChapterEmbeddingDescription": "Sostituisci gli indicatori di capitolo esistenti durante l’incorporamento dei metadati",
   "@settingForceChapterEmbeddingDescription": {
     "description": "Explains the purpose of replacing existing chapter markers during embedding"
   },
@@ -7294,11 +7294,11 @@
   "@actionAddChapters": {
     "description": "Label for adding one or more chapter markers"
   },
-  "hintChapterTitlePattern": "Usa '{n}' per i numeri dei capitoli",
+  "hintChapterTitlePattern": "Usa ’{n}’ per i numeri dei capitoli",
   "@hintChapterTitlePattern": {
     "description": "Hint explaining how to insert chapter numbers into generated titles"
   },
-  "chapterTitlePatternExample": "Capitolo '{n}'",
+  "chapterTitlePatternExample": "Capitolo ’{n}’",
   "@chapterTitlePatternExample": {
     "description": "Example title template used when creating multiple chapter rows"
   },
@@ -7334,7 +7334,7 @@
   "@hintChapterTimeFormat": {
     "description": "Hint showing accepted formats for a chapter start time"
   },
-  "errorValidChapterStart": "Inserisci un'ora di inizio valida",
+  "errorValidChapterStart": "Inserisci un’ora di inizio valida",
   "@errorValidChapterStart": {
     "description": "Validation message shown when a chapter start time is invalid"
   },
@@ -7524,7 +7524,7 @@
   "@actionStopPreview": {
     "description": "Tooltip label for stopping a chapter preview"
   },
-  "errorChapterPreviewUnavailable": "Impossibile riprodurre l'anteprima di questo capitolo",
+  "errorChapterPreviewUnavailable": "Impossibile riprodurre l’anteprima di questo capitolo",
   "@errorChapterPreviewUnavailable": {
     "description": "Error shown when a chapter preview cannot be played"
   },
@@ -7536,7 +7536,7 @@
   "@errorFirstChapterMustStartAtZero": {
     "description": "Validation message shown when the first chapter does not start at zero"
   },
-  "errorChapterStartOutsideBook": "L'inizio deve essere all'interno del libro",
+  "errorChapterStartOutsideBook": "L’inizio deve essere all’interno del libro",
   "@errorChapterStartOutsideBook": {
     "description": "Validation message shown when a chapter starts outside the book duration"
   },
@@ -7576,7 +7576,7 @@
   "@headingSwitchUser": {
     "description": "Title of a confirmation dialog shown before changing the active account during playback"
   },
-  "promptSwitchUserDuringPlayback": "Sei sicuro di voler cambiare utente? L'avanzamento della riproduzione verrà salvato localmente e sincronizzato con il server al riavvio dell'app",
+  "promptSwitchUserDuringPlayback": "Sei sicuro di voler cambiare utente? L’avanzamento della riproduzione verrà salvato localmente e sincronizzato con il server al riavvio dell’app",
   "@promptSwitchUserDuringPlayback": {
     "description": "Confirmation prompt explaining what happens to unsynced playback progress when changing accounts"
   },
@@ -7725,7 +7725,7 @@
   "@actionExportLogs": {
     "description": "Label for exporting the current application logs to a file"
   },
-  "actionScrollToTop": "Scorri fino all'inizio",
+  "actionScrollToTop": "Scorri fino all’inizio",
   "@actionScrollToTop": {
     "description": "Tooltip for moving a scrollable list to its beginning"
   },
@@ -7846,7 +7846,7 @@
   },
   "operationSaveDownloadLocation": "Salvataggio posizione download",
   "@operationSaveDownloadLocation": {
-    "description": "Name of the operation that saves a user's download folder preference"
+    "description": "Name of the operation that saves a user’s download folder preference"
   },
   "headingPermissionVisibility": "Visibilità autorizzazioni",
   "@headingPermissionVisibility": {
@@ -7880,7 +7880,7 @@
   "@permissionEditChapters": {
     "description": "Label for showing or hiding the chapter editor when permitted by the server"
   },
-  "permissionEditChaptersDescription": "Mostra l'editor dei capitoli",
+  "permissionEditChaptersDescription": "Mostra l’editor dei capitoli",
   "@permissionEditChaptersDescription": {
     "description": "Supporting text for the chapter editing visibility setting"
   },
@@ -7896,15 +7896,15 @@
   "@permissionMatchesDescription": {
     "description": "Supporting text for the metadata matching visibility setting"
   },
-  "permissionRequiresEditItems": "Richiede l'autorizzazione per modificare gli elementi",
+  "permissionRequiresEditItems": "Richiede l’autorizzazione per modificare gli elementi",
   "@permissionRequiresEditItems": {
     "description": "Reason shown when a tool visibility setting is disabled without item editing permission"
   },
-  "permissionRequiresDeleteItems": "Richiede l'autorizzazione per eliminare gli elementi",
+  "permissionRequiresDeleteItems": "Richiede l’autorizzazione per eliminare gli elementi",
   "@permissionRequiresDeleteItems": {
     "description": "Reason shown when item deletion visibility is disabled without delete permission"
   },
-  "permissionRequiresUpload": "Richiede l'autorizzazione per caricare",
+  "permissionRequiresUpload": "Richiede l’autorizzazione per caricare",
   "@permissionRequiresUpload": {
     "description": "Reason shown when upload visibility is disabled without upload permission"
   },
@@ -7959,7 +7959,7 @@
   "@statusServerSettingsSaved": {
     "description": "Confirmation shown after the server address or account credentials are saved"
   },
-  "messageLocalServerPreferred": "Quando è disponibile un indirizzo locale, l'app lo preferisce e ripiega sull'indirizzo esterno quando necessario",
+  "messageLocalServerPreferred": "Quando è disponibile un indirizzo locale, l’app lo preferisce e ripiega sull’indirizzo esterno quando necessario",
   "@messageLocalServerPreferred": {
     "description": "Supporting text explaining how local and external server addresses are selected"
   },
@@ -7979,7 +7979,7 @@
   "@actionHidePassword": {
     "description": "Tooltip for hiding a password entered in a secure text field"
   },
-  "errorCredentialValidationNoData": "Il server non ha restituito i dati dell'account",
+  "errorCredentialValidationNoData": "Il server non ha restituito i dati dell’account",
   "@errorCredentialValidationNoData": {
     "description": "Error shown when credential validation succeeds without returning account information"
   },
@@ -8045,7 +8045,7 @@
   "@headingRemoveProfile": {
     "description": "Title of a confirmation dialog for removing a saved profile"
   },
-  "smartDownloadRemoveProfilePrompt": "Rimuovere “{name}” ed eliminare i relativi download gestiti? I download condivisi con un'altra regola verranno mantenuti",
+  "smartDownloadRemoveProfilePrompt": "Rimuovere “{name}” ed eliminare i relativi download gestiti? I download condivisi con un’altra regola verranno mantenuti",
   "@smartDownloadRemoveProfilePrompt": {
     "description": "Confirmation prompt explaining which managed downloads are deleted when a profile is removed",
     "placeholders": {
@@ -8114,7 +8114,7 @@
       }
     }
   },
-  "smartDownloadAfterListening": "Scarica dopo l'ascolto",
+  "smartDownloadAfterListening": "Scarica dopo l’ascolto",
   "@smartDownloadAfterListening": {
     "description": "Source option that selects items based on their listening progress"
   },
@@ -8130,7 +8130,7 @@
   "@settingCheckForAppUpdates": {
     "description": "Label for checking for yaabsa releases when the app starts"
   },
-  "settingCheckForAppUpdatesDescription": "Controlla le nuove versioni di yaabsa all'avvio dell'app. Contatta GitHub",
+  "settingCheckForAppUpdatesDescription": "Controlla le nuove versioni di yaabsa all’avvio dell’app. Contatta GitHub",
   "@settingCheckForAppUpdatesDescription": {
     "description": "Supporting text explaining that update checks contact GitHub"
   },
@@ -8217,7 +8217,7 @@
   "@permissionCachingRequired": {
     "description": "Disabled reason shown when cache options require caching to be enabled"
   },
-  "warningCacheMayAffectMultipleDevices": "L'abilitazione può causare comportamenti imprevisti su più dispositivi",
+  "warningCacheMayAffectMultipleDevices": "L’abilitazione può causare comportamenti imprevisti su più dispositivi",
   "@warningCacheMayAffectMultipleDevices": {
     "description": "Warning shown for an aggressive cache rule that may behave differently across devices"
   },
@@ -8238,7 +8238,7 @@
   },
   "headingIntegrationSectionSettings": "Impostazioni {section} {integration}",
   "@headingIntegrationSectionSettings": {
-    "description": "Page title for a media section's settings within a car integration",
+    "description": "Page title for a media section’s settings within a car integration",
     "placeholders": {
       "integration": {
         "type": "String",
@@ -8280,7 +8280,7 @@
   "@settingAaosActionSyncProgress": {
     "description": "Toggle label for pushing playback progress to the server on a gear change"
   },
-  "settingAaosActionSyncProgressDescription": "Invia l'avanzamento della riproduzione al server",
+  "settingAaosActionSyncProgressDescription": "Invia l’avanzamento della riproduzione al server",
   "@settingAaosActionSyncProgressDescription": {
     "description": "Supporting text explaining the sync progress gear change action"
   },
@@ -8288,7 +8288,7 @@
   "@settingAaosActionRefreshProgress": {
     "description": "Toggle label for fetching playback progress from the server on a gear change"
   },
-  "settingAaosActionRefreshProgressDescription": "Recupera l'ultimo avanzamento di riproduzione dal server",
+  "settingAaosActionRefreshProgressDescription": "Recupera l’ultimo avanzamento di riproduzione dal server",
   "@settingAaosActionRefreshProgressDescription": {
     "description": "Supporting text explaining the refresh progress gear change action"
   },
@@ -8296,7 +8296,7 @@
   "@settingAaosActionResumePlayback": {
     "description": "Toggle label for resuming playback when shifting to Drive"
   },
-  "settingAaosActionResumePlaybackDescription": "Avvia o riprendi l'ultimo elemento riprodotto",
+  "settingAaosActionResumePlaybackDescription": "Avvia o riprendi l’ultimo elemento riprodotto",
   "@settingAaosActionResumePlaybackDescription": {
     "description": "Supporting text explaining the resume playback gear change action"
   },
@@ -8370,7 +8370,7 @@
   "@settingsBackupImportPrompt": {
     "description": "Confirmation dialog title shown before restoring settings from a backup"
   },
-  "settingsImportConfirmation": "Verranno ripristinate {appSettings, plural, =0{nessuna impostazione app} =1{1 impostazione app} other{{appSettings} impostazioni app}} e {userSettings, plural, =0{nessuna impostazione account} =1{1 impostazione account} other{{userSettings} impostazioni account}}.\n\nLe impostazioni account verranno ripristinate solo per gli account salvati con ID utente corrispondenti.{skippedAccounts, plural, =0{} =1{\n\n1 account salvato senza impostazioni utente corrispondenti verrà ignorato.} other{\n\n{skippedAccounts} account salvati senza impostazioni utente corrispondenti verranno ignorati.}}\n\nLe impostazioni corrispondenti verranno sostituite. Le altre verranno mantenute.\n\nRiavvia yaabsa dopo l'importazione per applicare tutte le modifiche.",
+  "settingsImportConfirmation": "Verranno ripristinate {appSettings, plural, =0{nessuna impostazione app} =1{1 impostazione app} other{{appSettings} impostazioni app}} e {userSettings, plural, =0{nessuna impostazione account} =1{1 impostazione account} other{{userSettings} impostazioni account}}.\n\nLe impostazioni account verranno ripristinate solo per gli account salvati con ID utente corrispondenti.{skippedAccounts, plural, =0{} =1{\n\n1 account salvato senza impostazioni utente corrispondenti verrà ignorato.} other{\n\n{skippedAccounts} account salvati senza impostazioni utente corrispondenti verranno ignorati.}}\n\nLe impostazioni corrispondenti verranno sostituite. Le altre verranno mantenute.\n\nRiavvia yaabsa dopo l’importazione per applicare tutte le modifiche.",
   "@settingsImportConfirmation": {
     "description": "Confirmation message describing which saved settings will be restored and how matching accounts are handled",
     "placeholders": {
@@ -8395,7 +8395,7 @@
   "@statusSettingsExported": {
     "description": "Confirmation message shown after a settings backup is exported"
   },
-  "statusSettingsImportedRestart": "Impostazioni importate. Riavvia l'app per applicare tutte le modifiche",
+  "statusSettingsImportedRestart": "Impostazioni importate. Riavvia l’app per applicare tutte le modifiche",
   "@statusSettingsImportedRestart": {
     "description": "Confirmation message shown after settings are imported and the app should be restarted"
   },
@@ -8463,11 +8463,11 @@
   "@settingsCategoryAudioDecoding": {
     "description": "Heading above player compatibility settings for audio decoding"
   },
-  "optionFullAudiobookProgressDescription": "Mostra l'avanzamento e i dettagli dell'intero audiolibro",
+  "optionFullAudiobookProgressDescription": "Mostra l’avanzamento e i dettagli dell’intero audiolibro",
   "@optionFullAudiobookProgressDescription": {
     "description": "Supporting text for a media notification option that shows full audiobook progress"
   },
-  "optionCurrentChapterProgressDescription": "Mostra l'avanzamento e i dettagli del capitolo in riproduzione",
+  "optionCurrentChapterProgressDescription": "Mostra l’avanzamento e i dettagli del capitolo in riproduzione",
   "@optionCurrentChapterProgressDescription": {
     "description": "Supporting text for a media notification option that shows current chapter progress"
   },
@@ -8475,7 +8475,7 @@
   "@settingEnableMp3IndexSeeking": {
     "description": "Label for enabling index-based seeking for MP3 files in player compatibility settings"
   },
-  "settingEnableMp3IndexSeekingDescription": "Migliora la compatibilità dello spostamento nei file MP3. Lo spostamento potrebbe essere più lento e usare più dati. Riavvia l'app per applicare",
+  "settingEnableMp3IndexSeekingDescription": "Migliora la compatibilità dello spostamento nei file MP3. Lo spostamento potrebbe essere più lento e usare più dati. Riavvia l’app per applicare",
   "@settingEnableMp3IndexSeekingDescription": {
     "description": "Supporting text explaining the effect and restart requirement of MP3 index seeking"
   },
@@ -8553,11 +8553,11 @@
   "@optionChapterTimelineDescription": {
     "description": "Supporting text for a timeline option that tracks only the current chapter"
   },
-  "optionFullAudiobookTimelineDescription": "Segui l'intero audiolibro",
+  "optionFullAudiobookTimelineDescription": "Segui l’intero audiolibro",
   "@optionFullAudiobookTimelineDescription": {
     "description": "Supporting text for a timeline option that tracks the full audiobook"
   },
-  "optionCombinedTimelineDescription": "Segui il capitolo e l'intero audiolibro",
+  "optionCombinedTimelineDescription": "Segui il capitolo e l’intero audiolibro",
   "@optionCombinedTimelineDescription": {
     "description": "Supporting text for a timeline option that shows chapter and full audiobook progress"
   },
@@ -8616,7 +8616,7 @@
   "@settingLeftQuickAction": {
     "description": "Label for selecting the action shown on the left side of the player"
   },
-  "settingLeftQuickActionDescription": "Scegli l'azione mostrata in basso a sinistra nel player minimalista",
+  "settingLeftQuickActionDescription": "Scegli l’azione mostrata in basso a sinistra nel player minimalista",
   "@settingLeftQuickActionDescription": {
     "description": "Supporting text for choosing the left quick action on the minimalistic player"
   },
@@ -8624,7 +8624,7 @@
   "@settingRightQuickAction": {
     "description": "Label for selecting the action shown on the right side of the player"
   },
-  "settingRightQuickActionDescription": "Scegli l'azione mostrata in basso a destra nel player minimalista",
+  "settingRightQuickActionDescription": "Scegli l’azione mostrata in basso a destra nel player minimalista",
   "@settingRightQuickActionDescription": {
     "description": "Supporting text for choosing the right quick action on the minimalistic player"
   },
@@ -8648,11 +8648,11 @@
   "@settingsCategoryPlaybackBehavior": {
     "description": "Heading above settings for playback behavior and automatic queueing"
   },
-  "settingStartPlaybackFromLocalProgress": "Avvia dall'avanzamento locale",
+  "settingStartPlaybackFromLocalProgress": "Avvia dall’avanzamento locale",
   "@settingStartPlaybackFromLocalProgress": {
     "description": "Label for starting playback from saved local progress"
   },
-  "settingStartPlaybackFromLocalProgressDescription": "Avvia la riproduzione senza attendere l'avanzamento dal server",
+  "settingStartPlaybackFromLocalProgressDescription": "Avvia la riproduzione senza attendere l’avanzamento dal server",
   "@settingStartPlaybackFromLocalProgressDescription": {
     "description": "Supporting text explaining that playback can start before server progress loads"
   },
@@ -8744,7 +8744,7 @@
   "@statusLoadingBluetoothAudioDevices": {
     "description": "Status shown while paired Bluetooth audio devices are being loaded"
   },
-  "errorBluetoothPermissionRequired": "È necessaria l'autorizzazione Bluetooth per elencare i dispositivi audio",
+  "errorBluetoothPermissionRequired": "È necessaria l’autorizzazione Bluetooth per elencare i dispositivi audio",
   "@errorBluetoothPermissionRequired": {
     "description": "Error shown when Bluetooth permission is missing while loading audio devices"
   },
@@ -8833,7 +8833,7 @@
       }
     }
   },
-  "hintChooseAndOrderActions": "Scegli le azioni visibili e trascinale nell'ordine preferito",
+  "hintChooseAndOrderActions": "Scegli le azioni visibili e trascinale nell’ordine preferito",
   "@hintChooseAndOrderActions": {
     "description": "Instructions shown above a list for selecting and ordering player actions"
   },
@@ -8869,7 +8869,7 @@
   "@actionSwitchPageDescription": {
     "description": "Supporting text explaining that a control opens the next page of notification actions"
   },
-  "notificationSelectActionForSlot": "Seleziona un'azione per lo slot {slot}",
+  "notificationSelectActionForSlot": "Seleziona un’azione per lo slot {slot}",
   "@notificationSelectActionForSlot": {
     "description": "Bottom sheet title for choosing an action for a media notification button slot",
     "placeholders": {
@@ -8881,7 +8881,7 @@
       }
     }
   },
-  "statusEmptyActionSlot": "Vuoto. Tocca per assegnare un'azione",
+  "statusEmptyActionSlot": "Vuoto. Tocca per assegnare un’azione",
   "@statusEmptyActionSlot": {
     "description": "Message shown for a media notification button slot without an assigned action"
   },
@@ -8889,7 +8889,7 @@
   "@statusNotificationLayoutMayVary": {
     "description": "Note that media notification controls can appear differently across Android devices"
   },
-  "warningSwitchPageActionRequiredTitle": "Aggiungi un'azione Cambia pagina",
+  "warningSwitchPageActionRequiredTitle": "Aggiungi un’azione Cambia pagina",
   "@warningSwitchPageActionRequiredTitle": {
     "description": "Warning title shown when multiple notification pages need a page switching control"
   },
@@ -8980,15 +8980,15 @@
   "@settingEnableEqualizer": {
     "description": "Label for enabling audio equalizer processing"
   },
-  "errorEqualizerUnavailableOnDevice": "L'equalizzatore non è disponibile su questo dispositivo",
+  "errorEqualizerUnavailableOnDevice": "L’equalizzatore non è disponibile su questo dispositivo",
   "@errorEqualizerUnavailableOnDevice": {
     "description": "Message shown when the current platform does not support the equalizer"
   },
-  "statusEqualizerDisabled": "L'equalizzatore è disabilitato",
+  "statusEqualizerDisabled": "L’equalizzatore è disabilitato",
   "@statusEqualizerDisabled": {
     "description": "Status shown when the equalizer setting is turned off"
   },
-  "promptEnableEqualizerToAdjustBands": "Abilita l'equalizzatore qui sopra per regolarne le bande durante la riproduzione",
+  "promptEnableEqualizerToAdjustBands": "Abilita l’equalizzatore qui sopra per regolarne le bande durante la riproduzione",
   "@promptEnableEqualizerToAdjustBands": {
     "description": "Prompt shown when equalizer controls are hidden until the setting is enabled"
   },
@@ -8996,7 +8996,7 @@
   "@statusEqualizerUnavailable": {
     "description": "Status shown when the equalizer cannot be applied to the current audio session"
   },
-  "messageEqualizerWillRetry": "Questo dispositivo non ha potuto applicare l'equalizzatore alla sessione audio attuale. La riproduzione continuerà senza e l'equalizzatore verrà riprovato in una sessione successiva.",
+  "messageEqualizerWillRetry": "Questo dispositivo non ha potuto applicare l’equalizzatore alla sessione audio attuale. La riproduzione continuerà senza e l’equalizzatore verrà riprovato in una sessione successiva.",
   "@messageEqualizerWillRetry": {
     "description": "Explanation shown when equalizer settings cannot be applied but playback continues"
   },
@@ -9004,7 +9004,7 @@
   "@statusNoActivePlaybackSession": {
     "description": "Empty state shown when equalizer settings need active playback"
   },
-  "promptStartPlaybackToConfigureEqualizer": "Avvia la riproduzione di un elemento per configurare i guadagni delle bande dell'equalizzatore",
+  "promptStartPlaybackToConfigureEqualizer": "Avvia la riproduzione di un elemento per configurare i guadagni delle bande dell’equalizzatore",
   "@promptStartPlaybackToConfigureEqualizer": {
     "description": "Prompt shown when no active playback session is available for equalizer adjustment"
   },
@@ -9012,7 +9012,7 @@
   "@operationLoadEqualizerParameters": {
     "description": "Name of the operation that retrieves audio equalizer settings"
   },
-  "statusNoEqualizerBands": "Nessuna banda dell'equalizzatore trovata",
+  "statusNoEqualizerBands": "Nessuna banda dell’equalizzatore trovata",
   "@statusNoEqualizerBands": {
     "description": "Empty state shown when the audio device exposes no equalizer bands"
   },
@@ -9134,7 +9134,7 @@
   "@headingDownloadAudioFiles": {
     "description": "Title of a dialog for choosing which audiobook files to download"
   },
-  "downloadAllAudioFilesDescription": "Scarica l'intero audiolibro",
+  "downloadAllAudioFilesDescription": "Scarica l’intero audiolibro",
   "@downloadAllAudioFilesDescription": {
     "description": "Description of the option to download every audio file in an audiobook"
   },
@@ -9142,7 +9142,7 @@
   "@downloadCustomAudioFilesDescription": {
     "description": "Description of the option to download a chosen number of audio files"
   },
-  "downloadFromCurrentAudioFileDescription": "Scarica i file precedenti dopo l'ultimo file",
+  "downloadFromCurrentAudioFileDescription": "Scarica i file precedenti dopo l’ultimo file",
   "@downloadFromCurrentAudioFileDescription": {
     "description": "Description of the option to download audio files starting at the current file"
   },
@@ -9379,7 +9379,7 @@
   "@settingsCategorySecurity": {
     "description": "Heading for server security preferences"
   },
-  "settingStoreCoversWithItem": "Salva copertine con l'elemento",
+  "settingStoreCoversWithItem": "Salva copertine con l’elemento",
   "@settingStoreCoversWithItem": {
     "description": "Label for storing cover images in library item folders"
   },
@@ -9387,7 +9387,7 @@
   "@settingStoreCoversWithItemDescription": {
     "description": "Description of the server setting for storing cover images with library items"
   },
-  "settingStoreMetadataWithItem": "Salva metadati con l'elemento",
+  "settingStoreMetadataWithItem": "Salva metadati con l’elemento",
   "@settingStoreMetadataWithItem": {
     "description": "Label for storing metadata files in library item folders"
   },
@@ -9395,11 +9395,11 @@
   "@settingStoreMetadataWithItemDescription": {
     "description": "Description of the server setting for storing metadata with library items"
   },
-  "settingIgnorePrefixesWhenSorting": "Ignora prefissi durante l'ordinamento",
+  "settingIgnorePrefixesWhenSorting": "Ignora prefissi durante l’ordinamento",
   "@settingIgnorePrefixesWhenSorting": {
     "description": "Label for omitting configured prefixes from title sorting"
   },
-  "settingIgnorePrefixesWhenSortingDescription": "Ignora i prefissi configurati, come \"il\" o \"the\", durante l'ordinamento dei titoli",
+  "settingIgnorePrefixesWhenSortingDescription": "Ignora i prefissi configurati, come \"il\" o \"the\", durante l’ordinamento dei titoli",
   "@settingIgnorePrefixesWhenSortingDescription": {
     "description": "Description of the server setting that ignores prefixes when sorting"
   },
@@ -9458,7 +9458,7 @@
   "@settingPreferMatchedMetadata": {
     "description": "Label for replacing existing details with matched metadata"
   },
-  "settingPreferMatchedMetadataDescription": "Usa i metadati abbinati per sostituire i dettagli esistenti durante l'abbinamento rapido",
+  "settingPreferMatchedMetadataDescription": "Usa i metadati abbinati per sostituire i dettagli esistenti durante l’abbinamento rapido",
   "@settingPreferMatchedMetadataDescription": {
     "description": "Description of how matched metadata is applied during quick match"
   },
@@ -9474,11 +9474,11 @@
   "@fieldAllowedCorsOrigins": {
     "description": "Label for the browser origins allowed to access the server"
   },
-  "errorOriginRequired": "L'origine non può essere vuota",
+  "errorOriginRequired": "L’origine non può essere vuota",
   "@errorOriginRequired": {
     "description": "Validation error shown when a CORS origin is blank"
   },
-  "errorOriginSchemeAndHostRequired": "L'origine deve includere uno schema e un host",
+  "errorOriginSchemeAndHostRequired": "L’origine deve includere uno schema e un host",
   "@errorOriginSchemeAndHostRequired": {
     "description": "Validation error shown when a CORS origin has no scheme or host"
   },
@@ -9486,7 +9486,7 @@
   "@errorOriginHttpHttpsOnly": {
     "description": "Validation error shown when a CORS origin uses an unsupported scheme"
   },
-  "errorOriginNoPathQueryFragmentOrCredentials": "L'origine non deve includere percorsi, query, frammenti o credenziali",
+  "errorOriginNoPathQueryFragmentOrCredentials": "L’origine non deve includere percorsi, query, frammenti o credenziali",
   "@errorOriginNoPathQueryFragmentOrCredentials": {
     "description": "Validation error shown when a CORS origin includes extra URL components"
   },
@@ -9514,7 +9514,7 @@
   "@statusBackupLocationUnavailable": {
     "description": "Status shown when the server backup location is not available"
   },
-  "statusBackupLocationEnvironmentManaged": "La posizione di backup è gestita dall'ambiente del server",
+  "statusBackupLocationEnvironmentManaged": "La posizione di backup è gestita dall’ambiente del server",
   "@statusBackupLocationEnvironmentManaged": {
     "description": "Status shown when the backup location is configured outside the app"
   },
@@ -9553,11 +9553,11 @@
   "@errorBackupPathRequired": {
     "description": "Validation error shown when the backup path is blank"
   },
-  "errorCronRequired": "Inserisci un'espressione cron quando i backup automatici sono abilitati",
+  "errorCronRequired": "Inserisci un’espressione cron quando i backup automatici sono abilitati",
   "@errorCronRequired": {
     "description": "Validation error shown when automatic backups are enabled without a schedule"
   },
-  "errorCronFieldCount": "Inserisci un'espressione cron con cinque campi",
+  "errorCronFieldCount": "Inserisci un’espressione cron con cinque campi",
   "@errorCronFieldCount": {
     "description": "Validation error shown when a cron expression has an incorrect number of fields"
   },
@@ -9637,7 +9637,7 @@
   "@headingRestoreBackup": {
     "description": "Title of a confirmation shown before restoring a server backup"
   },
-  "promptRestoreBackup": "Ripristinare il backup del {date}? Questo sostituisce l'attuale database del server e la cache dei metadati",
+  "promptRestoreBackup": "Ripristinare il backup del {date}? Questo sostituisce l’attuale database del server e la cache dei metadati",
   "@promptRestoreBackup": {
     "description": "Confirmation prompt explaining what restoring a backup replaces",
     "placeholders": {
@@ -9648,7 +9648,7 @@
       }
     }
   },
-  "statusBackupRestoreStarted": "Ripristino backup avviato. Ricarica l'app dopo che il server ha completato l'operazione",
+  "statusBackupRestoreStarted": "Ripristino backup avviato. Ricarica l’app dopo che il server ha completato l’operazione",
   "@statusBackupRestoreStarted": {
     "description": "Status shown after a server begins restoring a backup"
   },
@@ -9958,7 +9958,7 @@
   },
   "fieldEmail": "E-mail",
   "@fieldEmail": {
-    "description": "Label for a user's email address"
+    "description": "Label for a user’s email address"
   },
   "fieldLastSeen": "Ultimo accesso",
   "@fieldLastSeen": {
@@ -10025,7 +10025,7 @@
   "@actionEnableOrDisableUser": {
     "description": "Tooltip for changing whether a server user account is enabled"
   },
-  "messageLastSeenDetails": "L'ultimo accesso si aggiorna quando un utente si connette tramite WebSocket. Potrebbe non includere la sincronizzazione dell'ascolto offline o client di terze parti che non usano WebSocket",
+  "messageLastSeenDetails": "L’ultimo accesso si aggiorna quando un utente si connette tramite WebSocket. Potrebbe non includere la sincronizzazione dell’ascolto offline o client di terze parti che non usano WebSocket",
   "@messageLastSeenDetails": {
     "description": "Tooltip explaining when the server last-seen value changes and what it may not include"
   },
@@ -10041,7 +10041,7 @@
   "@messageTryDifferentUserFilter": {
     "description": "Empty state guidance for a user search with no matching accounts"
   },
-  "messageCreateUsersForAccess": "Crea utenti per gestire l'accesso e le autorizzazioni",
+  "messageCreateUsersForAccess": "Crea utenti per gestire l’accesso e le autorizzazioni",
   "@messageCreateUsersForAccess": {
     "description": "Empty state guidance for creating server users"
   },
@@ -10072,11 +10072,11 @@
       }
     }
   },
-  "settingUserActive": "L'utente è attivo",
+  "settingUserActive": "L’utente è attivo",
   "@settingUserActive": {
     "description": "Label for enabling or disabling a server user account"
   },
-  "statusRootAccountAlwaysActive": "L'account root è sempre attivo",
+  "statusRootAccountAlwaysActive": "L’account root è sempre attivo",
   "@statusRootAccountAlwaysActive": {
     "description": "Status explaining that the root server account cannot be disabled"
   },
@@ -10086,7 +10086,7 @@
   },
   "fieldNewPassword": "Nuova password",
   "@fieldNewPassword": {
-    "description": "Label for changing a user's password"
+    "description": "Label for changing a user’s password"
   },
   "promptLeavePasswordEmptyToKeepCurrent": "Lascia vuoto per mantenere la password attuale",
   "@promptLeavePasswordEmptyToKeepCurrent": {
@@ -10118,15 +10118,15 @@
   },
   "settingInvertSelectedTagsDescription": "I tag selezionati sono bloccati invece che consentiti",
   "@settingInvertSelectedTagsDescription": {
-    "description": "Description of how inverted tag selection affects a user's access"
+    "description": "Description of how inverted tag selection affects a user’s access"
   },
   "errorUnlinkOpenId": "Impossibile scollegare OpenID",
   "@errorUnlinkOpenId": {
-    "description": "Error shown when a server user's OpenID connection cannot be removed"
+    "description": "Error shown when a server user’s OpenID connection cannot be removed"
   },
   "statusOpenIdLinkRemoved": "Collegamento OpenID rimosso",
   "@statusOpenIdLinkRemoved": {
-    "description": "Status shown after a server user's OpenID connection is removed"
+    "description": "Status shown after a server user’s OpenID connection is removed"
   },
   "actionShare": "Condividi",
   "@actionShare": {
@@ -10156,7 +10156,7 @@
   "@statusAuthenticationCodeKeyCreated": {
     "description": "Status shown after creating the server key for authentication codes"
   },
-  "errorActiveAccountNoServerAddress": "L'account attivo non ha un indirizzo server configurato",
+  "errorActiveAccountNoServerAddress": "L’account attivo non ha un indirizzo server configurato",
   "@errorActiveAccountNoServerAddress": {
     "description": "Error shown when an authentication code cannot be created because the active account has no server address"
   },
@@ -10164,7 +10164,7 @@
   "@titleDeleteAuthenticationCodeKey": {
     "description": "Title of a confirmation dialog for deleting the server key used by authentication codes"
   },
-  "messageDeleteAuthenticationCodeKey": "I codici di autenticazione utilizzano un'unica chiave a livello di server. La sua eliminazione invalida tutti i codici di autenticazione. Gli account già connessi non vengono interessati",
+  "messageDeleteAuthenticationCodeKey": "I codici di autenticazione utilizzano un’unica chiave a livello di server. La sua eliminazione invalida tutti i codici di autenticazione. Gli account già connessi non vengono interessati",
   "@messageDeleteAuthenticationCodeKey": {
     "description": "Explanation in a confirmation dialog describing the effect of deleting the server authentication code key"
   },
@@ -10178,7 +10178,7 @@
   },
   "errorUnlinkOpenIdUser": "Impossibile scollegare OpenID per {username}",
   "@errorUnlinkOpenIdUser": {
-    "description": "Error shown when the server refuses to unlink a user's OpenID sign-in",
+    "description": "Error shown when the server refuses to unlink a user’s OpenID sign-in",
     "placeholders": {
       "username": {
         "type": "String",
@@ -10203,7 +10203,7 @@
   "@statusUserDisabled": {
     "description": "Status shown after disabling a server user account"
   },
-  "errorCannotDeleteCurrentUser": "Non puoi eliminare l'utente attualmente connesso",
+  "errorCannotDeleteCurrentUser": "Non puoi eliminare l’utente attualmente connesso",
   "@errorCannotDeleteCurrentUser": {
     "description": "Error shown when an administrator tries to delete their currently signed-in account"
   },
@@ -10211,7 +10211,7 @@
   "@titleDeleteUser": {
     "description": "Title of a confirmation dialog for deleting a server user account"
   },
-  "promptDeleteUser": "Eliminare l'utente \"{username}\"? L'operazione non può essere annullata",
+  "promptDeleteUser": "Eliminare l’utente \"{username}\"? L’operazione non può essere annullata",
   "@promptDeleteUser": {
     "description": "Confirmation prompt shown before deleting a server user account",
     "placeholders": {
@@ -10222,7 +10222,7 @@
       }
     }
   },
-  "errorDeleteUserFailed": "Impossibile eliminare l'utente {username}",
+  "errorDeleteUserFailed": "Impossibile eliminare l’utente {username}",
   "@errorDeleteUserFailed": {
     "description": "Error shown when the server reports that a user account could not be deleted",
     "placeholders": {
@@ -10259,7 +10259,7 @@
   },
   "operationUnlinkOpenId": "Scollegamento OpenID",
   "@operationUnlinkOpenId": {
-    "description": "Operation name used when reporting an error while unlinking a user's OpenID sign-in"
+    "description": "Operation name used when reporting an error while unlinking a user’s OpenID sign-in"
   },
   "operationCreateUser": "Creazione utente",
   "@operationCreateUser": {
@@ -10309,7 +10309,7 @@
   "@optionIncludeSetPassword": {
     "description": "Switch label for adding the newly assigned password to an authentication code"
   },
-  "descriptionIncludedSetPassword": "L'utente può accedere senza digitare la password e deve sceglierne subito una nuova",
+  "descriptionIncludedSetPassword": "L’utente può accedere senza digitare la password e deve sceglierne subito una nuova",
   "@descriptionIncludedSetPassword": {
     "description": "Description explaining how a newly assigned password in an authentication code is handled"
   },
@@ -10361,11 +10361,11 @@
   "@messagePasswordSharingAcknowledgement": {
     "description": "Acknowledgement required before including a temporary password in an authentication code"
   },
-  "messageCustomHeadersAcknowledgement": "Comprendo che le intestazioni personalizzate possono contenere segreti o concedere l'accesso al server",
+  "messageCustomHeadersAcknowledgement": "Comprendo che le intestazioni personalizzate possono contenere segreti o concedere l’accesso al server",
   "@messageCustomHeadersAcknowledgement": {
     "description": "Acknowledgement required before including custom request headers in an authentication code"
   },
-  "messageUseAuthenticationCode": "Scansiona questo codice in yaabsa sull'altro dispositivo, oppure copia il codice di autenticazione e usa Importa codice di autenticazione nella schermata di accesso",
+  "messageUseAuthenticationCode": "Scansiona questo codice in yaabsa sull’altro dispositivo, oppure copia il codice di autenticazione e usa Importa codice di autenticazione nella schermata di accesso",
   "@messageUseAuthenticationCode": {
     "description": "Instructions shown after generating an authentication code for transferring it to another device"
   },
@@ -10424,7 +10424,7 @@
   "@headingUploadMode": {
     "description": "Label for the server management upload mode control"
   },
-  "messageUploadPermissionRequired": "È richiesta l'autorizzazione di caricamento",
+  "messageUploadPermissionRequired": "È richiesta l’autorizzazione di caricamento",
   "@messageUploadPermissionRequired": {
     "description": "Explanation shown when the signed-in user lacks permission to upload items"
   },
@@ -10440,7 +10440,7 @@
   "@settingLiveUpdates": {
     "description": "Label for choosing the appearance of Android playback notifications"
   },
-  "settingLiveUpdatesDescription": "Mostra l'avanzamento della riproduzione nella barra di stato di Android",
+  "settingLiveUpdatesDescription": "Mostra l’avanzamento della riproduzione nella barra di stato di Android",
   "@settingLiveUpdatesDescription": {
     "description": "Description of the live playback notification setting"
   },
@@ -10821,7 +10821,7 @@
       }
     }
   },
-  "themePresetDescription": "{preset, select, yaabsa{Accenti verde acqua bilanciati con contrasto morbido} ember{Tonali caldi arancioni e superfici luminose} moss{Toni verdi naturali dall'aspetto rilassante} cobalt{Accenti blu freddi con contrasto nitido} rose{Tonali rosa delicati} custom{Crea un profilo colore usando il tuo colore principale preferito} other{Scegli un profilo colore per il tema}}",
+  "themePresetDescription": "{preset, select, yaabsa{Accenti verde acqua bilanciati con contrasto morbido} ember{Tonali caldi arancioni e superfici luminose} moss{Toni verdi naturali dall’aspetto rilassante} cobalt{Accenti blu freddi con contrasto nitido} rose{Tonali rosa delicati} custom{Crea un profilo colore usando il tuo colore principale preferito} other{Scegli un profilo colore per il tema}}",
   "@themePresetDescription": {
     "description": "Description of the colors and appearance associated with an application theme preset",
     "placeholders": {
@@ -10919,7 +10919,7 @@
   "@headingSmtpSettings": {
     "description": "Heading for configuring the server email transport connection"
   },
-  "messageConfigureSmtpEmailDelivery": "Configura l'invio di e-mail dal server e invia un messaggio di prova per verificare la connessione",
+  "messageConfigureSmtpEmailDelivery": "Configura l’invio di e-mail dal server e invia un messaggio di prova per verificare la connessione",
   "@messageConfigureSmtpEmailDelivery": {
     "description": "Introduction to the server email settings form"
   },
@@ -11027,7 +11027,7 @@
   "@errorDeviceEmailInvalid": {
     "description": "Validation error shown when an e-reader destination email address is malformed"
   },
-  "errorSelectAtLeastOneUserForSpecificAccess": "Seleziona almeno un utente per l'accesso specifico",
+  "errorSelectAtLeastOneUserForSpecificAccess": "Seleziona almeno un utente per l’accesso specifico",
   "@errorSelectAtLeastOneUserForSpecificAccess": {
     "description": "Validation error shown when specific-user access is selected without choosing a user"
   },
@@ -11043,7 +11043,7 @@
   "@statusNoEreaderDevicesFound": {
     "description": "Empty state shown when the server has no configured e-reader destinations"
   },
-  "messageAddEreaderDeviceDestination": "Aggiungi una destinazione per abilitare l'invio tramite e-mail al dispositivo",
+  "messageAddEreaderDeviceDestination": "Aggiungi una destinazione per abilitare l’invio tramite e-mail al dispositivo",
   "@messageAddEreaderDeviceDestination": {
     "description": "Empty state guidance for adding an e-reader destination"
   },
@@ -11051,7 +11051,7 @@
   "@titleDeleteEreaderDevice": {
     "description": "Title of a confirmation dialog for deleting a send-to-device email destination"
   },
-  "promptDeleteEreaderDevice": "Eliminare {name}? Questo rimuove la destinazione dall'invio tramite e-mail al dispositivo",
+  "promptDeleteEreaderDevice": "Eliminare {name}? Questo rimuove la destinazione dall’invio tramite e-mail al dispositivo",
   "@promptDeleteEreaderDevice": {
     "description": "Confirmation message shown before removing an e-reader destination",
     "placeholders": {
@@ -11070,7 +11070,7 @@
   "@statusTestEmailSent": {
     "description": "Status shown after the server sends a test email successfully"
   },
-  "errorEmailTestSendFailed": "Impossibile inviare l'e-mail di prova",
+  "errorEmailTestSendFailed": "Impossibile inviare l’e-mail di prova",
   "@errorEmailTestSendFailed": {
     "description": "Error shown when the server does not send a test email successfully"
   },
@@ -11261,7 +11261,7 @@
   "@errorStartLibraryScanFailed": {
     "description": "Fallback error shown when starting a server library scan fails"
   },
-  "errorSaveLibraryOrderFailed": "Impossibile salvare l'ordine delle librerie",
+  "errorSaveLibraryOrderFailed": "Impossibile salvare l’ordine delle librerie",
   "@errorSaveLibraryOrderFailed": {
     "description": "Fallback error shown when saving the server library order fails"
   },
@@ -11411,7 +11411,7 @@
   "@errorDuplicateFolderPathsNotAllowed": {
     "description": "Validation error shown when library folder paths are duplicated"
   },
-  "errorCronRequiredWhenLibrarySchedulingEnabled": "Inserisci un'espressione cron quando le scansioni pianificate sono abilitate",
+  "errorCronRequiredWhenLibrarySchedulingEnabled": "Inserisci un’espressione cron quando le scansioni pianificate sono abilitate",
   "@errorCronRequiredWhenLibrarySchedulingEnabled": {
     "description": "Validation error shown when scheduled library scans have no cron expression"
   },
@@ -11523,7 +11523,7 @@
   "@fieldLibraryIcon": {
     "description": "Label for selecting the icon used by a library"
   },
-  "hintSelectLibraryIcon": "Seleziona un'icona per la libreria",
+  "hintSelectLibraryIcon": "Seleziona un’icona per la libreria",
   "@hintSelectLibraryIcon": {
     "description": "Hint for choosing a library icon"
   },
@@ -11610,7 +11610,7 @@
       }
     }
   },
-  "hintDisableSchedulingToClearCron": "Disattiva la pianificazione per cancellare l'espressione cron",
+  "hintDisableSchedulingToClearCron": "Disattiva la pianificazione per cancellare l’espressione cron",
   "@hintDisableSchedulingToClearCron": {
     "description": "Hint explaining how to clear a saved cron expression"
   },
@@ -11821,7 +11821,7 @@
   "@actionCopyFeedUrl": {
     "description": "Action for copying the URL of an RSS feed"
   },
-  "messageRssFeedPreventIndexing": "Questo feed è contrassegnato per impedire l'indicizzazione",
+  "messageRssFeedPreventIndexing": "Questo feed è contrassegnato per impedire l’indicizzazione",
   "@messageRssFeedPreventIndexing": {
     "description": "Message shown when an RSS feed requests search engine indexing be prevented"
   },
@@ -11962,7 +11962,7 @@
       }
     }
   },
-  "promptDeleteDownloadedFile": "Rimuovere {name} dall'archivio offline?",
+  "promptDeleteDownloadedFile": "Rimuovere {name} dall’archivio offline?",
   "@promptDeleteDownloadedFile": {
     "description": "Confirmation message shown before removing a file from offline storage",
     "placeholders": {
@@ -12095,7 +12095,7 @@
   "@statusPlaylistsUpdated": {
     "description": "Status shown after saving playlist membership changes"
   },
-  "errorFullListUnavailable": "L'elenco completo non è disponibile",
+  "errorFullListUnavailable": "L’elenco completo non è disponibile",
   "@errorFullListUnavailable": {
     "description": "Reason shown when an entry cannot be edited because its full list is not loaded"
   },
@@ -12193,7 +12193,7 @@
       }
     }
   },
-  "errorDeleteAudiobookFailed": "Impossibile eliminare l'audiolibro",
+  "errorDeleteAudiobookFailed": "Impossibile eliminare l’audiolibro",
   "@errorDeleteAudiobookFailed": {
     "description": "Fallback error shown when deleting an audiobook fails"
   },
@@ -12229,11 +12229,11 @@
   "@errorDeleteSelectedAudiobooksFailed": {
     "description": "Fallback error shown when deleting selected audiobooks fails"
   },
-  "errorProgressUpdatesAudiobooksOnly": "Gli aggiornamenti dell'avanzamento sono attualmente disponibili solo per gli audiolibri",
+  "errorProgressUpdatesAudiobooksOnly": "Gli aggiornamenti dell’avanzamento sono attualmente disponibili solo per gli audiolibri",
   "@errorProgressUpdatesAudiobooksOnly": {
     "description": "Message shown when progress is changed for a non-audiobook library item"
   },
-  "errorProgressUpdatesPodcastEpisodesOnly": "Gli aggiornamenti dell'avanzamento sono attualmente disponibili solo per gli episodi dei podcast",
+  "errorProgressUpdatesPodcastEpisodesOnly": "Gli aggiornamenti dell’avanzamento sono attualmente disponibili solo per gli episodi dei podcast",
   "@errorProgressUpdatesPodcastEpisodesOnly": {
     "description": "Message shown when episode progress is changed for a non-podcast item"
   },
@@ -12270,7 +12270,7 @@
       }
     }
   },
-  "errorClearNamedProgressFailed": "Impossibile azzerare l'avanzamento per \"{name}\"",
+  "errorClearNamedProgressFailed": "Impossibile azzerare l’avanzamento per \"{name}\"",
   "@errorClearNamedProgressFailed": {
     "description": "Error shown when clearing progress for an audiobook or episode fails",
     "placeholders": {
@@ -12292,7 +12292,7 @@
       }
     }
   },
-  "errorUpdateProgressFailed": "Impossibile aggiornare l'avanzamento",
+  "errorUpdateProgressFailed": "Impossibile aggiornare l’avanzamento",
   "@errorUpdateProgressFailed": {
     "description": "Fallback error shown when updating audiobook or episode progress fails"
   },
@@ -12485,7 +12485,7 @@
   "@headingDeleteFile": {
     "description": "Confirmation dialog title shown before removing a downloaded file or permanently deleting a server file"
   },
-  "promptDeleteServerFilePermanently": "Eliminare definitivamente \"{filename}\" dal server? L'operazione non può essere annullata",
+  "promptDeleteServerFilePermanently": "Eliminare definitivamente \"{filename}\" dal server? L’operazione non può essere annullata",
   "@promptDeleteServerFilePermanently": {
     "description": "Confirmation message shown before permanently deleting a file from the server",
     "placeholders": {
@@ -12508,7 +12508,7 @@
   "@errorDeleteServerFileFailed": {
     "description": "Error shown when a source media file cannot be deleted from the server"
   },
-  "errorCompleteFileActionFailed": "Impossibile completare l'azione sul file: {error}",
+  "errorCompleteFileActionFailed": "Impossibile completare l’azione sul file: {error}",
   "@errorCompleteFileActionFailed": {
     "description": "Error shown when a file download or delete action fails",
     "placeholders": {
@@ -12619,7 +12619,7 @@
   "@actionRunQuickMatch": {
     "description": "Action for starting a metadata quick match"
   },
-  "errorQuickMatchFailed": "Impossibile eseguire l'abbinamento rapido: {error}",
+  "errorQuickMatchFailed": "Impossibile eseguire l’abbinamento rapido: {error}",
   "@errorQuickMatchFailed": {
     "description": "Error shown when a metadata quick match fails",
     "placeholders": {
@@ -12658,7 +12658,7 @@
   "@errorManualMatchNoWritableFields": {
     "description": "Error shown when a selected metadata result has no values that can be applied"
   },
-  "errorManualMatchSaveFailed": "Impossibile salvare l'abbinamento manuale: {error}",
+  "errorManualMatchSaveFailed": "Impossibile salvare l’abbinamento manuale: {error}",
   "@errorManualMatchSaveFailed": {
     "description": "Error shown when saving manually matched metadata fails",
     "placeholders": {
@@ -12669,7 +12669,7 @@
       }
     }
   },
-  "statusManualMatchUpdated": "Metadati elemento aggiornati dall'abbinamento manuale",
+  "statusManualMatchUpdated": "Metadati elemento aggiornati dall’abbinamento manuale",
   "@statusManualMatchUpdated": {
     "description": "Status shown after manually matched metadata is saved"
   },
@@ -12766,13 +12766,13 @@
   },
   "settingOverwriteCoverImage": "Sovrascrivi immagine di copertina",
   "@settingOverwriteCoverImage": {
-    "description": "Option for replacing an item's current cover with a matched image"
+    "description": "Option for replacing an item’s current cover with a matched image"
   },
   "settingOverwriteCoverImageDescription": "Sostituisci la copertina attuale quando un abbinamento ne fornisce una",
   "@settingOverwriteCoverImageDescription": {
-    "description": "Supporting text for replacing an item's cover with a matched image"
+    "description": "Supporting text for replacing an item’s cover with a matched image"
   },
-  "hintQuickMatchSingleProviderOnly": "L'abbinamento rapido supporta un solo fornitore. Usa Anteprima per eseguire più fornitori",
+  "hintQuickMatchSingleProviderOnly": "L’abbinamento rapido supporta un solo fornitore. Usa Anteprima per eseguire più fornitori",
   "@hintQuickMatchSingleProviderOnly": {
     "description": "Hint explaining that quick match accepts one provider while preview supports multiple providers"
   },
@@ -12832,7 +12832,7 @@
       }
     }
   },
-  "errorQuickMatchPreviewLoadFailed": "Impossibile caricare l'anteprima: {error}",
+  "errorQuickMatchPreviewLoadFailed": "Impossibile caricare l’anteprima: {error}",
   "@errorQuickMatchPreviewLoadFailed": {
     "description": "Error shown when a metadata preview cannot be loaded",
     "placeholders": {
@@ -12914,7 +12914,7 @@
       }
     }
   },
-  "errorLoadCurrentItemMetadataFailed": "Impossibile caricare i metadati dell'elemento attuale",
+  "errorLoadCurrentItemMetadataFailed": "Impossibile caricare i metadati dell’elemento attuale",
   "@errorLoadCurrentItemMetadataFailed": {
     "description": "Error shown when the current item metadata cannot be loaded for matching"
   },
@@ -12942,7 +12942,7 @@
   "@errorStartQuickMatchBatchFailed": {
     "description": "Error shown when a metadata quick match request cannot be started"
   },
-  "errorQuickMatchBatchFailed": "Impossibile eseguire l'abbinamento rapido dei libri selezionati: {error}",
+  "errorQuickMatchBatchFailed": "Impossibile eseguire l’abbinamento rapido dei libri selezionati: {error}",
   "@errorQuickMatchBatchFailed": {
     "description": "Error shown when a metadata quick match request for selected books fails",
     "placeholders": {
@@ -13149,7 +13149,7 @@
   },
   "fieldElapsedTime": "Tempo trascorso",
   "@fieldElapsedTime": {
-    "description": "Label for the elapsed playback time field when setting an item's progress"
+    "description": "Label for the elapsed playback time field when setting an item’s progress"
   },
   "hintBookLength": "Durata libro {duration}",
   "@hintBookLength": {
@@ -13398,7 +13398,7 @@
   "@validationTitleRequired": {
     "description": "Validation message shown when a required title field is empty"
   },
-  "validationRssFeedUrlRequired": "L'URL del feed RSS è obbligatorio",
+  "validationRssFeedUrlRequired": "L’URL del feed RSS è obbligatorio",
   "@validationRssFeedUrlRequired": {
     "description": "Validation message shown when a required RSS feed URL is empty"
   },
@@ -13581,7 +13581,7 @@
   "@settingAutoLaunchOpenIdLogin": {
     "description": "Setting that automatically opens OpenID sign-in on the login page"
   },
-  "settingAutoLaunchOpenIdLoginDescription": "Reindirizza automaticamente gli utenti all'accesso OpenID nella pagina di login",
+  "settingAutoLaunchOpenIdLoginDescription": "Reindirizza automaticamente gli utenti all’accesso OpenID nella pagina di login",
   "@settingAutoLaunchOpenIdLoginDescription": {
     "description": "Explanation of the automatic OpenID sign-in redirect setting"
   },
@@ -13595,7 +13595,7 @@
   },
   "fieldGroupClaim": "Claim gruppo",
   "@fieldGroupClaim": {
-    "description": "Label for the OpenID claim that supplies a user's group"
+    "description": "Label for the OpenID claim that supplies a user’s group"
   },
   "fieldAdvancedPermissionClaim": "Claim autorizzazioni avanzate",
   "@fieldAdvancedPermissionClaim": {
@@ -13631,11 +13631,11 @@
       }
     }
   },
-  "validationWildcardMustBeOnlyRedirectUri": "L'asterisco (*) deve essere l'unico URI di reindirizzamento quando utilizzato",
+  "validationWildcardMustBeOnlyRedirectUri": "L’asterisco (*) deve essere l’unico URI di reindirizzamento quando utilizzato",
   "@validationWildcardMustBeOnlyRedirectUri": {
     "description": "Validation message shown when a wildcard is combined with other redirect addresses"
   },
-  "validationMobileRedirectUriInvalid": "L'URI di reindirizzamento mobile {uri} non è valido",
+  "validationMobileRedirectUriInvalid": "L’URI di reindirizzamento mobile {uri} non è valido",
   "@validationMobileRedirectUriInvalid": {
     "description": "Validation message shown when a mobile redirect address is malformed",
     "placeholders": {
@@ -13662,11 +13662,11 @@
   "@validationSubfolderCannotContainSpaces": {
     "description": "Validation message shown when a redirect subfolder contains spaces"
   },
-  "headingDisableLocalAuthentication": "Disabilitare l'autenticazione locale?",
+  "headingDisableLocalAuthentication": "Disabilitare l’autenticazione locale?",
   "@headingDisableLocalAuthentication": {
     "description": "Confirmation dialog title shown before disabling username and password sign-in"
   },
-  "confirmDisableLocalAuthentication": "Se l'autenticazione locale è disabilitata e OpenID non è configurato correttamente o non funziona, l'accesso può essere ripristinato solo modificando manualmente il database. Si consiglia vivamente di mantenere un account amministratore di backup e l'autenticazione locale abilitata.",
+  "confirmDisableLocalAuthentication": "Se l’autenticazione locale è disabilitata e OpenID non è configurato correttamente o non funziona, l’accesso può essere ripristinato solo modificando manualmente il database. Si consiglia vivamente di mantenere un account amministratore di backup e l’autenticazione locale abilitata.",
   "@confirmDisableLocalAuthentication": {
     "description": "Warning shown before disabling local authentication, explaining the recovery risk and recommending a backup admin account"
   },
@@ -13710,7 +13710,7 @@
   "@statusAuthenticationSettingsSaved": {
     "description": "Status shown after authentication settings are saved to the server"
   },
-  "statusOpenIdFieldsPopulated": "Campi OpenID compilati dalla configurazione dell'emittente",
+  "statusOpenIdFieldsPopulated": "Campi OpenID compilati dalla configurazione dell’emittente",
   "@statusOpenIdFieldsPopulated": {
     "description": "Status shown after OpenID settings are filled from issuer metadata"
   },
@@ -13722,7 +13722,7 @@
   "@errorAutoPopulateOpenIdConfigurationFailed": {
     "description": "Error shown when OpenID settings cannot be filled from issuer metadata"
   },
-  "errorConfigureOpenIdBeforeDisablingLocalAuthentication": "Configura OpenID prima di disabilitare l'autenticazione locale",
+  "errorConfigureOpenIdBeforeDisablingLocalAuthentication": "Configura OpenID prima di disabilitare l’autenticazione locale",
   "@errorConfigureOpenIdBeforeDisablingLocalAuthentication": {
     "description": "Error shown when OpenID settings are incomplete and local authentication cannot be disabled"
   },
@@ -13755,7 +13755,7 @@
   },
   "errorLoadUserAuthenticationSettingsFailed": "Impossibile caricare le impostazioni utente ({error})",
   "@errorLoadUserAuthenticationSettingsFailed": {
-    "description": "Error shown when the current user's settings cannot be loaded",
+    "description": "Error shown when the current user’s settings cannot be loaded",
     "placeholders": {
       "error": {
         "type": "String",
@@ -13780,7 +13780,7 @@
   "@actionDeleteListenedDownloads": {
     "description": "Label for immediately deleting listened items managed by smart downloads"
   },
-  "statusNoListenedDownloadsToDelete": "Nessun download intelligente ascoltato pronto per l'eliminazione",
+  "statusNoListenedDownloadsToDelete": "Nessun download intelligente ascoltato pronto per l’eliminazione",
   "@statusNoListenedDownloadsToDelete": {
     "description": "Status shown when no listened smart downloads are ready for deletion"
   },
@@ -14052,7 +14052,7 @@
   "@settingsStartupAndBackgroundTitle": {
     "description": "Title of the player settings page for audio buffer, wake lock, startup playback, and background connection"
   },
-  "settingsStartupAndBackgroundDescription": "Buffer audio, blocco spegnimento schermo, riproduzione all'avvio e sincronizzazione in background",
+  "settingsStartupAndBackgroundDescription": "Buffer audio, blocco spegnimento schermo, riproduzione all’avvio e sincronizzazione in background",
   "@settingsStartupAndBackgroundDescription": {
     "description": "Supporting text explaining startup, buffer, and background settings"
   },
@@ -14126,7 +14126,7 @@
   "@settingRenameSeries": {
     "description": "Label for the experimental setting that enables renaming a series across all of its books"
   },
-  "settingRenameSeriesDescription": "Aggiungi un'opzione per rinominare una serie in tutti i suoi libri",
+  "settingRenameSeriesDescription": "Aggiungi un’opzione per rinominare una serie in tutti i suoi libri",
   "@settingRenameSeriesDescription": {
     "description": "Supporting text explaining the rename series experimental tool setting"
   },
@@ -14248,7 +14248,7 @@
   "@confirmDeleteLongSessionsTitle": {
     "description": "Confirmation dialog title before deleting long listening sessions"
   },
-  "confirmDeleteLongSessionsMessage": "Eliminare {count, plural, =1{1 sessione di ascolto} other{{count} sessioni di ascolto}} per un totale di {hours} ore? L'operazione non può essere annullata",
+  "confirmDeleteLongSessionsMessage": "Eliminare {count, plural, =1{1 sessione di ascolto} other{{count} sessioni di ascolto}} per un totale di {hours} ore? L’operazione non può essere annullata",
   "@confirmDeleteLongSessionsMessage": {
     "description": "Confirmation dialog message before deleting long listening sessions",
     "placeholders": {
@@ -14309,7 +14309,7 @@
   "@statusNoMetadataRefreshUpdates": {
     "description": "Message shown when force metadata refresh finds no items to tag"
   },
-  "descriptionPathTagGenreUpdate": "Scansiona la libreria selezionata e verifica ogni percorso rispetto alle tue regole. Quando un percorso corrisponde a un'espressione regolare, aggiunge il valore della regola al campo tag o genere selezionato mantenendo i valori esistenti. Ad esempio, .*Fiction.*:Fiction aggiunge Fiction al campo selezionato quando il percorso contiene Fiction. Usa Esecuzione di prova per visualizzare un'anteprima delle corrispondenze senza modificare gli elementi.",
+  "descriptionPathTagGenreUpdate": "Scansiona la libreria selezionata e verifica ogni percorso rispetto alle tue regole. Quando un percorso corrisponde a un’espressione regolare, aggiunge il valore della regola al campo tag o genere selezionato mantenendo i valori esistenti. Ad esempio, .*Fiction.*:Fiction aggiunge Fiction al campo selezionato quando il percorso contiene Fiction. Usa Esecuzione di prova per visualizzare un’anteprima delle corrispondenze senza modificare gli elementi.",
   "@descriptionPathTagGenreUpdate": {
     "description": "Description of the path, tag, and genre update tool"
   },
@@ -14345,7 +14345,7 @@
   "@optionDryRunDescription": {
     "description": "Supporting text explaining the dry run toggle"
   },
-  "statusPathTagGenreDryRunSummary": "L'esecuzione di prova ha scansionato {scanned, plural, =1{1 elemento} other{{scanned} elementi}} e trovato {matched, plural, =1{1 corrispondenza} other{{matched} corrispondenze}}",
+  "statusPathTagGenreDryRunSummary": "L’esecuzione di prova ha scansionato {scanned, plural, =1{1 elemento} other{{scanned} elementi}} e trovato {matched, plural, =1{1 corrispondenza} other{{matched} corrispondenze}}",
   "@statusPathTagGenreDryRunSummary": {
     "description": "Summary shown after a dry run of the path, tag, and genre updater",
     "placeholders": {
@@ -14577,7 +14577,7 @@
       }
     }
   },
-  "errorAppLinkUnavailable": "Impossibile aprire questo collegamento per l'account attuale. Controlla la connessione e l'accesso al contenuto.",
+  "errorAppLinkUnavailable": "Impossibile aprire questo collegamento per l’account attuale. Controlla la connessione e l’accesso al contenuto.",
   "@errorAppLinkUnavailable": {
     "description": "An external app link could not be resolved or opened"
   },
@@ -14585,7 +14585,7 @@
   "@headingLibraryShortcuts": {
     "description": "Library launcher shortcut setting"
   },
-  "descriptionLibraryShortcuts": "Scegli fino a tre librerie per il menu dell'icona dell'app",
+  "descriptionLibraryShortcuts": "Scegli fino a tre librerie per il menu dell’icona dell’app",
   "@descriptionLibraryShortcuts": {
     "description": "Library launcher shortcut setting"
   },
