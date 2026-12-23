@@ -168,12 +168,12 @@ class StatsYearRewindSection extends StatelessWidget {
     );
   }
 
-  String? _monthName(int? month) {
-    if (month == null || month < 1 || month > 12) {
+  String? _monthName(int? monthIndex) {
+    if (monthIndex == null || monthIndex < 0 || monthIndex > 11) {
       return null;
     }
 
-    return formatMonthName(DateTime(2024, month));
+    return formatMonthName(DateTime(2024, monthIndex + 1));
   }
 }
 
