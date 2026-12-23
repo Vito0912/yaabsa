@@ -20,3 +20,7 @@ bool serverVersionAtLeast(String? version, {required int major, required int min
 bool serverSupportsMediaProgressAndBookmarkRoutes(String? version) {
   return serverVersionAtLeast(version, major: 2, minor: 36);
 }
+
+bool serverSupportsPodcastEpisodeBatchGet(String? version) {
+  return serverVersionAtLeast(version, major: 2, minor: 39);
+}

@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:yaabsa/api/library_items/episode.dart';
 import 'package:yaabsa/api/library_items/library_item.dart';
@@ -7,6 +8,7 @@ import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/util/home_navigation_preferences.dart';
 import 'package:yaabsa/util/personalized_shelf_preferences.dart';
 import 'package:yaabsa/util/pinned_shelf_preferences.dart';
+import 'package:yaabsa/util/server_version.dart';
 import 'package:yaabsa/util/setting_key.dart';
 
 part 'pinned_shelf_provider.g.dart';
@@ -211,6 +213,8 @@ Future<List<LibraryItem>> pinnedShelfItems(Ref ref, String libraryId) async {
     return const <LibraryItem>[];
   }
 
+  final api = ref.watch(absApiProvider);
+  final supportsBatchGet = serverSupportsPodcastEpisodeBatchGet(ref.watch(serverVersionProvider));
   final itemIds = pins.map((pin) => pin.itemId).toSet();
   final resolvedEntries = await Future.wait(
     itemIds.map((itemId) async {
@@ -223,8 +227,48 @@ Future<List<LibraryItem>> pinnedShelfItems(Ref ref, String libraryId) async {
     }),
   );
   final itemsById = Map<String, LibraryItem?>.fromEntries(resolvedEntries);
-  final api = ref.read(absApiProvider);
-  for (final itemId in itemIds) {
+  if (!ref.mounted) {
+    return const <LibraryItem>[];
+  }
+
+  final fullRefresh = <String>{};
+  final episodeIdsByItem = <String, Set<String>>{};
+  for (final pin in pins) {
+    if (itemsById[pin.itemId]?.media?.podcastMedia == null) {
+      continue;
+    }
+
+    final episodeId = pin.episodeId;
+    if (episodeId == null || !supportsBatchGet) {
+      fullRefresh.add(pin.itemId);
+    } else {
+      episodeIdsByItem.putIfAbsent(pin.itemId, () => <String>{}).add(episodeId);
+    }
+  }
+  episodeIdsByItem.removeWhere((itemId, _) => fullRefresh.contains(itemId));
+
+  final cancelToken = CancelToken();
+  ref.onDispose(cancelToken.cancel);
+  if (api != null && episodeIdsByItem.isNotEmpty) {
+    try {
+      final episodes = await api.getPodcastApi().batchGetEpisodes(
+        episodeIdsByItem: episodeIdsByItem,
+        cancelToken: cancelToken,
+      );
+      _mergePinnedEpisodes(itemsById, episodeIdsByItem, episodes);
+    } catch (_) {
+      if (!ref.mounted) {
+        return const <LibraryItem>[];
+      }
+      fullRefresh.addAll(episodeIdsByItem.keys);
+    }
+  }
+
+  for (final itemId in fullRefresh) {
+    if (!ref.mounted) {
+      return const <LibraryItem>[];
+    }
+
     final item = itemsById[itemId];
     final podcastMedia = item?.media?.podcastMedia;
     if (item == null || podcastMedia == null || api == null) {
@@ -232,7 +276,7 @@ Future<List<LibraryItem>> pinnedShelfItems(Ref ref, String libraryId) async {
     }
 
     try {
-      final fullItem = (await api.getLibraryItemApi().getLibraryItem(itemId: itemId)).data;
+      final fullItem = (await api.getLibraryItemApi().getLibraryItem(itemId: itemId, cancelToken: cancelToken)).data;
       if (fullItem != null) {
         itemsById[itemId] = fullItem;
       }
@@ -270,4 +314,41 @@ Future<List<LibraryItem>> pinnedShelfItems(Ref ref, String libraryId) async {
   }
 
   return List<LibraryItem>.unmodifiable(result);
+}
+
+void _mergePinnedEpisodes(
+  Map<String, LibraryItem?> itemsById,
+  Map<String, Set<String>> requested,
+  List<Episode> episodes,
+) {
+  final byItem = <String, Map<String, Episode>>{};
+  for (final episode in episodes) {
+    if (requested[episode.libraryItemId]?.contains(episode.id) == true) {
+      byItem.putIfAbsent(episode.libraryItemId, () => <String, Episode>{})[episode.id] = episode;
+    }
+  }
+
+  for (final entry in requested.entries) {
+    final item = itemsById[entry.key]!;
+    final media = item.media!;
+    final podcast = media.podcastMedia!;
+    final replacements = byItem[entry.key] ?? <String, Episode>{};
+    final merged = <Episode>[];
+    for (final existing in podcast.episodes ?? const <Episode>[]) {
+      if (!entry.value.contains(existing.id)) {
+        merged.add(existing);
+        continue;
+      }
+
+      final updated = replacements.remove(existing.id);
+      if (updated != null) {
+        merged.add(updated);
+      }
+    }
+    merged.addAll(replacements.values);
+
+    itemsById[entry.key] = item.copyWith(
+      media: media.copyWith(podcastMedia: podcast.copyWith(episodes: merged)),
+    );
+  }
 }

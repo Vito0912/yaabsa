@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:yaabsa/api/library_items/episode.dart';
 import 'package:yaabsa/api/podcast/library_podcast_title.dart';
 import 'package:yaabsa/api/podcast/podcast_feed.dart';
 import 'package:yaabsa/api/podcast/podcast_search_result.dart';
@@ -31,6 +32,33 @@ class PodcastApi {
 
     final statusCode = response.statusCode;
     return statusCode != null && statusCode >= 200 && statusCode < 300;
+  }
+
+  Future<List<Episode>> batchGetEpisodes({
+    required Map<String, Set<String>> episodeIdsByItem,
+    CancelToken? cancelToken,
+  }) async {
+    final episodes = [
+      for (final entry in episodeIdsByItem.entries)
+        for (final episodeId in entry.value) {'libraryItemId': entry.key, 'episodeId': episodeId},
+    ];
+    if (episodes.isEmpty) {
+      return const <Episode>[];
+    }
+
+    final response = await ABSApi.makeApiPostRequest<List<Episode>>(
+      route: '/api/podcasts/episodes/batch/get',
+      bodyData: {'episodes': episodes},
+      fromJson: (data) {
+        final body = data as Map<String, dynamic>;
+        final entries = body['episodes'] as List<dynamic>;
+        return entries.cast<Map<String, dynamic>>().map(Episode.fromJson).toList(growable: false);
+      },
+      dio: _dio,
+      cancelToken: cancelToken,
+    );
+
+    return response.data ?? (throw const FormatException('Missing podcast episode batch response'));
   }
 
   Future<Response<PodcastFeedResponse>> getPodcastFeed({
