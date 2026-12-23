@@ -76,6 +76,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get localeEnglishName => 'English';
 
   @override
+  String get localeItalianName => 'Italian';
+
+  @override
   String get localeGermanName => 'German';
 
   @override

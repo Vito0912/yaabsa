@@ -76,6 +76,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get localeEnglishName => 'Englisch';
 
   @override
+  String get localeItalianName => 'Italienisch';
+
+  @override
   String get localeGermanName => 'Deutsch';
 
   @override
@@ -7359,7 +7362,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get messageCreateAuthenticationCodeKey =>
-      'yaabsa speichert einen serverspezifischen Verschlüsselungsschlüssel in der Anmeldenachricht. Der Schlüssel ist für Browser verborgen, kann aber von allen abgerufen werden, die die öffentliche Anmeldenachricht lesen können. Authentifizierungscodes mit geschützten Anmeldedaten verwenden diesen Schlüssel, damit Benutzername und Passwort bei einem abgefangenen Code nicht ohne den Schlüssel wiederhergestellt werden können. Wird der Schlüssel erneuert, werden vorhandene Codes mit geschützten Daten ungültig';
+      'yaabsa speichert einen serverspezifischen Verschlüsselungsschlüssel in der Anmeldenachricht. Der Schlüssel ist für Browser verborgen, kann aber von allen abgerufen werden, die die öffentliche Anmeldenachricht lesen können. Authentifizierungscodes mit geschützten Anmeldedaten verwenden diesen Schlüssel, damit Benutzername und Passwort bei einem abgefangenen Code nicht ohne den Schlüssel wiederhergestellt werden können. Wird der Schlüssel erneuert, werden vorhandene Codes mit geschützten Daten ungültig.';
 
   @override
   String get errorAuthenticationCodeKeyNotPreserved =>
@@ -10398,7 +10401,13 @@ class AppLocalizationsDe extends AppLocalizations {
     final intl.NumberFormat updatedNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String updatedString = updatedNumberFormat.format(updated);
 
-    return '$scannedString Einträge durchsucht, $matchedString Treffer gefunden und $updatedString aktualisiert';
+    String _temp0 = intl.Intl.pluralLogic(
+      scanned,
+      locale: localeName,
+      other: '$scannedString Einträge',
+      one: '1 Eintrag',
+    );
+    return '$_temp0 durchsucht, $matchedString Treffer gefunden und $updatedString aktualisiert';
   }
 
   @override

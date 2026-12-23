@@ -7,6 +7,7 @@ import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_de.dart';
 import 'app_localizations_en.dart';
+import 'app_localizations_it.dart';
 
 // ignore_for_file: type=lint
 
@@ -87,7 +88,7 @@ abstract class AppLocalizations {
   ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('de'), Locale('en')];
+  static const List<Locale> supportedLocales = <Locale>[Locale('de'), Locale('en'), Locale('it')];
 
   /// Label for a button in dialogs and sheets that abandons the current action and dismisses the popup
   ///
@@ -220,6 +221,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'English'**
   String get localeEnglishName;
+
+  /// Display name for Italian in the app language selector
+  ///
+  /// In en, this message translates to:
+  /// **'Italian'**
+  String get localeItalianName;
 
   /// Display name for German in the app language selector
   ///
@@ -16640,7 +16647,7 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['de', 'en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['de', 'en', 'it'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -16653,6 +16660,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsDe();
     case 'en':
       return AppLocalizationsEn();
+    case 'it':
+      return AppLocalizationsIt();
   }
 
   throw FlutterError(

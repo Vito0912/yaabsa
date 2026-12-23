@@ -1,0 +1,94 @@
+name: PR localizations
+
+on:
+  pull_request:
+    paths:
+      - "l10n/*.arb"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: localizations-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          persist-credentials: false
+
+      - name: Use trusted generator configuration
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: generator
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /pubspec.yaml
+            /l10n.yaml
+
+      - name: Install Flutter
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: flutter/flutter
+          ref: ed05e125a496f9f18235e67db895f5efa38332a2
+          path: flutter
+          persist-credentials: false
+
+      - name: Generate from ARB data only
+        working-directory: generator
+        shell: bash
+        run: |
+          mkdir l10n
+          for file in ../pr/l10n/*.arb; do
+            [[ ! -L ../pr/l10n && -f "$file" && ! -L "$file" ]]
+            [[ ${file##*/} =~ ^[a-zA-Z0-9_-]+\.arb$ ]]
+            cp -- "$file" l10n/
+          done
+          printf 'formatter:\n  page_width: 120\n' > analysis_options.yaml
+          ../flutter/bin/flutter gen-l10n
+
+      - name: Stage only generated files
+        id: stage
+        working-directory: pr
+        shell: bash
+        run: |
+          git ls-files -z -- 'lib/l10n/generated/app_localizations*.dart' |
+            git update-index --force-remove -z --stdin
+          for file in ../generator/lib/l10n/generated/app_localizations*.dart ../generator/l10n/untranslated_messages.json; do
+            blob=$(git hash-object -w --no-filters -- "$file")
+            git update-index --add --cacheinfo "100644,$blob,${file#../generator/}"
+          done
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          echo 'changed=true' >> "$GITHUB_OUTPUT"
+
+      - name: Require up-to-date generated files on forks
+        if: steps.stage.outputs.changed == 'true' && github.event.pull_request.head.repo.full_name != github.repository
+        run: |
+          echo 'Run flutter gen-l10n and commit the generated files in your fork.'
+          exit 1
+
+      - name: Commit to the unchanged PR branch
+        if: steps.stage.outputs.changed == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+        working-directory: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Regenerate Flutter localizations'
+          ref="refs/heads/$HEAD_BRANCH"
+          git check-ref-format "$ref"
+          git -c credential.helper='!gh auth git-credential' push --force-with-lease="$ref:$HEAD_SHA" origin "HEAD:$ref"

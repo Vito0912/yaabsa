@@ -39,6 +39,8 @@ Future<void> _openSupportLink(BuildContext context, Uri uri, String label) async
 String _languageEndonym(AppLocalizations l10n, Locale locale) {
   return switch (locale.languageCode) {
     'en' => l10n.localeEnglishName,
+    'de' => l10n.localeGermanName,
+    'it' => l10n.localeItalianName,
     _ => locale.toLanguageTag(),
   };
 }

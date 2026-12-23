@@ -81,14 +81,14 @@ jobs:
       build_web: ${{ steps.platforms.outputs.build_web }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
           submodules: recursive
 
       - name: Detect changed paths
         id: filter
-        uses: dorny/paths-filter@v4
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d
         with:
           filters: |
             lib:
@@ -361,7 +361,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           submodules: recursive
 
@@ -391,13 +391,13 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           submodules: recursive
 
       - name: Set up Flutter (x86_64)
         if: ${{ matrix.flutter_arch == 'x64' }}
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
         with:
           channel: stable
           architecture: ${{ matrix.flutter_arch }}
@@ -421,7 +421,7 @@ jobs:
 
       - name: Set up Flutter (aarch64)
         if: ${{ matrix.flutter_arch == 'arm64' }}
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
         with:
           channel: master
           flutter-version: ${{ steps.flutter_version.outputs.version }}
@@ -490,7 +490,7 @@ jobs:
           tar -C "$bundle_dir" -czf "output/linux/yaabsa_${FILE_VERSION}_${{ matrix.arch }}.tar.gz" .
 
       - name: Upload Linux bundle artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: linux-bundle-${{ matrix.arch }}
           path: output/linux/yaabsa_*_${{ matrix.arch }}.tar.gz
@@ -514,7 +514,7 @@ jobs:
           mv "$appimage_file" "output/linux/yaabsa_${FILE_VERSION}_${{ matrix.arch }}.AppImage"
 
       - name: Upload Linux appimage artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: linux-appimage-${{ matrix.arch }}
           path: output/linux/yaabsa_*_${{ matrix.arch }}.AppImage
@@ -539,7 +539,7 @@ jobs:
           mv "$deb_file" "output/linux/yaabsa_${FILE_VERSION}_${{ matrix.deb_arch }}.deb"
 
       - name: Upload Linux deb artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: linux-deb-${{ matrix.arch }}
           path: output/linux/yaabsa_*_${{ matrix.deb_arch }}.deb
@@ -564,7 +564,7 @@ jobs:
           mv "$rpm_file" "output/linux/yaabsa_${FILE_VERSION}_${{ matrix.rpm_arch }}.rpm"
 
       - name: Upload Linux rpm artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: linux-rpm-${{ matrix.arch }}
           path: output/linux/yaabsa_*_${{ matrix.rpm_arch }}.rpm
@@ -589,13 +589,13 @@ jobs:
     environment: prod
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           submodules: recursive
 
       - name: Set up Flutter (x86_64)
         if: ${{ matrix.flutter_arch == 'x64' }}
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
         with:
           channel: stable
           architecture: ${{ matrix.flutter_arch }}
@@ -619,7 +619,7 @@ jobs:
 
       - name: Set up Flutter (aarch64)
         if: ${{ matrix.flutter_arch == 'arm64' }}
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
         with:
           channel: master
           flutter-version: ${{ steps.flutter_version.outputs.version }}
@@ -734,7 +734,7 @@ jobs:
 
       - name: Upload Flatpak repository artifact
         if: github.ref == 'refs/heads/master'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: flatpak-repo-${{ matrix.arch }}
           path: flatpak-repo
@@ -765,7 +765,7 @@ jobs:
           mv "de.vito0912.yaabsa_${{ matrix.arch }}.flatpak" "output/linux/yaabsa_${FILE_VERSION}_${{ matrix.arch }}.flatpak"
 
       - name: Upload Flatpak artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: linux-flatpak-${{ matrix.arch }}
           path: output/linux/yaabsa_*_${{ matrix.arch }}.flatpak
@@ -779,7 +779,7 @@ jobs:
     environment: prod
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Install Flatpak
         run: |
@@ -787,13 +787,13 @@ jobs:
           sudo apt-get install -y flatpak
 
       - name: Download x86_64 Flatpak repository
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: flatpak-repo-x86_64
           path: flatpak-repos/x86_64
 
       - name: Download aarch64 Flatpak repository
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: flatpak-repo-aarch64
           path: flatpak-repos/aarch64
@@ -862,7 +862,7 @@ jobs:
             flatpak-pages/de.vito0912.yaabsa.flatpakrepo
 
       - name: Upload Flatpak Pages artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: flatpak-pages
           path: flatpak-pages
@@ -881,25 +881,25 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - name: Download Flatpak Pages artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: flatpak-pages
           path: combined-pages
 
       - name: Download Web Pages artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: web-pages
           path: combined-pages
 
       - name: Upload combined Pages artifact
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
         with:
           path: combined-pages
 
       - name: Deploy Pages
         id: deploy
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
 
   build-android:
     runs-on: ubuntu-latest
@@ -911,17 +911,17 @@ jobs:
     environment: prod
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           submodules: recursive
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: "temurin"
           java-version: "25"
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
         with:
           channel: stable
           cache: true
@@ -1061,37 +1061,37 @@ jobs:
           done
 
       - name: Upload Android appbundle artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: android-appbundle
           path: output/android/auto/*.aab
 
       - name: Upload Android apk artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: android-apk
           path: output/android/auto/*.apk
 
       - name: Upload Android Automotive appbundle artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: android-automotive-appbundle
           path: output/android/aaos/*.aab
 
       - name: Upload Android Automotive apk artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: android-automotive-apk
           path: output/android/aaos/*.apk
 
       - name: Upload Wear OS appbundle artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: android-wear-appbundle
           path: output/android/wear/*.aab
 
       - name: Upload Wear OS apk artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: android-wear-apk
           path: output/android/wear/*.apk
@@ -1111,12 +1111,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           submodules: recursive
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
         with:
           channel: stable
           cache: true
@@ -1140,7 +1140,7 @@ jobs:
 
       - name: Upload Web Pages artifact
         if: github.ref == 'refs/heads/master'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: web-pages
           path: build/web
@@ -1156,7 +1156,7 @@ jobs:
           zip -r ../../output/web/yaabsa_web_${FILE_VERSION}.zip .
 
       - name: Upload Web bundle artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: web-bundle
           path: output/web/yaabsa_*.zip
@@ -1171,7 +1171,7 @@ jobs:
     environment: prod
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           submodules: recursive
 
@@ -1180,7 +1180,7 @@ jobs:
         run: choco install zip unzip --yes --no-progress
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
         with:
           channel: stable
           cache: true
@@ -1305,7 +1305,7 @@ jobs:
 
       - name: Upload Windows MSIX artifact and public certificate
         if: steps.msix_signing.outputs.enabled == 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: windows-msix
           path: |
@@ -1314,13 +1314,13 @@ jobs:
           if-no-files-found: error
 
       - name: Upload Windows exe artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: windows-exe
           path: output/windows/yaabsa_*.exe
 
       - name: Upload Windows bundle artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: windows-bundle
           path: output/windows/yaabsa_*.zip
@@ -1341,7 +1341,7 @@ jobs:
       contents: write
     steps:
       - name: Download all workflow artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           path: release-assets
 
@@ -1373,7 +1373,7 @@ jobs:
           ls -lh dist
 
       - name: Create release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3
         with:
           tag_name: ${{ needs.changes.outputs.release_tag }}
           name: ${{ needs.changes.outputs.release_tag }}
@@ -1401,22 +1401,22 @@ jobs:
     environment: prod
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Download Android artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: android-appbundle
           path: android-release
 
       - name: Download Android Automotive artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: android-automotive-appbundle
           path: android-automotive-release
 
       - name: Download Android Wear artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: android-wear-appbundle
           path: android-wear-release
@@ -1442,7 +1442,7 @@ jobs:
           echo "Wrote whatsnew-en-US (${#changelog} chars)"
 
       - name: Publish Android appbundle to Play Store
-        uses: r0adkll/upload-google-play@v1
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5
         with:
           serviceAccountJsonPlainText: ${{ secrets.SERVICE_ACCOUNT_JSON }}
           packageName: de.vito0912.yaabsa
@@ -1456,7 +1456,7 @@ jobs:
         continue-on-error: true
 
       - name: Publish Android Automotive appbundle to Play Store
-        uses: r0adkll/upload-google-play@v1
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5
         with:
           serviceAccountJsonPlainText: ${{ secrets.SERVICE_ACCOUNT_JSON }}
           packageName: de.vito0912.yaabsa
@@ -1470,7 +1470,7 @@ jobs:
         continue-on-error: true
 
       - name: Publish Wear OS appbundle to Play Store
-        uses: r0adkll/upload-google-play@v1
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5
         with:
           serviceAccountJsonPlainText: ${{ secrets.SERVICE_ACCOUNT_JSON }}
           packageName: de.vito0912.yaabsa
@@ -1493,12 +1493,12 @@ jobs:
     environment: prod
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           submodules: recursive
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
         with:
           channel: stable
           cache: true
@@ -1528,7 +1528,7 @@ jobs:
 
       - name: Upload Unsigned iOS Artifact
         if: ${{ needs.changes.outputs.targeted_publish != 'true' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ios-sideload-build
           path: build/ios/iphoneos/yaabsa_*_unsigned.ipa
@@ -1563,7 +1563,7 @@ jobs:
           --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER"
 
       - name: Upload iOS to TestFlight
-        uses: apple-actions/upload-testflight-build@v5
+        uses: apple-actions/upload-testflight-build@665328adbecbc3ad929d3da710696d928b8a7ba9
         if: ${{ needs.changes.outputs.publish_ios == 'true' && needs.changes.outputs.build_skip != 'true' }}
         with:
           app-path: build/ios/ipa/Yaabsa.ipa
@@ -1590,12 +1590,12 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           submodules: recursive
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
         with:
           channel: stable
           cache: true
@@ -1715,7 +1715,7 @@ jobs:
           /usr/local/itms/bin/iTMSTransporter -help
 
       - name: Set up Ruby for macOS TestFlight upload
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973
         if: ${{ needs.changes.outputs.publish_macos == 'true' && needs.changes.outputs.build_skip != 'true' }}
         with:
           ruby-version: '3.3'
@@ -1871,7 +1871,7 @@ jobs:
 
       - name: Upload macOS DMG Artifact
         if: ${{ needs.changes.outputs.targeted_publish != 'true' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: macos-sideload-build
           path: output/macos/yaabsa_*.dmg

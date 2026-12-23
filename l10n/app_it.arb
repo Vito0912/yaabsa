@@ -87,6 +87,7 @@
     "@localeEnglishName": {
         "description": "Native language name displayed in the language selector for English"
     },
+    "localeItalianName": "Italiano",
     "localeGermanName": "Tedesco",
     "@localeGermanName": {
         "description": "Display name for German in the app language selector"

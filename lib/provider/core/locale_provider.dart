@@ -33,6 +33,9 @@ Locale resolvedLocale(Ref ref) {
 class LocaleEffects extends _$LocaleEffects {
   @override
   void build() {
+    timeago.setLocaleMessages('de', timeago.DeMessages());
+    timeago.setLocaleMessages('it', timeago.ItMessages());
+
     ref.listen(resolvedLocaleProvider, (previous, next) {
       _synchronizeLocale(next, previous: previous);
     });
