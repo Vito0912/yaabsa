@@ -107,7 +107,7 @@ final class LocaleEffectsProvider extends $NotifierProvider<LocaleEffects, void>
   }
 }
 
-String _$localeEffectsHash() => r'd5bfa28b06f00ea0dcc54bd57236e36196f36624';
+String _$localeEffectsHash() => r'76a7c4d26812ce68f4ef6515ada5cd2c18488441';
 
 abstract class _$LocaleEffects extends $Notifier<void> {
   void build();

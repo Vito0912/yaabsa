@@ -183,7 +183,7 @@ final class PinnedShelfItemsProvider
   }
 }
 
-String _$pinnedShelfItemsHash() => r'0d9178db7f80aca7d255fd2a26b486dc9c9b7dc4';
+String _$pinnedShelfItemsHash() => r'9c11de7bae1c5aec1c855dad03d4f708bd84c74c';
 
 final class PinnedShelfItemsFamily extends $Family with $FunctionalFamilyOverride<FutureOr<List<LibraryItem>>, String> {
   PinnedShelfItemsFamily._()
