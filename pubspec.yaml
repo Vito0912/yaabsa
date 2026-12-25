@@ -16,7 +16,7 @@ dependencies:
 
   # UI
   cupertino_icons: ^2.0.0
-  flutter_staggered_grid_view: ^0.7.0
+  flutter_staggered_grid_view: ^0.9.0
   fl_chart: ^1.3.1
   flutter_svg: ^2.3.0
 
@@ -72,15 +72,15 @@ dependencies:
   sensors_plus: ^7.1.1 # Should be setup for Android, iOS, macOS, Windows | Testing needed for iOS, macOS, Windows | https://pub.dev/packages/sensors_plus
   vibration: ^3.2.1
   wakelock_plus: ^1.8.2
-  flutter_html: ^3.0.0
+  flutter_widget_from_html_core: ^0.18.0
   flutter_quill: ^11.6.0
-  html: 0.15.6
+  html: ^0.15.8
   dart_quill_delta: ^10.8.3
   socket_io_client: ^3.1.6
 
   timeago: ^3.7.1
 
-  pdfrx: ^2.12.0
+  pdfrx: ^3.9.0
   foliate_reader:
     path: ./packages/foliate_reader
 
@@ -94,8 +94,7 @@ dependencies:
   ## Windows
   yaabsa_flutter_tts_windows:
     path: ./packages/yaabsa_flutter_tts_windows
-  audio_service_win:
-    path: ./packages/audio_service_win
+  audio_service_win: ^0.1.1
   just_audio_windows_plus:
     git:
       url: https://github.com/OmarAfifi-CSE/just_audio_windows_plus.git
@@ -125,7 +124,7 @@ dependencies:
   material_ui: any
   material_3_expressive: ^1.2.1
 
-  marionette_flutter: ^0.7.0
+  marionette_flutter: ^1.1.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -137,7 +136,7 @@ dev_dependencies:
   drift_dev: ^2.35.3
   riverpod_generator: ^4.0.10
   flutter_launcher_icons: ^0.14.4
-  marionette_mcp: ^0.7.0
+  marionette_mcp: ^1.1.0
 
 
 dependency_overrides:

@@ -7,7 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
-import 'package:flutter_html/flutter_html.dart';
+import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -941,12 +941,15 @@ class SignIn extends HookConsumerWidget {
                             ],
                             if (customMessage != null && customMessage.trim().isNotEmpty) ...[
                               const SizedBox(height: 12),
-                              Html(
-                                data: customMessage,
-                                onLinkTap: (url, _, _) {
-                                  if (url != null) {
-                                    launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+                              HtmlWidget(
+                                customMessage,
+                                onTapUrl: (url) async {
+                                  final uri = Uri.tryParse(url);
+                                  if (uri == null) {
+                                    return false;
                                   }
+
+                                  return launchUrl(uri, mode: LaunchMode.externalApplication);
                                 },
                               ),
                             ],

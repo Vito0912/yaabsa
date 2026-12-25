@@ -129,10 +129,11 @@ packages:
   audio_service_win:
     dependency: "direct main"
     description:
-      path: "packages/audio_service_win"
-      relative: true
-    source: path
-    version: "0.0.3"
+      name: audio_service_win
+      sha256: "2c8261c87e2fe7788dc4efa580f37305ad7193156e2cfa3bcfbe2100f9f8088f"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.1"
   audio_session:
     dependency: "direct main"
     description:
@@ -642,14 +643,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.21.4"
-  flutter_html:
-    dependency: "direct main"
-    description:
-      name: flutter_html
-      sha256: "38a2fd702ffdf3243fb7441ab58aa1bc7e6922d95a50db76534de8260638558d"
-      url: "https://pub.dev"
-    source: hosted
-    version: "3.0.0"
   flutter_inappwebview:
     dependency: transitive
     description:
@@ -851,10 +844,10 @@ packages:
     dependency: "direct main"
     description:
       name: flutter_staggered_grid_view
-      sha256: "19e7abb550c96fbfeb546b23f3ff356ee7c59a019a651f8f102a4ba9b7349395"
+      sha256: da4d1c9dab0324a10d08f1f27d37b0cee5930fa456aa98a2e033d890e6e2e80c
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.0"
+    version: "0.9.0"
   flutter_svg:
     dependency: "direct main"
     description:
@@ -881,6 +874,14 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  flutter_widget_from_html_core:
+    dependency: "direct main"
+    description:
+      name: flutter_widget_from_html_core
+      sha256: "3da29c953a59d123b813e964d851c447f4a4e2f11b8eb08a63f24e6cc6be1290"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.18.0"
   foliate_reader:
     dependency: "direct main"
     description:
@@ -964,10 +965,10 @@ packages:
     dependency: "direct main"
     description:
       name: html
-      sha256: "6d1264f2dffa1b1101c25a91dff0dc2daee4c18e87cd8538729773c073dbf602"
+      sha256: "14b94413ed6af755e3df5780fb148bb3280e2062fbe68864a9b7ca5f88bc89c8"
       url: "https://pub.dev"
     source: hosted
-    version: "0.15.6"
+    version: "0.15.8"
   http:
     dependency: transitive
     description:
@@ -1173,14 +1174,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.1.0"
-  list_counter:
-    dependency: transitive
-    description:
-      name: list_counter
-      sha256: c447ae3dfcd1c55f0152867090e67e219d42fe6d4f2807db4bbe8b8d69912237
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.0.2"
   listen:
     dependency: transitive
     description:
@@ -1201,18 +1194,18 @@ packages:
     dependency: "direct main"
     description:
       name: marionette_flutter
-      sha256: f74b192ddd7e486b026203caa35b5a5d0c515de023e73958ba2035531c0a62bf
+      sha256: "89090683cd744cca708c470086750636b9f41984769ebe7aded4c628f1cf678c"
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.0"
+    version: "1.1.0"
   marionette_mcp:
     dependency: "direct dev"
     description:
       name: marionette_mcp
-      sha256: b24c595b2e9f195c9e86cbdead507d583c8d5699e0b2cc9cfe7b488d5d0ca36a
+      sha256: "6b5d5132e7f4b0082489e25b13ebad4cadb5d26bdec9b533791482dbf3e9714b"
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.0"
+    version: "1.1.0"
   markdown:
     dependency: transitive
     description:
@@ -1473,10 +1466,10 @@ packages:
     dependency: transitive
     description:
       name: pdfium_dart
-      sha256: b8cfc581c0267075f7052d803a46bbc05c7b3ced8537f432060366edd61679aa
+      sha256: "1f9eeb39e3106d6fdf3de2b90dffde59865f020a405289030bde0442fa5c7210"
       url: "https://pub.dev"
     source: hosted
-    version: "0.4.4"
+    version: "0.4.5"
   pdfium_flutter:
     dependency: transitive
     description:
@@ -1489,18 +1482,18 @@ packages:
     dependency: "direct main"
     description:
       name: pdfrx
-      sha256: "69e2fdfae25c9686b336d89c3841766a1043bc5ba7f24bb8252224b837018440"
+      sha256: "490368b7b798902b0c977561d6cbf7c1a9a407dfa71b644f4566e9ebb94ada34"
       url: "https://pub.dev"
     source: hosted
-    version: "2.13.1"
+    version: "3.9.1"
   pdfrx_engine:
     dependency: transitive
     description:
       name: pdfrx_engine
-      sha256: "5ddceeebc1bc77a5c7f4723aae83ba87837b1a4080dfe73f4a684227bb60624c"
+      sha256: "090fa03f1cc0c20c55e3026c587c92662d1587b85cd8da2e73dffa21dd1c6dfb"
       url: "https://pub.dev"
     source: hosted
-    version: "0.9.6"
+    version: "0.11.1"
   permission_handler:
     dependency: transitive
     description:
@@ -2257,7 +2250,7 @@ packages:
       path: "packages/wear_plus"
       relative: true
     source: path
-    version: "1.2.5"
+    version: "1.2.6"
   web:
     dependency: transitive
     description:

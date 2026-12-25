@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_html/flutter_html.dart';
+import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:html/parser.dart' as html_parser;
 import 'package:yaabsa/api/library_items/library_item.dart';
 import 'package:yaabsa/util/l10n.dart';
@@ -48,18 +48,18 @@ class _ItemDescriptionState extends State<ItemDescription> {
                 const SizedBox(height: 8),
                 if (_expanded)
                   SelectionArea(
-                    child: Html(
-                      data: description,
-                      shrinkWrap: true,
-                      style: {
-                        'html': Style(margin: Margins.zero, padding: HtmlPaddings.zero),
-                        'body': Style(
-                          margin: Margins.zero,
-                          padding: HtmlPaddings.zero,
-                          fontSize: FontSize((Theme.of(context).textTheme.bodyMedium?.fontSize ?? 14)),
-                          color: Theme.of(context).colorScheme.onSurface,
-                        ),
-                        'p': Style(margin: Margins.only(bottom: 12), padding: HtmlPaddings.zero),
+                    child: HtmlWidget(
+                      description,
+                      textStyle: TextStyle(
+                        fontSize: Theme.of(context).textTheme.bodyMedium?.fontSize ?? 14,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                      customStylesBuilder: (element) {
+                        if (element.localName == 'p') {
+                          return const <String, String>{'margin': '0 0 12px 0', 'padding': '0'};
+                        }
+
+                        return null;
                       },
                     ),
                   )
