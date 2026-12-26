@@ -15,7 +15,7 @@ import 'package:audio_session/audio_session.dart';
 import 'package:background_downloader/background_downloader.dart' show TaskRecord, TaskStatus;
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb, visibleForTesting;
 import 'package:flutter/services.dart' show MethodChannel, PlatformException;
 import 'package:yaabsa/util/cast/cast_backend.dart';
 import 'package:yaabsa/util/cast/cast_service.dart';
@@ -3057,21 +3057,7 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
 
       controls.add(playPauseControl);
 
-      if (controls.isNotEmpty) {
-        final playPauseIndex = controls.length - 1;
-
-        compactActionIndices.add(playPauseIndex);
-
-        for (int i = 0; i < controls.length - 1; i++) {
-          if (compactActionIndices.length >= 3) {
-            break;
-          }
-
-          compactActionIndices.add(i);
-        }
-
-        compactActionIndices.sort();
-      }
+      compactActionIndices.addAll(computeCompactActionIndices(controls: controls, playPauseControl: playPauseControl));
     }
 
     final Set<MediaAction> finalSystemActions;
@@ -3320,4 +3306,34 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
       return const {};
     }
   }
+}
+
+@visibleForTesting
+List<int> computeCompactActionIndices({required List<MediaControl> controls, required MediaControl playPauseControl}) {
+  if (controls.isEmpty) {
+    return const <int>[];
+  }
+
+  final compactActionIndices = <int>[];
+  final playPauseIndex = controls.indexOf(playPauseControl);
+
+  if (playPauseIndex >= 0) {
+    compactActionIndices.add(playPauseIndex);
+  }
+
+  for (int i = 0; i < controls.length; i++) {
+    if (compactActionIndices.length >= 3) {
+      break;
+    }
+
+    if (i == playPauseIndex) {
+      continue;
+    }
+
+    compactActionIndices.add(i);
+  }
+
+  compactActionIndices.sort();
+
+  return compactActionIndices;
 }

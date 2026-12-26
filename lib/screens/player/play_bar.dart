@@ -423,7 +423,9 @@ class _PlayBarState extends ConsumerState<PlayBar> {
                         );
                         return AnnotatedRegion<SystemUiOverlayStyle>(
                           value: SystemUiOverlayStyle(
-                            systemNavigationBarColor: Colors.transparent,
+                            systemNavigationBarColor: resolveAndroidSystemNavigationBarColor(
+                              paintsSystemInset ? gradientEnd : Theme.of(context).colorScheme.surface,
+                            ),
                             systemNavigationBarDividerColor: Colors.transparent,
                             systemNavigationBarIconBrightness: navigationBarBrightness == Brightness.dark
                                 ? Brightness.light

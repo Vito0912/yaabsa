@@ -77,7 +77,7 @@ class PlayerAdaptiveView extends StatelessWidget {
           value: SystemUiOverlayStyle(
             statusBarColor: Colors.transparent,
             statusBarIconBrightness: systemBarBrightness == Brightness.dark ? Brightness.light : Brightness.dark,
-            systemNavigationBarColor: Colors.transparent,
+            systemNavigationBarColor: resolveAndroidSystemNavigationBarColor(coverSurface),
             systemNavigationBarDividerColor: Colors.transparent,
             systemNavigationBarIconBrightness: systemBarBrightness == Brightness.dark
                 ? Brightness.light

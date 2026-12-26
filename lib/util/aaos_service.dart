@@ -315,6 +315,14 @@ class AaosService {
 
   Future<bool> _detectAutomotiveDevice() async {
     try {
+      final androidInfo = await _deviceInfoPlugin.androidInfo.timeout(const Duration(seconds: 2));
+
+      return androidInfo.systemFeatures.contains(_automotiveFeatureFlag);
+    } catch (error) {
+      logger('Failed to detect AAOS feature flag: $error', tag: 'AAOS', level: InfoLevel.warning);
+    }
+
+    try {
       final connectionType = await const MethodChannel('com.ryanheise.audio_service.client.methods')
           .invokeMethod<int>('getCarConnectionType')
           .timeout(const Duration(seconds: 1));
@@ -326,13 +334,7 @@ class AaosService {
       logger('Native AAOS detection unavailable: $error', tag: 'AAOS', level: InfoLevel.debug);
     }
 
-    try {
-      final androidInfo = await _deviceInfoPlugin.androidInfo.timeout(const Duration(seconds: 2));
-      return androidInfo.systemFeatures.contains(_automotiveFeatureFlag);
-    } catch (error) {
-      logger('Failed to detect AAOS feature flag: $error', tag: 'AAOS', level: InfoLevel.warning);
-      return false;
-    }
+    return false;
   }
 
   Future<bool> launchMediaCenter({bool finishActivity = false}) async {

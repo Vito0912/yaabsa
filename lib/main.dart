@@ -15,7 +15,14 @@ import 'package:yaabsa/provider/core/app_links_provider.dart';
 import 'package:yaabsa/provider/wear/wear_providers.dart';
 import 'package:yaabsa/util/l10n.dart';
 import 'package:yaabsa/util/globals.dart'
-    show appName, audioHandler, containerRef, isAudioHandlerInitialized, packageInfo;
+    show
+        appName,
+        audioHandler,
+        containerRef,
+        isAudioHandlerInitialized,
+        packageInfo,
+        resolveAndroidSystemNavigationBarColor,
+        useOpaqueAndroidSystemNavigationBar;
 import 'package:yaabsa/util/aaos_service.dart';
 import 'package:yaabsa/util/library_shortcuts.dart';
 import 'package:yaabsa/util/app_theme.dart';
@@ -27,10 +34,42 @@ import 'package:yaabsa/util/reader/reader_speech_providers.dart';
 import 'package:yaabsa/util/logger.dart';
 import 'package:yaabsa/util/router.dart';
 import 'package:yaabsa/util/setting_key.dart';
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+
+Future<void> _detectAndroidNavigationBarPolicy() async {
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+    return;
+  }
+
+  try {
+    final androidInfo = await DeviceInfoPlugin().androidInfo;
+
+    useOpaqueAndroidSystemNavigationBar = androidInfo.version.sdkInt < 29;
+  } catch (error) {
+    logger('Failed to detect Android SDK version: $error', tag: 'Main', level: InfoLevel.warning);
+  }
+}
+
+SystemUiOverlayStyle _systemUiOverlayStyleForTheme(ThemeData theme) {
+  final isDark = theme.brightness == Brightness.dark;
+  final iconBrightness = isDark ? Brightness.light : Brightness.dark;
+  final statusBarBrightness = isDark ? Brightness.dark : Brightness.light;
+  final navigationBarColor = resolveAndroidSystemNavigationBarColor(theme.colorScheme.surface);
+
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: iconBrightness,
+    statusBarBrightness: statusBarBrightness,
+    systemNavigationBarColor: navigationBarColor,
+    systemNavigationBarDividerColor: Colors.transparent,
+    systemNavigationBarIconBrightness: iconBrightness,
+    systemNavigationBarContrastEnforced: false,
+  );
+}
 
 Future<void> _resumeLastPlayedOnStartup() async {
   try {
@@ -107,6 +146,7 @@ void main(List<String> arguments) {
       Init.initLogger();
 
       await DesktopWindowState.initialize(settingsManager);
+      await _detectAndroidNavigationBarPolicy();
 
       // resolve cold shortcuts before mounting the existing router
       final initialization = _initializePlayback().then((_) {
@@ -193,6 +233,16 @@ class MyApp extends ConsumerWidget {
             themeMode: themeSelection.materialThemeMode,
             theme: themeSelection.themeData(Brightness.light),
             darkTheme: themeSelection.themeData(Brightness.dark),
+            builder: (context, child) {
+              if (child == null) {
+                return const SizedBox.shrink();
+              }
+
+              return AnnotatedRegion<SystemUiOverlayStyle>(
+                value: _systemUiOverlayStyleForTheme(Theme.of(context)),
+                child: child,
+              );
+            },
             home: AppStartupView(error: snapshot.error),
           );
         }
@@ -239,11 +289,14 @@ class _ReadyAppState extends ConsumerState<_ReadyApp> {
           return const SizedBox.shrink();
         }
 
-        return ScaffoldMessenger(
-          child: DesktopNavigationControls(
-            router: globalRouter,
-            history: desktopNavigationHistory,
-            child: AndroidEdgeToEdgeInsetGuard(child: child),
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: _systemUiOverlayStyleForTheme(Theme.of(context)),
+          child: ScaffoldMessenger(
+            child: DesktopNavigationControls(
+              router: globalRouter,
+              history: desktopNavigationHistory,
+              child: AndroidEdgeToEdgeInsetGuard(child: child),
+            ),
           ),
         );
       },

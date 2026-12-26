@@ -104,7 +104,7 @@ class LibraryShortcuts {
       iconResourceSuffix: defaultTargetPlatform == TargetPlatform.android ? '_shortcut' : '',
     );
     _subscriptions.add(
-      _container.listen(activeUserIdProvider, (previous, next) {
+      _container.listen<AsyncValue<String?>>(activeUserIdProvider, (previous, next) {
         if (previous?.asData != null && previous?.asData?.value != next.asData?.value) {
           _accountRevision++;
         }

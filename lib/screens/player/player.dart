@@ -883,7 +883,9 @@ class _PlayerState extends ConsumerState<Player> {
       value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: navigationBarBrightness == Brightness.dark ? Brightness.light : Brightness.dark,
-        systemNavigationBarColor: usesCustomLayout ? systemNavigationColor : Colors.transparent,
+        systemNavigationBarColor: usesCustomLayout
+            ? systemNavigationColor
+            : resolveAndroidSystemNavigationBarColor(systemNavigationColor),
         systemNavigationBarDividerColor: Colors.transparent,
         systemNavigationBarIconBrightness: navigationBarBrightness == Brightness.dark
             ? Brightness.light

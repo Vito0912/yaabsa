@@ -1,3 +1,4 @@
+import 'package:material_ui/material_ui.dart' show Color, Colors;
 import 'package:flutter/widgets.dart' show BuildContext, MediaQuery;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -17,6 +18,10 @@ bool get isAudioHandlerInitialized => _audioHandler != null;
 late final DownloadHandler downloadHandler;
 late final ShakeRewindHandler? rewindShakeHandler;
 late Database cacheDb;
+bool useOpaqueAndroidSystemNavigationBar = false;
+
+Color resolveAndroidSystemNavigationBarColor(Color opaqueColor) =>
+    useOpaqueAndroidSystemNavigationBar ? opaqueColor : Colors.transparent;
 
 const double kTabletBreakpoint = 800.0;
 const double kDesktopBreakpoint = 1200.0;
