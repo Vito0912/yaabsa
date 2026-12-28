@@ -38,7 +38,7 @@ class PlaybackSyncService {
   DateTime? _currentSegmentStartTime;
   PlaybackSessionBinding? _activeSegmentBinding;
   bool _hasPlaybackSinceLastFlush = false;
-  int _segmentGeneration = 0;
+  int _progressRevision = 0;
 
   PlaybackSyncService(
     this._ref, {
@@ -67,7 +67,7 @@ class PlaybackSyncService {
         _hasPlaybackSinceLastFlush = true;
         _activeSegmentBinding ??= currentBinding;
         if (_currentSegmentStartTime == null) {
-          _segmentGeneration += 1;
+          _progressRevision += 1;
           _currentSegmentStartTime = DateTime.now();
         }
         unawaited(_startSync());
@@ -205,7 +205,7 @@ class PlaybackSyncService {
     final capturedBinding =
         binding ?? _activeSegmentBinding ?? _ref.read(sessionRepositoryProvider).currentSessionBinding;
     final capturedPosition = positionOverride ?? _position();
-    final segmentGeneration = _segmentGeneration;
+    final progressRevision = _progressRevision;
     final hadPlaybackSinceLastFlush = _hasPlaybackSinceLastFlush;
 
     _syncTimer?.cancel();
@@ -232,7 +232,7 @@ class PlaybackSyncService {
       recordedAt: recordedAt,
       force: true,
     );
-    if (synced && segmentGeneration == _segmentGeneration) {
+    if (synced && progressRevision == _progressRevision) {
       _hasPlaybackSinceLastFlush = false;
     }
     return synced;
@@ -416,7 +416,7 @@ class PlaybackSyncService {
     }
 
     final capturedPosition = _position();
-    final segmentGeneration = _segmentGeneration;
+    final progressRevision = _progressRevision;
 
     final synced = await _enqueueSync(
       positionOverride: capturedPosition,
@@ -425,7 +425,7 @@ class PlaybackSyncService {
       attemptRemoteEvenIfUnreachable: attemptRemoteEvenIfUnreachable,
     );
 
-    if (synced && !(_syncTimer?.isActive ?? false) && segmentGeneration == _segmentGeneration) {
+    if (synced && !(_syncTimer?.isActive ?? false) && progressRevision == _progressRevision) {
       _hasPlaybackSinceLastFlush = false;
     }
 
@@ -467,6 +467,7 @@ class PlaybackSyncService {
   }
 
   void markProgressDirty() {
+    _progressRevision += 1;
     _hasPlaybackSinceLastFlush = true;
   }
 

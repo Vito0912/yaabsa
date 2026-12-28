@@ -255,7 +255,8 @@ Future<List<LibraryItem>> pinnedShelfItems(Ref ref, String libraryId) async {
         episodeIdsByItem: episodeIdsByItem,
         cancelToken: cancelToken,
       );
-      _mergePinnedEpisodes(itemsById, episodeIdsByItem, episodes);
+      final incomplete = mergePinnedEpisodes(itemsById, episodeIdsByItem, episodes);
+      fullRefresh.addAll(incomplete);
     } catch (_) {
       if (!ref.mounted) {
         return const <LibraryItem>[];
@@ -316,11 +317,12 @@ Future<List<LibraryItem>> pinnedShelfItems(Ref ref, String libraryId) async {
   return List<LibraryItem>.unmodifiable(result);
 }
 
-void _mergePinnedEpisodes(
+Set<String> mergePinnedEpisodes(
   Map<String, LibraryItem?> itemsById,
   Map<String, Set<String>> requested,
   List<Episode> episodes,
 ) {
+  final incomplete = <String>{};
   final byItem = <String, Map<String, Episode>>{};
   for (final episode in episodes) {
     if (requested[episode.libraryItemId]?.contains(episode.id) == true) {
@@ -333,17 +335,14 @@ void _mergePinnedEpisodes(
     final media = item.media!;
     final podcast = media.podcastMedia!;
     final replacements = byItem[entry.key] ?? <String, Episode>{};
+    if (replacements.length < entry.value.length) {
+      incomplete.add(entry.key);
+    }
+
     final merged = <Episode>[];
     for (final existing in podcast.episodes ?? const <Episode>[]) {
-      if (!entry.value.contains(existing.id)) {
-        merged.add(existing);
-        continue;
-      }
-
       final updated = replacements.remove(existing.id);
-      if (updated != null) {
-        merged.add(updated);
-      }
+      merged.add(updated ?? existing);
     }
     merged.addAll(replacements.values);
 
@@ -351,4 +350,6 @@ void _mergePinnedEpisodes(
       media: media.copyWith(podcastMedia: podcast.copyWith(episodes: merged)),
     );
   }
+
+  return incomplete;
 }

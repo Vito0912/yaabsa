@@ -4,7 +4,7 @@
 
 ### Added
 
-- Preperations to support AudioSilo and Storyteller servers
+- Preparations to support AudioSilo and Storyteller servers
 - Added Italian translations
 - (Android Automotive OS) Added sync and playback options for Drive and Park
 
@@ -14,7 +14,10 @@
 
 ### Fixed
 
-- Fixed missed offline sessions on startup and stale positions on reconnect
+- Fixed missed offline sessions on startup and retried pending progress after interrupted connections
+- Preserved newer seeks while a previous update was still syncing
+- Kept pinned episodes visible when a batch response was incomplete and a full refresh failed
+- (Android Automotive OS) Kept Park responsive during sync and preserved progress refresh before resuming in Drive
 - (Wear OS) Fixed sync after seeking while paused
 - Corrected month names in the yearly rewind
 - (Android) Fixed notification controls and navigation on older devices

@@ -56,8 +56,7 @@ class AaosService {
 
   AaosTelemetryState _state = AaosTelemetryState.initial();
   bool _initialized = false;
-  bool _drivingStateFlushInProgress = false;
-  ({String transition, String source})? _pendingDrivingStateFlush;
+  final _gearActions = GearActionQueue();
 
   Stream<AaosTelemetryState> get stream => _stateController.stream;
   AaosTelemetryState get currentState => _state;
@@ -176,81 +175,65 @@ class AaosService {
       return;
     }
 
-    if (_drivingStateFlushInProgress) {
-      _pendingDrivingStateFlush = (transition: transition, source: source);
+    final settings = containerRef.read(settingsManagerProvider.notifier);
+    final driving = transition == _transitionParkToDrive;
+    if (!driving && transition != _transitionToPark) {
       return;
     }
 
-    _drivingStateFlushInProgress = true;
-    var currentEvent = (transition: transition, source: source);
+    final syncKey = driving ? SettingKeys.aaosOnDriveSyncProgress : SettingKeys.aaosOnParkSyncProgress;
+    final playbackKey = driving ? SettingKeys.aaosOnDriveResumePlayback : SettingKeys.aaosOnParkPausePlayback;
+    final shouldSync = settings.getGlobalSetting<bool>(syncKey);
+    final shouldRefresh = driving && settings.getGlobalSetting<bool>(SettingKeys.aaosOnDriveRefreshProgress);
+    final shouldControlPlayback = settings.getGlobalSetting<bool>(playbackKey);
+    final userId = containerRef.read(currentUserProvider).value?.id;
 
-    try {
-      while (true) {
-        logger(
-          'AAOS transition (${currentEvent.transition} via ${currentEvent.source}); running configured actions',
-          tag: 'AAOS',
-          level: InfoLevel.info,
-        );
-
-        await _runActionsForDrivingTransition(transition: currentEvent.transition, source: currentEvent.source);
-
-        final queuedEvent = _pendingDrivingStateFlush;
-        if (queuedEvent == null) {
-          break;
-        }
-
-        _pendingDrivingStateFlush = null;
-        currentEvent = queuedEvent;
-      }
-    } finally {
-      _drivingStateFlushInProgress = false;
-    }
-  }
-
-  Future<void> _runActionsForDrivingTransition({required String transition, required String source}) async {
-    final settingsManager = containerRef.read(settingsManagerProvider.notifier);
-
-    if (transition == _transitionParkToDrive) {
-      final shouldSync = settingsManager.getGlobalSetting<bool>(SettingKeys.aaosOnDriveSyncProgress);
-      final shouldRefresh = settingsManager.getGlobalSetting<bool>(SettingKeys.aaosOnDriveRefreshProgress);
-      final shouldResume = settingsManager.getGlobalSetting<bool>(SettingKeys.aaosOnDriveResumePlayback);
-
-      if (shouldSync) {
+    Future<void> sync() async {
+      if (containerRef.read(currentUserProvider).value?.id == userId) {
         await _runSyncFlushAction(transition: transition, source: source);
       }
+    }
 
-      if (shouldRefresh) {
+    Future<void> refresh() async {
+      if (containerRef.read(currentUserProvider).value?.id == userId) {
         await _runRefreshProgressAction(transition: transition, source: source);
       }
-
-      if (shouldResume) {
-        await _runResumePlaybackAction(transition: transition, source: source);
-      }
-
-      return;
     }
 
-    if (transition == _transitionToPark) {
-      final shouldPause = settingsManager.getGlobalSetting<bool>(SettingKeys.aaosOnParkPausePlayback);
-      final shouldSync = settingsManager.getGlobalSetting<bool>(SettingKeys.aaosOnParkSyncProgress);
+    await _gearActions.schedule(
+      driving: driving,
+      sync: shouldSync ? sync : null,
+      refresh: shouldRefresh ? refresh : null,
+      playback: () async {
+        if (!shouldControlPlayback || containerRef.read(currentUserProvider).value?.id != userId) {
+          return;
+        }
 
-      if (shouldPause) {
-        await _runPausePlaybackAction(transition: transition, source: source);
-      }
-
-      if (shouldSync) {
-        await _runSyncFlushAction(transition: transition, source: source);
-      }
-    }
+        if (driving) {
+          await _runResumePlaybackAction(transition: transition, source: source);
+        } else {
+          await _runPausePlaybackAction(transition: transition, source: source);
+        }
+      },
+    );
   }
 
   Future<void> _runSyncFlushAction({required String transition, required String source}) async {
     try {
+      final userId = containerRef.read(currentUserProvider).value?.id;
       if (isAudioHandlerInitialized) {
         await audioHandler.flushSyncNow(attemptRemoteEvenIfUnreachable: true);
       }
 
-      await replayPendingOfflineSyncs(containerRef, reason: 'aaos:$transition:$source');
+      if (userId == null || containerRef.read(currentUserProvider).value?.id != userId) {
+        return;
+      }
+
+      await replayPendingOfflineSyncs(
+        containerRef,
+        reason: 'aaos:$transition:$source',
+        attemptRemoteEvenIfUnreachable: true,
+      );
     } catch (error, stackTrace) {
       logger(
         'AAOS sync flush failed for $transition ($source): $error\n$stackTrace',
@@ -303,7 +286,7 @@ class AaosService {
         return;
       }
 
-      await audioHandler.pause();
+      await audioHandler.pause(waitForSync: false);
     } catch (error, stackTrace) {
       logger(
         'AAOS pause playback failed for $transition ($source): $error\n$stackTrace',
@@ -373,5 +356,51 @@ class AaosService {
     if (!_stateController.isClosed) {
       _stateController.add(nextState);
     }
+  }
+}
+
+class GearActionQueue {
+  Future<void> _playback = Future<void>.value();
+  Future<void> _network = Future<void>.value();
+
+  int _transition = 0;
+
+  Future<void> schedule({
+    required bool driving,
+    required Future<void> Function() playback,
+    Future<void> Function()? sync,
+    Future<void> Function()? refresh,
+  }) async {
+    final transition = ++_transition;
+    final pause = driving ? Future<void>.value() : _enqueuePlayback(playback);
+
+    if (sync != null || refresh != null) {
+      final work = Future.wait([_network, pause]).then((_) async {
+        if (sync != null) {
+          await sync();
+        }
+        if (refresh != null && transition == _transition) {
+          await refresh();
+        }
+      });
+      _network = work.catchError((_) {});
+      await work;
+    } else {
+      await pause;
+    }
+
+    if (driving && transition == _transition) {
+      await _enqueuePlayback(() async {
+        if (transition == _transition) {
+          await playback();
+        }
+      });
+    }
+  }
+
+  Future<void> _enqueuePlayback(Future<void> Function() action) {
+    final control = _playback.then((_) => action());
+    _playback = control.catchError((_) {});
+    return control;
   }
 }

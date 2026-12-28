@@ -18,7 +18,15 @@ part 'server_status_provider.g.dart';
 
 const Duration _connectedInterval = Duration(minutes: 10);
 const Duration _disconnectedInterval = Duration(minutes: 1);
-final _replayingUsers = <String>{};
+final _replays = <(ProviderContainer, String), _ReplayQueue>{};
+
+class _ReplayQueue {
+  final done = Completer<void>();
+  bool requested = false;
+  bool includeBookmarks = false;
+  bool retryCurrentSession = false;
+  bool attemptRemoteEvenIfUnreachable = false;
+}
 
 @Riverpod(keepAlive: true)
 Stream<bool> serverStatus(Ref ref) async* {
@@ -194,20 +202,76 @@ Future<void> confirmServerReachable(ProviderContainer container, {required Strin
     return;
   }
 
-  await replayPendingOfflineSyncs(container, reason: reason, includeBookmarks: false);
+  await replayPendingOfflineSyncs(container, reason: reason, includeBookmarks: false, retryCurrentSession: true);
 }
 
 Future<void> replayPendingOfflineSyncs(
   ProviderContainer container, {
   String reason = 'manual_flush',
   bool includeBookmarks = true,
+  bool retryCurrentSession = false,
+  bool attemptRemoteEvenIfUnreachable = false,
 }) async {
   final userId = container.read(absApiProvider)?.user?.id;
-  if (userId == null || !_replayingUsers.add(userId)) {
+  if (userId == null) {
     return;
   }
 
+  final key = (container, userId);
+  final running = _replays[key];
+  final queue = running ?? _ReplayQueue();
+  queue.requested = true;
+  queue.retryCurrentSession |= retryCurrentSession;
+  queue.includeBookmarks |= includeBookmarks;
+  queue.attemptRemoteEvenIfUnreachable |= attemptRemoteEvenIfUnreachable;
+  if (running != null) {
+    return queue.done.future;
+  }
+
+  _replays[key] = queue;
   try {
+    while (queue.requested) {
+      final syncBookmarks = queue.includeBookmarks;
+      final forceRemote = queue.attemptRemoteEvenIfUnreachable;
+      final retryCurrent = queue.retryCurrentSession;
+      queue.requested = false;
+      queue.retryCurrentSession = false;
+      queue.includeBookmarks = false;
+      queue.attemptRemoteEvenIfUnreachable = false;
+
+      await _replayPass(
+        container,
+        userId: userId,
+        reason: reason,
+        includeBookmarks: syncBookmarks,
+        retryCurrentSession: retryCurrent,
+        attemptRemoteEvenIfUnreachable: forceRemote,
+      );
+    }
+  } finally {
+    _replays.remove(key);
+    queue.done.complete();
+  }
+}
+
+Future<void> _replayPass(
+  ProviderContainer container, {
+  required String userId,
+  required String reason,
+  required bool includeBookmarks,
+  required bool retryCurrentSession,
+  required bool attemptRemoteEvenIfUnreachable,
+}) async {
+  bool canContinue() {
+    return container.read(absApiProvider)?.user?.id == userId &&
+        (attemptRemoteEvenIfUnreachable || container.read(serverReachabilityProvider));
+  }
+
+  try {
+    if (!canContinue()) {
+      return;
+    }
+
     logger('Checking offline sync backlog ($reason)', tag: 'ServerStatusProvider', level: InfoLevel.debug);
 
     final db = container.read(appDatabaseProvider);
@@ -219,21 +283,26 @@ Future<void> replayPendingOfflineSyncs(
       final sortedSyncs = [...offlineSync]..sort((left, right) => left.lastUpdated.compareTo(right.lastUpdated));
 
       for (final sync in sortedSyncs) {
-        if (container.read(absApiProvider)?.user?.id != userId) {
+        if (!canContinue()) {
           return;
         }
-        if (!sync.sessionLocal && sessionRepository.currentSession?.id == sync.sessionId) {
+
+        final currentOpenSession = !sync.sessionLocal && sessionRepository.currentSession?.id == sync.sessionId;
+        if (currentOpenSession && !retryCurrentSession) {
           continue;
         }
 
         final synced = await sessionRepository.replayStoredSync(sync);
+        if (!synced && !container.read(serverReachabilityProvider)) {
+          return;
+        }
         if (synced) {
           logger('Sync completed successfully for session ID: ${sync.sessionId}', tag: 'ServerStatusProvider');
         }
       }
     }
 
-    if (!includeBookmarks || container.read(absApiProvider)?.user?.id != userId) {
+    if (!includeBookmarks || !canContinue()) {
       return;
     }
 
@@ -245,12 +314,12 @@ Future<void> replayPendingOfflineSyncs(
         tag: 'ServerStatusProvider',
         level: InfoLevel.debug,
       );
-      await bookmarksNotifier.refresh();
+      if (canContinue()) {
+        await bookmarksNotifier.refresh();
+      }
     }
   } catch (error, stackTrace) {
     logger('Offline sync replay failed: $error\n$stackTrace', tag: 'ServerStatusProvider', level: InfoLevel.warning);
-  } finally {
-    _replayingUsers.remove(userId);
   }
 }
 

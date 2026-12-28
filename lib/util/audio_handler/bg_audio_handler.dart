@@ -1712,7 +1712,7 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   }
 
   @override
-  Future<void> pause() async {
+  Future<void> pause({bool waitForSync = true}) async {
     if (_castConnecting || _castTrackLoading) {
       return;
     }
@@ -1744,7 +1744,17 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     }
 
     await _player.pause();
-    await _syncService.flush();
+    final flush = _syncService.flush();
+    if (waitForSync) {
+      await flush;
+    } else {
+      unawaited(
+        flush.catchError((Object error, StackTrace stackTrace) {
+          logger('Pause sync failed: $error\n$stackTrace', tag: 'AudioHandler', level: InfoLevel.warning);
+          return false;
+        }),
+      );
+    }
 
     _androidAutoScheduleContinueRefresh(this);
     _recordPausedPlaybackMarker();
