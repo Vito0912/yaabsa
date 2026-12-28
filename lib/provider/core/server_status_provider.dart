@@ -18,7 +18,7 @@ part 'server_status_provider.g.dart';
 
 const Duration _connectedInterval = Duration(minutes: 10);
 const Duration _disconnectedInterval = Duration(minutes: 1);
-bool _isSyncReplayInProgress = false;
+final _replayingUsers = <String>{};
 
 @Riverpod(keepAlive: true)
 Stream<bool> serverStatus(Ref ref) async* {
@@ -46,11 +46,7 @@ Stream<bool> serverStatus(Ref ref) async* {
   }
 
   void markReachable(String reason) {
-    final wasReachable = ref.read(serverReachabilityProvider);
-    if (!wasReachable) {
-      logger('Server marked reachable via $reason', tag: 'ServerStatusProvider', level: InfoLevel.debug);
-      ref.read(serverReachabilityProvider.notifier).setReachable();
-    }
+    unawaited(confirmServerReachable(ref.container, reason: reason));
     scheduleNextCheck(true);
   }
 
@@ -176,8 +172,7 @@ Stream<bool> serverStatus(Ref ref) async* {
     scheduleNextCheck(next);
     controller.add(next);
     if (next) {
-      final reconnected = previous == false;
-      unawaited(_onServerReachable(ref, reconnected: reconnected));
+      unawaited(replayPendingOfflineSyncs(ref.container, reason: 'reconnected'));
     }
   });
 
@@ -192,65 +187,42 @@ Stream<bool> serverStatus(Ref ref) async* {
   yield* controller.stream;
 }
 
-Future<void> replayPendingOfflineSyncs(ProviderContainer container, {String reason = 'manual_flush'}) {
-  return _replayOfflineSyncBacklog(
-    db: container.read(appDatabaseProvider),
-    sessionRepository: container.read(sessionRepositoryProvider),
-    bookmarksNotifier: container.read(userBookmarksProvider.notifier),
-    logMessage: 'Flushing offline sync backlog ($reason)',
-  );
-}
-
-Future<void> _onServerReachable(Ref ref, {required bool reconnected}) {
-  return _replayOfflineSyncBacklog(
-    db: ref.read(appDatabaseProvider),
-    sessionRepository: ref.read(sessionRepositoryProvider),
-    bookmarksNotifier: ref.read(userBookmarksProvider.notifier),
-    logMessage: reconnected ? 'Reconnected to server' : 'Server reachable, checking offline sync backlog',
-  );
-}
-
-Future<void> _replayOfflineSyncBacklog({
-  required AppDatabase db,
-  required SessionRepository sessionRepository,
-  required UserBookmarksNotifier bookmarksNotifier,
-  required String logMessage,
-}) async {
-  if (_isSyncReplayInProgress) {
-    logger(
-      'Sync replay already running, skipping duplicate trigger.',
-      tag: 'ServerStatusProvider',
-      level: InfoLevel.debug,
-    );
+Future<void> confirmServerReachable(ProviderContainer container, {required String reason}) async {
+  if (!container.read(serverReachabilityProvider)) {
+    logger('Server marked reachable via $reason', tag: 'ServerStatusProvider', level: InfoLevel.debug);
+    container.read(serverReachabilityProvider.notifier).setReachable();
     return;
   }
 
-  _isSyncReplayInProgress = true;
+  await replayPendingOfflineSyncs(container, reason: reason, includeBookmarks: false);
+}
+
+Future<void> replayPendingOfflineSyncs(
+  ProviderContainer container, {
+  String reason = 'manual_flush',
+  bool includeBookmarks = true,
+}) async {
+  final userId = container.read(absApiProvider)?.user?.id;
+  if (userId == null || !_replayingUsers.add(userId)) {
+    return;
+  }
 
   try {
-    logger(logMessage, tag: 'ServerStatusProvider', level: InfoLevel.debug);
+    logger('Checking offline sync backlog ($reason)', tag: 'ServerStatusProvider', level: InfoLevel.debug);
 
-    final users = await db.getAllStoredUsersMetadata();
-    final userIds = users.map((user) => user.id).toSet();
-
-    final offlineSync = await db.getAllSyncs();
+    final db = container.read(appDatabaseProvider);
+    final sessionRepository = container.read(sessionRepositoryProvider);
+    final offlineSync = await db.getAllSyncsByUser(userId);
     if (offlineSync.isEmpty) {
       logger('No offline syncs found', tag: 'ServerStatusProvider', level: InfoLevel.debug);
     } else {
       final sortedSyncs = [...offlineSync]..sort((left, right) => left.lastUpdated.compareTo(right.lastUpdated));
 
       for (final sync in sortedSyncs) {
-        if (!userIds.contains(sync.userId)) {
-          final rowExists = await db.hasStoredUserRow(sync.userId);
-          logger(
-            'Retaining pending sync ${sync.sessionId} for user=${sync.userId} (userRowExists=$rowExists).',
-            tag: 'ServerStatusProvider',
-            level: InfoLevel.warning,
-          );
-          continue;
+        if (container.read(absApiProvider)?.user?.id != userId) {
+          return;
         }
-
-        if (sessionRepository.currentSession?.id == sync.sessionId) {
+        if (!sync.sessionLocal && sessionRepository.currentSession?.id == sync.sessionId) {
           continue;
         }
 
@@ -261,6 +233,11 @@ Future<void> _replayOfflineSyncBacklog({
       }
     }
 
+    if (!includeBookmarks || container.read(absApiProvider)?.user?.id != userId) {
+      return;
+    }
+
+    final bookmarksNotifier = container.read(userBookmarksProvider.notifier);
     final bookmarkSyncCount = await bookmarksNotifier.syncPendingMutations();
     if (bookmarkSyncCount > 0) {
       logger(
@@ -270,8 +247,10 @@ Future<void> _replayOfflineSyncBacklog({
       );
       await bookmarksNotifier.refresh();
     }
+  } catch (error, stackTrace) {
+    logger('Offline sync replay failed: $error\n$stackTrace', tag: 'ServerStatusProvider', level: InfoLevel.warning);
   } finally {
-    _isSyncReplayInProgress = false;
+    _replayingUsers.remove(userId);
   }
 }
 

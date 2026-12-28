@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.20.0
+
+### Added
+
+- Preperations to support AudioSilo and Storyteller servers
+- Added Italian translations
+- (Android Automotive OS) Added sync and playback options for Drive and Park
+
+### Changed
+
+- Batch loading for pinned episodes on Audiobookshelf 2.39+
+
+### Fixed
+
+- Fixed missed offline sessions on startup and stale positions on reconnect
+- (Wear OS) Fixed sync after seeking while paused
+- Corrected month names in the yearly rewind
+- (Android) Fixed notification controls and navigation on older devices
+- (Linux) Fixed a potential crash on Arch and CachyOS
+
 ## 1.19.0
 
 ### Added
