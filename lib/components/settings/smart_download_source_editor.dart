@@ -1,7 +1,8 @@
+import 'package:yaabsa/backend/backend_model_adapters.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:yaabsa/api/library/search_library.dart';
+import 'package:backend_abs/api/library/search_library.dart';
 import 'package:yaabsa/ui/components/inputs/styled_form_fields.dart';
 import 'package:yaabsa/ui/components/settings/settings_switch_presentation.dart';
 import 'package:yaabsa/models/queue_source.dart';
@@ -64,7 +65,7 @@ class _SmartDownloadSourceEditorState extends ConsumerState<SmartDownloadSourceE
       _libraryId = selectedLibraryId;
     }
     final selectedLibrary = libraries.where((library) => library.id == selectedLibraryId).firstOrNull;
-    final availableSourceTypes = _sourceTypesForLibrary(selectedLibrary?.mediaType);
+    final availableSourceTypes = _sourceTypesForLibrary(selectedLibrary?.legacyMediaType);
     if (!availableSourceTypes.contains(_type)) {
       _type = availableSourceTypes.first;
       _searchController.clear();

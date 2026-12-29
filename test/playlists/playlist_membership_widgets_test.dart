@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yaabsa/components/app/item/book_playlist_membership_dialog.dart';
 import 'package:yaabsa/components/app/item/item_more_actions_button.dart';
-import 'package:yaabsa/api/list/playlist_item.dart';
+import 'package:backend_abs/api/list/playlist_item.dart';
 import 'package:yaabsa/components/app/item/book_playlists_metadata.dart';
 import 'package:yaabsa/components/app/item/item_detail_components.dart';
 import 'package:yaabsa/components/app/library/library_multi_select_actions.dart';
@@ -107,14 +107,14 @@ void main() {
     notifier.applyServerUpdate(server.playlists[0]);
     await tester.pumpAndSettle();
     expect(tester.widget<CheckboxListTile>(tile('Updated Alpha')).value, isTrue);
-    expect(find.text('This list changed. Review the updates before saving.'), findsOneWidget);
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save changes')).onPressed, isNull);
+    expect(find.text('This list changed. Review the updates before saving'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save')).onPressed, isNull);
     expect(server.requests.where((request) => request.method == 'POST'), isEmpty);
 
     await tester.tap(find.text('Review updates'));
     await tester.pumpAndSettle();
     expect(tester.widget<CheckboxListTile>(tile('Updated Alpha')).value, isTrue);
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save changes')).onPressed, isNotNull);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save')).onPressed, isNotNull);
     expect(tester.widget<CheckboxListTile>(tile('Updated Beta')).value, isTrue);
   });
 
@@ -139,7 +139,7 @@ void main() {
       );
       await tester.tap(find.byType(IconButton));
       await tester.pumpAndSettle();
-      final label = manageMemberships ? 'Manage playlists' : 'Add To Playlist';
+      final label = manageMemberships ? 'Manage playlists' : 'Add to playlist';
       expect(find.text(label), findsOneWidget);
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
@@ -163,8 +163,9 @@ void main() {
     await tester.tap(tile('Additional'));
     await tester.pump();
     server.requests.clear();
-    await tester.tap(find.text('Save changes'));
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Delete empty playlists?'), findsOneWidget);
     expect(find.textContaining('Alpha\nBeta'), findsOneWidget);
     expect(server.requests, isEmpty);
@@ -173,8 +174,9 @@ void main() {
     expect(find.byType(BookPlaylistMembershipDialog), findsOneWidget);
     expect(tester.widget<CheckboxListTile>(tile('Alpha')).value, isFalse);
     expect(server.requests, isEmpty);
-    await tester.tap(find.text('Save changes'));
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     expect(find.byType(BookPlaylistMembershipDialog), findsNothing);
@@ -238,7 +240,7 @@ void main() {
         ),
       );
       expect(find.text('No playlists'), i == 2 ? findsOneWidget : findsNothing);
-      if (i == 0) expect(find.text('Loading playlists…'), findsOneWidget);
+      if (i == 0) expect(find.text('Loading content'), findsOneWidget);
       if (i == 1 || i == 4) expect(find.text('Could not load playlists. Retry'), findsOneWidget);
       if (i == 3) expect(find.text('Some playlists could not be checked. Retry'), findsOneWidget);
     }
@@ -328,16 +330,16 @@ void main() {
     await tester.tap(tile('Alpha'));
     await tester.tap(tile('Beta'));
     await tester.pump();
-    await tester.tap(find.text('Save changes'));
+    await tester.tap(find.text('Save'));
     await tester.pump();
     expect(tester.widget<TextButton>(find.widgetWithText(TextButton, 'Cancel')).onPressed, isNull);
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Saving…')).onPressed, isNull);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Saving')).onPressed, isNull);
     gate.complete();
     await tester.pumpAndSettle();
     expect(find.byType(BookPlaylistMembershipDialog), findsNothing);
     expect(find.text('Alpha'), findsNothing);
     expect(find.text('Beta'), findsOneWidget);
-    expect(find.text('Playlists updated.'), findsOneWidget);
+    expect(find.text('Playlists updated'), findsOneWidget);
   });
 
   testWidgets('unknown and permission-restricted entries are disabled but sole-book removal is allowed', (
@@ -385,7 +387,7 @@ void main() {
     await tester.tap(tile('Alpha'));
     await tester.pump();
     server.playlists[0] = playlist('Alpha', items: [bookEntry], revision: 2);
-    await tester.tap(find.text('Save changes'));
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Playlists changed'), findsOneWidget);
     expect(tester.widget<CheckboxListTile>(tile('Alpha')).value, isTrue);

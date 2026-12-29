@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/list/collection.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/list/collection.dart';
 import 'package:yaabsa/components/app/item/book_list_membership_dialog.dart';
 import 'package:yaabsa/components/common/list_management_dialogs.dart';
 import 'package:yaabsa/provider/common/collection_provider.dart';

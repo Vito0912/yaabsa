@@ -34,6 +34,24 @@ extension StoredUserAuthUpdates on AppDatabase {
     return row != null;
   }
 
+  Future<StoredUserEntry?> getStoredUserRow(String userId) {
+    return (select(storedUsers)..where((tbl) => tbl.id.equals(userId))).getSingleOrNull();
+  }
+
+  Future<List<StoredUserEntry>> getAllStoredUserRows() {
+    return select(storedUsers).get();
+  }
+
+  Future<String> getStoredUserBackendType(String userId) async {
+    final row = await getStoredUserRow(userId);
+    final rawType = _trimToNull(row?.backendType);
+    return rawType ?? 'abs';
+  }
+
+  Stream<StoredUserEntry?> watchStoredUserRow(String userId) {
+    return (select(storedUsers)..where((tbl) => tbl.id.equals(userId))).watchSingleOrNull();
+  }
+
   Future<User?> getStoredUserMetadata(String userId) async {
     final row = await (select(storedUsers)..where((tbl) => tbl.id.equals(userId))).getSingleOrNull();
     if (row == null) {
@@ -128,7 +146,7 @@ extension StoredUserAuthUpdates on AppDatabase {
     return true;
   }
 
-  Future<void> saveSignedInAccount(User user) async {
+  Future<void> saveSignedInAccount(User user, {String backendType = 'abs', String? remoteUserId}) async {
     await _authSecretStore.writeForUser(
       user.id,
       legacyToken: nonEmptyAuthSecret(user.token),
@@ -139,8 +157,12 @@ extension StoredUserAuthUpdates on AppDatabase {
     );
 
     final sanitized = _sanitizeUserForStorage(user);
+    final normalizedBackendType = _trimToNull(backendType) ?? 'abs';
+    final normalizedRemoteUserId = _trimToNull(remoteUserId) ?? sanitized.id;
     final companion = StoredUsersCompanion(
       id: Value(sanitized.id),
+      backendType: Value(normalizedBackendType),
+      remoteUserId: Value(normalizedRemoteUserId),
       userDataJson: Value(jsonEncode(sanitized.toJson())),
     );
 
@@ -160,6 +182,7 @@ extension StoredUserAuthUpdates on AppDatabase {
       await deleteStoredMediaProgressByUser(userId);
       await deleteStoredBookmarkSyncByUser(userId);
       await deleteBookPlaybackSpeedsByUser(userId);
+      await clearExternalWorkMatchesForUser(userId);
       await (delete(listeningDownloadProgress)..where((row) => row.userId.equals(userId))).go();
       await (delete(storedSyncs)..where((row) => row.userId.equals(userId))).go();
       await (delete(userSettings)..where((row) => row.userId.equals(userId))).go();

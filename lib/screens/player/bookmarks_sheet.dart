@@ -1,16 +1,17 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:backend_core/backend_core.dart' show MediaBookmark;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yaabsa/api/me/bookmark.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/provider/player/user_bookmarks_provider.dart';
 import 'package:yaabsa/screens/player/components/bookmark_add_button.dart';
 import 'package:yaabsa/screens/player/components/bookmark_card.dart';
 import 'package:yaabsa/screens/player/components/bookmark_title_dialog.dart';
+import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
 import 'package:yaabsa/util/extensions.dart';
 import 'package:yaabsa/util/globals.dart';
 import 'package:yaabsa/util/l10n.dart';
-import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
 
 class PlayerBookmarksSheet extends ConsumerStatefulWidget {
   const PlayerBookmarksSheet({super.key, required this.itemId, required this.itemTitle, this.embedded = false});
@@ -25,8 +26,8 @@ class PlayerBookmarksSheet extends ConsumerStatefulWidget {
 
 class _PlayerBookmarksSheetState extends ConsumerState<PlayerBookmarksSheet> {
   bool _isBulkDeleting = false;
-  final Set<int> _busyTimes = <int>{};
-  final Set<int> _selectedTimes = <int>{};
+  final Set<String> _busyKeys = <String>{};
+  final Set<String> _selectedKeys = <String>{};
 
   @override
   void initState() {
@@ -34,38 +35,78 @@ class _PlayerBookmarksSheetState extends ConsumerState<PlayerBookmarksSheet> {
     unawaited(ref.read(userBookmarksProvider.notifier).refresh());
   }
 
-  List<Bookmark> _bookmarksForCurrentItem(List<Bookmark> bookmarks) {
-    final filtered = bookmarks
-        .where((bookmark) => bookmark.libraryItemId == widget.itemId && bookmark.time > 0)
-        .toList(growable: false);
-    filtered.sort((left, right) => left.time.compareTo(right.time));
+  String _bookmarkKey(MediaBookmark bookmark) {
+    final id = bookmark.id;
+    if (id != null && id.isNotEmpty) {
+      return 'id:$id';
+    }
+
+    final clientId = bookmark.clientId;
+    if (clientId != null && clientId.isNotEmpty) {
+      return 'cid:$clientId';
+    }
+
+    return 'time:${bookmark.itemId}:${bookmark.timeSeconds}';
+  }
+
+  List<MediaBookmark> _bookmarksForCurrentItem(List<MediaBookmark> bookmarks) {
+    final filtered = bookmarks.where((bookmark) => bookmark.itemId == widget.itemId).toList(growable: false);
+    filtered.sort((left, right) {
+      final leftTime = left.timeSeconds > 0 ? left.timeSeconds : double.infinity;
+      final rightTime = right.timeSeconds > 0 ? right.timeSeconds : double.infinity;
+      return leftTime.compareTo(rightTime);
+    });
     return filtered;
   }
 
-  Future<void> _editBookmark(Bookmark bookmark) async {
-    final title = await BookmarkTitleDialog.show(
+  Future<void> _editBookmark(MediaBookmark bookmark) async {
+    final bookmarkTime = bookmark.timeSeconds > 0
+        ? Duration(milliseconds: (bookmark.timeSeconds * 1000).round())
+        : null;
+    final showLabelPicker =
+        bookmark.supportsLabels && ref.read(effectiveCapabilitiesProvider).backend.playback.supportsBookmarkLabels;
+    final result = await BookmarkTitleDialog.show(
       context,
-      bookmarkTime: Duration(seconds: bookmark.time),
+      bookmarkTime: bookmarkTime,
       initialText: bookmark.title,
+      initialLabel: bookmark.label,
+      showLabelPicker: showLabelPicker,
     );
-    if (!mounted || title == null || title.trim() == bookmark.title.trim()) {
+    if (!mounted || result == null) {
       return;
     }
 
-    await _saveEditedBookmark(bookmark: bookmark, title: title);
+    final titleUnchanged = result.title.trim() == bookmark.title.trim();
+    final labelUnchanged = !result.clearLabel && (result.label ?? '') == (bookmark.label?.trim().toLowerCase() ?? '');
+    if (titleUnchanged && labelUnchanged) {
+      return;
+    }
+
+    await _saveEditedBookmark(
+      bookmark: bookmark,
+      title: result.title,
+      label: result.label,
+      clearLabel: result.clearLabel,
+    );
   }
 
-  Future<void> _saveEditedBookmark({required Bookmark bookmark, required String title}) async {
+  Future<void> _saveEditedBookmark({
+    required MediaBookmark bookmark,
+    required String title,
+    String? label,
+    bool clearLabel = false,
+  }) async {
     final messenger = ScaffoldMessenger.of(context);
+    final key = _bookmarkKey(bookmark);
 
     setState(() {
-      _busyTimes.add(bookmark.time);
+      _busyKeys.add(key);
     });
 
     try {
       final savedBookmark = await ref
           .read(userBookmarksProvider.notifier)
-          .updateBookmark(bookmark: bookmark, title: title);
+          .updateBookmark(bookmark: bookmark, title: title, label: label, clearLabel: clearLabel);
 
       if (!mounted) {
         return;
@@ -85,43 +126,45 @@ class _PlayerBookmarksSheetState extends ConsumerState<PlayerBookmarksSheet> {
     } finally {
       if (mounted) {
         setState(() {
-          _busyTimes.remove(bookmark.time);
+          _busyKeys.remove(key);
         });
       }
     }
   }
 
-  Future<void> _deleteBookmark(Bookmark bookmark) async {
+  Future<void> _deleteBookmark(MediaBookmark bookmark) async {
+    final displayTime = Duration(seconds: bookmark.timeSeconds.round()).toHhMmString();
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        icon: const Icon(Icons.delete_outline_rounded),
-        title: Text(context.l10n.confirmDeleteBookmarks(1)),
-        content: Text(context.l10n.confirmDeleteBookmarkAt(Duration(seconds: bookmark.time).toHhMmString())),
-        actions: <Widget>[
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(context.l10n.actionCancel)),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: Theme.of(dialogContext).colorScheme.error),
-            child: Text(context.l10n.actionDelete),
-          ),
-        ],
-      ),
+      builder: (dialogContext) {
+        return AlertDialog(
+          icon: const Icon(Icons.delete_outline_rounded),
+          title: Text(context.l10n.confirmDeleteBookmarks(1)),
+          content: bookmark.timeSeconds > 0 ? Text(context.l10n.confirmDeleteBookmarkAt(displayTime)) : null,
+          actions: <Widget>[
+            TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(context.l10n.actionCancel)),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: FilledButton.styleFrom(backgroundColor: Theme.of(dialogContext).colorScheme.error),
+              child: Text(context.l10n.actionDelete),
+            ),
+          ],
+        );
+      },
     );
     if (!mounted || confirmed != true) {
       return;
     }
 
     final messenger = ScaffoldMessenger.of(context);
+    final key = _bookmarkKey(bookmark);
 
     setState(() {
-      _busyTimes.add(bookmark.time);
+      _busyKeys.add(key);
     });
 
     try {
-      final deleted = await ref
-          .read(userBookmarksProvider.notifier)
-          .deleteBookmark(itemId: bookmark.libraryItemId, time: bookmark.time);
+      final deleted = await ref.read(userBookmarksProvider.notifier).deleteBookmark(bookmark);
 
       if (!mounted) {
         return;
@@ -141,33 +184,33 @@ class _PlayerBookmarksSheetState extends ConsumerState<PlayerBookmarksSheet> {
     } finally {
       if (mounted) {
         setState(() {
-          _busyTimes.remove(bookmark.time);
+          _busyKeys.remove(key);
         });
       }
     }
   }
 
-  void _startSelection(int time) {
+  void _startSelection(String key) {
     setState(() {
-      _selectedTimes.add(time);
+      _selectedKeys.add(key);
     });
   }
 
-  void _toggleSelection(int time) {
+  void _toggleSelection(String key) {
     setState(() {
-      if (!_selectedTimes.remove(time)) {
-        _selectedTimes.add(time);
+      if (!_selectedKeys.remove(key)) {
+        _selectedKeys.add(key);
       }
     });
   }
 
   void _clearSelection() {
-    setState(_selectedTimes.clear);
+    setState(_selectedKeys.clear);
   }
 
-  Future<void> _deleteSelectedBookmarks(List<Bookmark> bookmarks) async {
+  Future<void> _deleteSelectedBookmarks(List<MediaBookmark> bookmarks) async {
     final selectedBookmarks = bookmarks
-        .where((bookmark) => _selectedTimes.contains(bookmark.time))
+        .where((bookmark) => _selectedKeys.contains(_bookmarkKey(bookmark)))
         .toList(growable: false);
     if (selectedBookmarks.isEmpty || _isBulkDeleting) {
       return;
@@ -176,18 +219,20 @@ class _PlayerBookmarksSheetState extends ConsumerState<PlayerBookmarksSheet> {
     final count = selectedBookmarks.length;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        icon: const Icon(Icons.delete_outline_rounded),
-        title: Text(context.l10n.confirmDeleteBookmarks(count)),
-        actions: <Widget>[
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(context.l10n.actionCancel)),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: Theme.of(dialogContext).colorScheme.error),
-            child: Text(context.l10n.actionDelete),
-          ),
-        ],
-      ),
+      builder: (dialogContext) {
+        return AlertDialog(
+          icon: const Icon(Icons.delete_outline_rounded),
+          title: Text(context.l10n.confirmDeleteBookmarks(count)),
+          actions: <Widget>[
+            TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(context.l10n.actionCancel)),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: FilledButton.styleFrom(backgroundColor: Theme.of(dialogContext).colorScheme.error),
+              child: Text(context.l10n.actionDelete),
+            ),
+          ],
+        );
+      },
     );
     if (!mounted || confirmed != true) {
       return;
@@ -196,15 +241,13 @@ class _PlayerBookmarksSheetState extends ConsumerState<PlayerBookmarksSheet> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() {
       _isBulkDeleting = true;
-      _busyTimes.addAll(_selectedTimes);
+      _busyKeys.addAll(_selectedKeys);
     });
 
     var deletedCount = 0;
     try {
       for (final bookmark in selectedBookmarks) {
-        final deleted = await ref
-            .read(userBookmarksProvider.notifier)
-            .deleteBookmark(itemId: bookmark.libraryItemId, time: bookmark.time);
+        final deleted = await ref.read(userBookmarksProvider.notifier).deleteBookmark(bookmark);
         if (deleted) {
           deletedCount++;
         }
@@ -222,8 +265,8 @@ class _PlayerBookmarksSheetState extends ConsumerState<PlayerBookmarksSheet> {
       if (mounted) {
         setState(() {
           _isBulkDeleting = false;
-          _busyTimes.clear();
-          _selectedTimes.clear();
+          _busyKeys.clear();
+          _selectedKeys.clear();
         });
       }
     }
@@ -232,19 +275,19 @@ class _PlayerBookmarksSheetState extends ConsumerState<PlayerBookmarksSheet> {
   @override
   Widget build(BuildContext context) {
     final bookmarksState = ref.watch(userBookmarksProvider);
-    final allBookmarks = bookmarksState.value ?? const <Bookmark>[];
+    final allBookmarks = bookmarksState.value ?? const <MediaBookmark>[];
     final bookmarks = _bookmarksForCurrentItem(allBookmarks);
     final colorScheme = Theme.of(context).colorScheme;
     final maxHeight = MediaQuery.of(context).size.height * 0.8;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final horizontalPadding = context.isMobile ? 16.0 : 20.0;
-    final selectionMode = _selectedTimes.isNotEmpty;
+    final selectionMode = _selectedKeys.isNotEmpty;
 
     final content = Padding(
       padding: EdgeInsets.fromLTRB(horizontalPadding, 4, horizontalPadding, 16 + bottomInset),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+        children: <Widget>[
           if (!widget.embedded) ...<Widget>[
             Row(
               children: <Widget>[
@@ -267,7 +310,7 @@ class _PlayerBookmarksSheetState extends ConsumerState<PlayerBookmarksSheet> {
             Row(
               children: <Widget>[
                 IconButton(onPressed: _isBulkDeleting ? null : _clearSelection, icon: const Icon(Icons.close_rounded)),
-                Expanded(child: Text(context.l10n.selectedCount(_selectedTimes.length))),
+                Expanded(child: Text(context.l10n.selectedCount(_selectedKeys.length))),
                 FilledButton.icon(
                   onPressed: _isBulkDeleting ? null : () => _deleteSelectedBookmarks(bookmarks),
                   style: FilledButton.styleFrom(backgroundColor: colorScheme.error),
@@ -309,16 +352,18 @@ class _PlayerBookmarksSheetState extends ConsumerState<PlayerBookmarksSheet> {
                     separatorBuilder: (context, index) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final bookmark = bookmarks[index];
+                      final key = _bookmarkKey(bookmark);
+                      final seekTarget = Duration(milliseconds: (bookmark.timeSeconds * 1000).round());
                       return BookmarkCard(
                         bookmark: bookmark,
-                        isBusy: _busyTimes.contains(bookmark.time),
-                        onSeek: () => audioHandler.seekAbsolute(Duration(seconds: bookmark.time)),
+                        isBusy: _busyKeys.contains(key),
+                        onSeek: bookmark.timeSeconds > 0 ? () => audioHandler.seekAbsolute(seekTarget) : null,
                         onEdit: () => _editBookmark(bookmark),
                         onDelete: () => _deleteBookmark(bookmark),
                         selectionMode: selectionMode,
-                        isSelected: _selectedTimes.contains(bookmark.time),
-                        onSelect: () => _toggleSelection(bookmark.time),
-                        onLongPress: () => _startSelection(bookmark.time),
+                        isSelected: _selectedKeys.contains(key),
+                        onSelect: () => _toggleSelection(key),
+                        onLongPress: () => _startSelection(key),
                       );
                     },
                   ),

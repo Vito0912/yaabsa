@@ -47,7 +47,7 @@ final class LibraryShortcutIdsProvider extends $StreamNotifierProvider<LibrarySh
   }
 }
 
-String _$libraryShortcutIdsHash() => r'7321b7e0f27c5b68e6946fd4a5bfe94330597515';
+String _$libraryShortcutIdsHash() => r'0e258e64161564a7436b70aeaf7204ce55d7bc4f';
 
 final class LibraryShortcutIdsFamily extends $Family
     with
@@ -129,4 +129,4 @@ final class LibraryShortcutPublicationProvider
   }
 }
 
-String _$libraryShortcutPublicationHash() => r'33e507cb44984fefb7f7b13dfc2ca1179f9aef07';
+String _$libraryShortcutPublicationHash() => r'54efd7abb661577b5041248ab8288a2b8dcc8df1';

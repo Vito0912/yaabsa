@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library_items/playback_session.dart';
+import 'package:backend_abs/api/library_items/playback_session.dart';
 import 'package:yaabsa/components/common/tables/expressive_action_table.dart';
 import 'package:yaabsa/components/sessions/listening_session_utils.dart';
 import 'package:timeago/timeago.dart' as timeago;
 import 'package:yaabsa/screens/main/stats/stats_formatters.dart';
 import 'package:yaabsa/util/l10n.dart';
 
-class ListeningSessionTable extends StatelessWidget {
+class ListeningSessionTable extends StatefulWidget {
   const ListeningSessionTable({
     required this.sessions,
     super.key,
@@ -31,24 +31,51 @@ class ListeningSessionTable extends StatelessWidget {
   final double actionsColumnWidth;
 
   @override
-  Widget build(BuildContext context) {
-    final sorted = List<PlaybackSession>.from(sessions)
+  State<ListeningSessionTable> createState() => _ListeningSessionTableState();
+}
+
+class _ListeningSessionTableState extends State<ListeningSessionTable> {
+  late List<PlaybackSession> _sortedSessions;
+
+  @override
+  void initState() {
+    super.initState();
+    _sortedSessions = _sortSessions(widget.sessions);
+  }
+
+  @override
+  void didUpdateWidget(covariant ListeningSessionTable oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.sessions != widget.sessions) {
+      _sortedSessions = _sortSessions(widget.sessions);
+    }
+  }
+
+  List<PlaybackSession> _sortSessions(List<PlaybackSession> sessions) {
+    return List<PlaybackSession>.from(sessions)
       ..sort((a, b) => listeningSessionTimestampMs(b).compareTo(listeningSessionTimestampMs(a)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final onSessionTap = widget.onSessionTap;
+    final usernameForSession = widget.usernameForSession;
+    final onSelectionChanged = widget.onSelectionChanged;
 
     return ExpressiveActionTable<PlaybackSession>(
-      rows: sorted,
+      rows: _sortedSessions,
       rowId: (session) => session.id,
-      actions: actions,
-      actionsColumnWidth: actionsColumnWidth,
+      actions: widget.actions,
+      actionsColumnWidth: widget.actionsColumnWidth,
       onRowTap: onSessionTap,
-      emptyTitle: emptyMessage ?? context.l10n.sessionNoResults,
+      emptyTitle: widget.emptyMessage ?? context.l10n.sessionNoResults,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      showSelection: showSelection,
-      selectedRowIds: selectedSessionIds,
+      showSelection: widget.showSelection,
+      selectedRowIds: widget.selectedSessionIds,
       onSelectionChanged: onSelectionChanged == null
           ? null
-          : (session, selected) => onSelectionChanged!(session, selected),
+          : (session, selected) => onSelectionChanged(session, selected),
       columns: [
         ExpressiveTableColumn<PlaybackSession>(
           id: 'title',
@@ -71,7 +98,7 @@ class ListeningSessionTable extends StatelessWidget {
             label: context.l10n.fieldUser,
             width: 140,
             cellBuilder: (context, session) =>
-                Text(usernameForSession!(session) ?? '', maxLines: 2, overflow: TextOverflow.ellipsis),
+                Text(usernameForSession(session) ?? '', maxLines: 2, overflow: TextOverflow.ellipsis),
           ),
 
         ExpressiveTableColumn<PlaybackSession>(

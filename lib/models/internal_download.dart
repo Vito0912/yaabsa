@@ -1,6 +1,7 @@
-import 'package:yaabsa/api/library_items/episode.dart';
-import 'package:yaabsa/api/library_items/library_file.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
+import 'package:backend_core/backend_core.dart';
+import 'package:backend_abs/api/library_items/episode.dart';
+import 'package:backend_abs/api/library_items/library_file.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
 import 'package:yaabsa/models/internal_media.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:yaabsa/util/file_formats.dart';
@@ -16,6 +17,8 @@ abstract class InternalDownload with _$InternalDownload {
   factory InternalDownload({
     @JsonKey(name: "item") required LibraryItem? item,
     @JsonKey(name: "episode") required Episode? episode,
+    @JsonKey(name: "mediaItem") MediaItem? mediaItem,
+    @JsonKey(name: "backendType") String? backendType,
     @JsonKey(name: "tracks") required List<InternalTrack> tracks,
     @JsonKey(name: "expectedFileCount") int? expectedFileCount,
     @JsonKey(name: "auxiliaryFilePaths") @Default(<String>[]) List<String> auxiliaryFilePaths,
@@ -39,9 +42,14 @@ abstract class InternalDownload with _$InternalDownload {
   int get numberOfTracks {
     if (isPodcast) {
       return 1;
-    } else {
-      return item?.media?.bookMedia?.audioFiles?.length ?? 0;
     }
+
+    final absCount = item?.media?.bookMedia?.audioFiles?.length;
+    if (absCount != null) {
+      return absCount;
+    }
+
+    return mediaItem?.audio?.trackCount ?? tracks.length;
   }
 
   int get numberOfDownloadedTracks {
@@ -123,8 +131,9 @@ abstract class InternalDownload with _$InternalDownload {
 
     final hasEbook = auxiliaryFilePaths.any(FileFormats.isEbook);
 
-    final ebookAvailable = item?.media?.bookMedia?.ebookFile != null;
-    final audioAvailable = (item?.media?.bookMedia?.audioFiles?.isNotEmpty ?? false) || (episode != null);
+    final ebookAvailable = item?.media?.bookMedia?.ebookFile != null || mediaItem?.hasEbook == true;
+    final audioAvailable =
+        (item?.media?.bookMedia?.audioFiles?.isNotEmpty ?? false) || (mediaItem?.hasAudio == true) || (episode != null);
 
     bool audioComplete = true;
     if (audioAvailable) {

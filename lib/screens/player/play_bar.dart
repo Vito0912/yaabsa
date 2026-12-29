@@ -206,8 +206,8 @@ class _PlayBarState extends ConsumerState<PlayBar> {
     required PlayerTransportMode transportMode,
     required List<PlayerActionType> actions,
   }) {
-    final coverUri = libraryItemCoverUri(audioHandler.currentMediaItem?.cover);
-    final requestHeaders = audioHandler.currentRequestHeaders;
+    final coverUri = libraryItemCoverUri(audioHandler.currentMediaItem?.playbackCoverUri);
+    final requestHeaders = audioHandler.currentArtworkRequestHeaders;
 
     if (context.isMobile) {
       return _buildControlsAndSeekBar(
@@ -238,7 +238,7 @@ class _PlayBarState extends ConsumerState<PlayBar> {
     return PlayBarIdleContent(
       snapshot: snapshot,
       isMobile: context.isMobile,
-      requestHeaders: audioHandler.currentRequestHeaders,
+      requestHeaders: audioHandler.currentArtworkRequestHeaders,
       attachedToBottom: widget.attachedToBottom,
       mobileCoverSize: _mobileCoverSize,
       mobileCoverRadius: _mobileCoverRadius,
@@ -305,9 +305,10 @@ class _PlayBarState extends ConsumerState<PlayBar> {
             final isTransitionLoading = loadingSnapshot.data == true;
 
             final colorScheme = Theme.of(context).colorScheme;
-            final borderRadius = widget.attachedToBottom
+            final attachedBorderRadius = context.isMobile
                 ? const BorderRadius.vertical(top: Radius.circular(16))
-                : BorderRadius.circular(20);
+                : BorderRadius.zero;
+            final borderRadius = widget.attachedToBottom ? attachedBorderRadius : BorderRadius.circular(20);
             final outerPadding = widget.attachedToBottom
                 ? EdgeInsets.zero
                 : const EdgeInsets.symmetric(horizontal: 8, vertical: 6);
@@ -340,8 +341,10 @@ class _PlayBarState extends ConsumerState<PlayBar> {
                         : const SizedBox.shrink();
 
                     return CoverPaletteBuilder(
-                      coverUri: immersiveColors ? libraryItemCoverUri(currentMedia?.cover ?? snapshot?.cover) : null,
-                      requestHeaders: audioHandler.currentRequestHeaders,
+                      coverUri: immersiveColors
+                          ? libraryItemCoverUri(currentMedia?.playbackCoverUri ?? snapshot?.cover)
+                          : null,
+                      requestHeaders: audioHandler.currentArtworkRequestHeaders,
                       builder: (context, palette) {
                         final dark = Theme.of(context).brightness == Brightness.dark;
                         final gradientStart = immersiveColors
@@ -436,6 +439,7 @@ class _PlayBarState extends ConsumerState<PlayBar> {
                               ? MiniPlayerGradientSurface(
                                   startColor: gradientStart,
                                   endColor: gradientEnd,
+                                  borderRadius: borderRadius,
                                   child: safeAreaContent,
                                 )
                               : safeAreaContent,

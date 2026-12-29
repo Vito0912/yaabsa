@@ -364,7 +364,12 @@ class _DownloadRecoveryScreenState extends ConsumerState<DownloadRecoveryScreen>
                     ),
                   )
                 : ListView.builder(
-                    padding: EdgeInsets.fromLTRB(horizontalPadding, 8, horizontalPadding, 28),
+                    padding: EdgeInsets.fromLTRB(
+                      horizontalPadding,
+                      8,
+                      horizontalPadding,
+                      28 + MediaQuery.paddingOf(context).bottom,
+                    ),
                     itemCount: visible.length,
                     itemBuilder: (context, index) {
                       final candidate = visible[index];

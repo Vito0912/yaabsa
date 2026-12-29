@@ -1,6 +1,6 @@
-import 'package:yaabsa/api/list/response/library_list_page.dart';
+import 'package:backend_abs/api/list/response/library_list_page.dart';
 
-export 'package:yaabsa/api/list/response/library_list_page.dart' show libraryListPageSize;
+export 'package:backend_abs/api/list/response/library_list_page.dart' show libraryListPageSize;
 
 class LibraryListPagination<T> {
   const LibraryListPagination({

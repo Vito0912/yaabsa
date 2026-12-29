@@ -1,18 +1,26 @@
+import 'package:backend_abs/api/me/bookmark.dart';
+import 'package:backend_core/backend_core.dart'
+    show
+        BackendBookmarksService,
+        BackendNetworkException,
+        BackendNotFoundException,
+        BackendServerException,
+        MediaBookmark;
 import 'package:dio/dio.dart';
-import 'package:yaabsa/api/me/bookmark.dart';
-import 'package:yaabsa/api/me/request/create_bookmark_request.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:uuid/uuid.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/provider/core/server_reachability_provider.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/util/logger.dart';
-import 'package:yaabsa/util/server_version.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'user_bookmarks_provider.g.dart';
 
 @Riverpod(keepAlive: true)
 class UserBookmarksNotifier extends _$UserBookmarksNotifier {
-  String _bookmarkKey(String itemId, int time) => '$itemId::$time';
+  static const double _timeMatchToleranceSeconds = 0.001;
+  static const Uuid _uuid = Uuid();
 
   String? _activeUserId() {
     final currentUserId = ref.read(currentUserProvider).value?.id;
@@ -28,32 +36,54 @@ class UserBookmarksNotifier extends _$UserBookmarksNotifier {
     return null;
   }
 
+  String? _normalizeLabel(String? rawLabel) {
+    final trimmed = rawLabel?.trim();
+    if (trimmed == null || trimmed.isEmpty) {
+      return null;
+    }
+    return trimmed;
+  }
+
+  bool _isSameBookmark(MediaBookmark left, MediaBookmark right) {
+    if (left.id != null && left.id!.isNotEmpty && right.id != null && right.id!.isNotEmpty) {
+      return left.id == right.id;
+    }
+
+    if (left.clientId != null && left.clientId!.isNotEmpty && right.clientId != null && right.clientId!.isNotEmpty) {
+      return left.clientId == right.clientId;
+    }
+
+    return left.supportsOfflineMutations &&
+        right.supportsOfflineMutations &&
+        left.itemId == right.itemId &&
+        (left.timeSeconds - right.timeSeconds).abs() < _timeMatchToleranceSeconds;
+  }
+
   bool _isNotFoundError(Object error) {
-    return error is DioException && error.response?.statusCode == 404;
+    return error is BackendNotFoundException || (error is DioException && error.response?.statusCode == 404);
   }
 
   bool _isMissingBookmarkForUpdateError(Object error) {
-    return error is DioException && (error.response?.statusCode == 404 || error.response?.statusCode == 500);
+    return _isNotFoundError(error) ||
+        error is BackendServerException ||
+        (error is DioException && error.response?.statusCode == 500);
   }
 
   bool _isConnectivityError(Object error) {
+    if (error is BackendNetworkException) {
+      return true;
+    }
     if (error is! DioException) {
       return false;
     }
-
-    switch (error.type) {
-      case DioExceptionType.connectionTimeout:
-      case DioExceptionType.sendTimeout:
-      case DioExceptionType.receiveTimeout:
-      case DioExceptionType.connectionError:
-      case DioExceptionType.unknown:
-        return true;
-      case DioExceptionType.badCertificate:
-      case DioExceptionType.badResponse:
-      case DioExceptionType.cancel:
-      case DioExceptionType.transformTimeout:
-        return false;
-    }
+    return switch (error.type) {
+      DioExceptionType.connectionTimeout ||
+      DioExceptionType.sendTimeout ||
+      DioExceptionType.receiveTimeout ||
+      DioExceptionType.connectionError ||
+      DioExceptionType.unknown => true,
+      _ => false,
+    };
   }
 
   Future<List<StoredBookmarkSyncEntry>> _pendingEntriesForUser(String userId) async {
@@ -69,12 +99,23 @@ class UserBookmarksNotifier extends _$UserBookmarksNotifier {
     }
   }
 
-  List<Bookmark> _applyPendingMutations(List<Bookmark> bookmarks, List<StoredBookmarkSyncEntry> pendingEntries) {
-    final merged = <String, Bookmark>{};
-    for (final bookmark in bookmarks) {
-      merged[_bookmarkKey(bookmark.libraryItemId, bookmark.time)] = bookmark;
+  int _indexMatchingPending(List<MediaBookmark> bookmarks, StoredBookmarkSyncEntry pending) {
+    for (var index = 0; index < bookmarks.length; index++) {
+      final candidate = bookmarks[index];
+      if (candidate.supportsOfflineMutations &&
+          candidate.itemId == pending.itemId &&
+          candidate.timeSeconds.round() == pending.time) {
+        return index;
+      }
     }
+    return -1;
+  }
 
+  List<MediaBookmark> _applyPendingMutations(
+    List<MediaBookmark> bookmarks,
+    List<StoredBookmarkSyncEntry> pendingEntries,
+  ) {
+    final merged = List<MediaBookmark>.from(bookmarks);
     final sortedPending = [...pendingEntries]..sort((left, right) => left.updatedAt.compareTo(right.updatedAt));
 
     for (final pending in sortedPending) {
@@ -82,9 +123,11 @@ class UserBookmarksNotifier extends _$UserBookmarksNotifier {
         continue;
       }
 
-      final key = _bookmarkKey(pending.itemId, pending.time);
+      final matchIndex = _indexMatchingPending(merged, pending);
       if (pending.deleted) {
-        merged.remove(key);
+        if (matchIndex >= 0) {
+          merged.removeAt(matchIndex);
+        }
         continue;
       }
 
@@ -93,66 +136,75 @@ class UserBookmarksNotifier extends _$UserBookmarksNotifier {
         continue;
       }
 
-      final existing = merged[key];
-      merged[key] = Bookmark(
-        libraryItemId: pending.itemId,
+      final existing = matchIndex >= 0 ? merged[matchIndex] : null;
+      final updatedBookmark = MediaBookmark(
+        id: existing?.id,
+        itemId: pending.itemId,
+        timeSeconds: existing?.timeSeconds ?? pending.time.toDouble(),
         title: title,
-        time: pending.time,
-        createdAt: existing?.createdAt ?? pending.updatedAt.millisecondsSinceEpoch,
+        label: existing?.label,
+        clientId: existing?.clientId,
+        createdAtEpochMs: existing?.createdAtEpochMs ?? pending.updatedAt.millisecondsSinceEpoch,
       );
+
+      if (matchIndex >= 0) {
+        merged[matchIndex] = updatedBookmark;
+      } else {
+        merged.add(updatedBookmark);
+      }
     }
 
-    final mergedBookmarks = merged.values.toList(growable: false)
-      ..sort((left, right) {
-        final itemCompare = left.libraryItemId.compareTo(right.libraryItemId);
-        if (itemCompare != 0) {
-          return itemCompare;
-        }
-        return left.time.compareTo(right.time);
-      });
+    merged.sort((left, right) {
+      final itemCompare = left.itemId.compareTo(right.itemId);
+      if (itemCompare != 0) {
+        return itemCompare;
+      }
+      return left.timeSeconds.compareTo(right.timeSeconds);
+    });
 
-    return mergedBookmarks;
+    return merged;
   }
 
-  Future<void> _queueBookmarkCreate({
-    required String userId,
+  Future<void> _queueMutation({
+    required String? userId,
     required String itemId,
-    required int time,
-    required String title,
-  }) {
-    return ref
+    required double timeSeconds,
+    String? title,
+    required bool deleted,
+  }) async {
+    final roundedTime = timeSeconds.round();
+    if (userId == null || roundedTime <= 0) {
+      return;
+    }
+
+    await ref
         .read(appDatabaseProvider)
         .upsertStoredBookmarkSync(
           userId: userId,
           itemId: itemId,
-          time: time,
+          time: roundedTime,
           title: title,
-          deleted: false,
+          deleted: deleted,
           updatedAt: DateTime.now(),
         );
   }
 
-  Future<void> _queueBookmarkDelete({required String userId, required String itemId, required int time}) {
-    return ref
-        .read(appDatabaseProvider)
-        .upsertStoredBookmarkSync(
-          userId: userId,
-          itemId: itemId,
-          time: time,
-          title: null,
-          deleted: true,
-          updatedAt: DateTime.now(),
-        );
+  Future<void> _clearQueuedEntry({required String? userId, required String itemId, required double timeSeconds}) async {
+    final roundedTime = timeSeconds.round();
+    if (userId == null || roundedTime <= 0) {
+      return;
+    }
+
+    await ref.read(appDatabaseProvider).deleteStoredBookmarkSync(userId, itemId, roundedTime);
   }
 
-  void _upsertBookmarkInState(Bookmark bookmark) {
-    final bookmarks = state.asData?.value ?? const <Bookmark>[];
-    final updated = <Bookmark>[];
+  void _upsertBookmarkInState(MediaBookmark bookmark) {
+    final bookmarks = state.asData?.value ?? const <MediaBookmark>[];
+    final updated = <MediaBookmark>[];
     var replaced = false;
 
     for (final existing in bookmarks) {
-      final isSameBookmark = existing.libraryItemId == bookmark.libraryItemId && existing.time == bookmark.time;
-      if (isSameBookmark) {
+      if (_isSameBookmark(existing, bookmark)) {
         if (!replaced) {
           updated.add(bookmark);
           replaced = true;
@@ -165,27 +217,44 @@ class UserBookmarksNotifier extends _$UserBookmarksNotifier {
     if (!replaced) {
       updated.add(bookmark);
     }
-
     state = AsyncData(updated);
   }
 
-  void _removeBookmarkFromState({required String itemId, required int time}) {
-    final bookmarks = state.asData?.value ?? const <Bookmark>[];
-    final updated = bookmarks
-        .where((bookmark) => !(bookmark.libraryItemId == itemId && bookmark.time == time))
-        .toList(growable: false);
-    state = AsyncData(updated);
+  void _removeBookmarkFromState({
+    required String itemId,
+    required double timeSeconds,
+    String? bookmarkId,
+    String? clientId,
+  }) {
+    final target = MediaBookmark(
+      id: bookmarkId,
+      itemId: itemId,
+      timeSeconds: timeSeconds,
+      title: '',
+      clientId: clientId,
+    );
+    final bookmarks = state.asData?.value ?? const <MediaBookmark>[];
+    state = AsyncData(bookmarks.where((existing) => !_isSameBookmark(existing, target)).toList(growable: false));
+  }
+
+  MediaBookmark _fromAbsBookmark(Bookmark bookmark) {
+    return MediaBookmark(
+      itemId: bookmark.libraryItemId,
+      timeSeconds: bookmark.time.toDouble(),
+      title: bookmark.title,
+      createdAtEpochMs: bookmark.createdAt,
+    );
   }
 
   @override
-  Future<List<Bookmark>> build() async {
+  Future<List<MediaBookmark>> build() async {
     final canReachServer = ref.watch(serverReachabilityProvider);
     final user = ref.watch(currentUserProvider).value;
     if (user == null) {
-      return const <Bookmark>[];
+      return const <MediaBookmark>[];
     }
 
-    final localBookmarks = user.bookmarks ?? const <Bookmark>[];
+    final localBookmarks = (user.bookmarks ?? const <Bookmark>[]).map(_fromAbsBookmark).toList(growable: false);
     final pendingEntries = await _pendingEntriesForUser(user.id);
     final optimisticLocal = _applyPendingMutations(localBookmarks, pendingEntries);
     state = AsyncData(optimisticLocal);
@@ -210,9 +279,70 @@ class UserBookmarksNotifier extends _$UserBookmarksNotifier {
     }
   }
 
-  Future<List<Bookmark>> _fetchBookmarks({required String userId}) async {
+  Future<MediaBookmark> _updateOrCreateRemote(
+    BackendBookmarksService service, {
+    required String itemId,
+    required double timeSeconds,
+    required String title,
+    String? label,
+    String? bookmarkId,
+    String? clientId,
+    bool clearLabel = false,
+  }) async {
+    try {
+      return await service.updateBookmark(
+        itemId: itemId,
+        timeSeconds: timeSeconds,
+        title: title,
+        label: clearLabel ? null : label,
+        bookmarkId: bookmarkId,
+        clearLabel: clearLabel,
+      );
+    } catch (error) {
+      if (!_isMissingBookmarkForUpdateError(error)) {
+        rethrow;
+      }
+
+      return service.createBookmark(
+        itemId: itemId,
+        timeSeconds: timeSeconds,
+        title: title,
+        label: clearLabel ? null : label,
+        clientId: clientId ?? _uuid.v4(),
+      );
+    }
+  }
+
+  Future<void> _syncBackendBookmark(BackendBookmarksService service, StoredBookmarkSyncEntry pending) async {
+    final bookmarks = state.asData?.value ?? const <MediaBookmark>[];
+    final matchIndex = _indexMatchingPending(bookmarks, pending);
+    final existing = matchIndex >= 0 ? bookmarks[matchIndex] : null;
+    final timeSeconds = existing?.timeSeconds ?? pending.time.toDouble();
+
+    if (pending.deleted) {
+      await service.deleteBookmark(itemId: pending.itemId, timeSeconds: timeSeconds, bookmarkId: existing?.id);
+      return;
+    }
+
+    final title = pending.title?.trim();
+    if (title == null || title.isEmpty) {
+      return;
+    }
+
+    await _updateOrCreateRemote(
+      service,
+      itemId: pending.itemId,
+      timeSeconds: timeSeconds,
+      title: title,
+      label: existing?.label,
+      bookmarkId: existing?.id,
+      clientId: existing?.clientId,
+    );
+  }
+
+  Future<List<MediaBookmark>> _fetchBookmarks({required String userId}) async {
     final pendingEntries = await _pendingEntriesForUser(userId);
-    final localBookmarks = state.asData?.value ?? const <Bookmark>[];
+    final localBookmarks = state.asData?.value ?? const <MediaBookmark>[];
     final optimisticLocal = _applyPendingMutations(localBookmarks, pendingEntries);
 
     if (!ref.read(serverReachabilityProvider)) {
@@ -220,15 +350,15 @@ class UserBookmarksNotifier extends _$UserBookmarksNotifier {
       return optimisticLocal;
     }
 
-    final api = ref.read(absApiProvider);
-    if (api == null) {
-      state = AsyncData(optimisticLocal);
+    final service = ref.read(activeBackendProvider)?.bookmarks;
+    if (service == null) {
       return optimisticLocal;
     }
 
-    final remoteBookmarks = serverSupportsMediaProgressAndBookmarkRoutes(ref.read(serverVersionProvider))
-        ? (await api.getMeApi().getAllBookmarks()).data?.bookmarks ?? const <Bookmark>[]
-        : (await api.getMeApi().getUser()).data?.bookmarks ?? const <Bookmark>[];
+    final remoteBookmarks = await service.fetchBookmarks();
+    if (!ref.mounted || _activeUserId() != userId) {
+      return optimisticLocal;
+    }
 
     final merged = _applyPendingMutations(remoteBookmarks, pendingEntries);
     state = AsyncData(merged);
@@ -238,7 +368,7 @@ class UserBookmarksNotifier extends _$UserBookmarksNotifier {
   Future<void> refresh() async {
     final userId = _activeUserId();
     if (userId == null) {
-      state = const AsyncData(<Bookmark>[]);
+      state = const AsyncData(<MediaBookmark>[]);
       return;
     }
 
@@ -252,16 +382,11 @@ class UserBookmarksNotifier extends _$UserBookmarksNotifier {
 
   Future<int> syncPendingMutations({String? userId}) async {
     final effectiveUserId = userId ?? _activeUserId();
-    if (effectiveUserId == null || effectiveUserId.isEmpty) {
-      return 0;
-    }
-
-    if (!ref.read(serverReachabilityProvider)) {
-      return 0;
-    }
-
-    final api = ref.read(absApiProvider);
-    if (api == null) {
+    final service = ref.read(activeBackendProvider)?.bookmarks;
+    if (effectiveUserId == null ||
+        effectiveUserId.isEmpty ||
+        !ref.read(serverReachabilityProvider) ||
+        service == null) {
       return 0;
     }
 
@@ -280,35 +405,12 @@ class UserBookmarksNotifier extends _$UserBookmarksNotifier {
         continue;
       }
 
+      if (!ref.mounted || _activeUserId() != effectiveUserId) {
+        break;
+      }
+
       try {
-        if (pending.deleted) {
-          final deleted = await api.getMeApi().deleteBookmark(pending.itemId, pending.time);
-          if (!deleted) {
-            continue;
-          }
-        } else {
-          final title = pending.title?.trim();
-          if (title == null || title.isEmpty) {
-            await db.deleteStoredBookmarkSync(pending.userId, pending.itemId, pending.time);
-            continue;
-          }
-
-          final request = CreateBookmarkRequest(time: pending.time, title: title);
-          Response<Bookmark> response;
-          try {
-            response = await api.getMeApi().updateBookmark(pending.itemId, updateBookmarkRequest: request);
-          } catch (error) {
-            if (!_isMissingBookmarkForUpdateError(error)) {
-              rethrow;
-            }
-            response = await api.getMeApi().createBookmark(pending.itemId, createBookmarkRequest: request);
-          }
-
-          if (response.data == null) {
-            continue;
-          }
-        }
-
+        await _syncBackendBookmark(service, pending);
         await db.deleteStoredBookmarkSync(pending.userId, pending.itemId, pending.time);
         syncedCount++;
       } catch (e, s) {
@@ -323,7 +425,6 @@ class UserBookmarksNotifier extends _$UserBookmarksNotifier {
           tag: 'UserBookmarksProvider',
           level: InfoLevel.warning,
         );
-
         if (_isConnectivityError(e)) {
           break;
         }
@@ -333,148 +434,199 @@ class UserBookmarksNotifier extends _$UserBookmarksNotifier {
     return syncedCount;
   }
 
-  Future<Bookmark?> createBookmark({required String itemId, required int time, required String title}) async {
+  Future<MediaBookmark?> createBookmark({
+    required String itemId,
+    required double timeSeconds,
+    required String title,
+    String? label,
+  }) async {
     final trimmedTitle = title.trim();
-    if (time <= 0 || trimmedTitle.isEmpty) {
+    if (timeSeconds <= 0 || trimmedTitle.isEmpty) {
       return null;
     }
 
-    final optimisticBookmark = Bookmark(
-      libraryItemId: itemId,
+    final normalizedLabel = _normalizeLabel(label);
+    final clientId = _uuid.v4();
+    final optimistic = MediaBookmark(
+      itemId: itemId,
+      timeSeconds: timeSeconds,
       title: trimmedTitle,
-      time: time,
-      createdAt: DateTime.now().millisecondsSinceEpoch,
+      label: normalizedLabel,
+      clientId: clientId,
+      createdAtEpochMs: DateTime.now().millisecondsSinceEpoch,
     );
-    _upsertBookmarkInState(optimisticBookmark);
+    _upsertBookmarkInState(optimistic);
 
     final userId = _activeUserId();
-    if (userId != null) {
-      await _queueBookmarkCreate(userId: userId, itemId: itemId, time: time, title: trimmedTitle);
-    }
-
-    final api = ref.read(absApiProvider);
-    final canReachServer = ref.read(serverReachabilityProvider);
-    if (api == null || !canReachServer) {
-      return optimisticBookmark;
+    final service = ref.read(activeBackendProvider)?.bookmarks;
+    if (service == null || !ref.read(serverReachabilityProvider)) {
+      await _queueMutation(
+        userId: userId,
+        itemId: itemId,
+        timeSeconds: timeSeconds,
+        title: trimmedTitle,
+        deleted: false,
+      );
+      return optimistic;
     }
 
     try {
-      final response = await api.getMeApi().createBookmark(
-        itemId,
-        createBookmarkRequest: CreateBookmarkRequest(time: time, title: trimmedTitle),
+      final created = await service.createBookmark(
+        itemId: itemId,
+        timeSeconds: timeSeconds,
+        title: trimmedTitle,
+        label: normalizedLabel,
+        clientId: clientId,
       );
-
-      final createdBookmark = response.data;
-      if (createdBookmark == null) {
-        return optimisticBookmark;
-      }
-
-      if (userId != null) {
-        await ref.read(appDatabaseProvider).deleteStoredBookmarkSync(userId, itemId, time);
-      }
-
-      _upsertBookmarkInState(createdBookmark);
-      return createdBookmark;
+      await _clearQueuedEntry(userId: userId, itemId: itemId, timeSeconds: timeSeconds);
+      _upsertBookmarkInState(created);
+      return created;
     } catch (e, s) {
       if (_isNotFoundError(e)) {
-        if (userId != null) {
-          await ref.read(appDatabaseProvider).deleteStoredBookmarkSync(userId, itemId, time);
-        }
-        _removeBookmarkFromState(itemId: itemId, time: time);
+        await _clearQueuedEntry(userId: userId, itemId: itemId, timeSeconds: timeSeconds);
+        _removeBookmarkFromState(itemId: itemId, timeSeconds: timeSeconds, clientId: clientId);
         return null;
       }
 
+      await _queueMutation(
+        userId: userId,
+        itemId: itemId,
+        timeSeconds: timeSeconds,
+        title: trimmedTitle,
+        deleted: false,
+      );
       logger('Failed to create bookmark remotely, keeping queued mutation: $e\n$s', tag: 'UserBookmarksProvider');
-      return optimisticBookmark;
+      return optimistic;
     }
   }
 
-  Future<Bookmark?> updateBookmark({required Bookmark bookmark, required String title}) async {
+  Future<MediaBookmark?> updateBookmark({
+    required MediaBookmark bookmark,
+    required String title,
+    String? label,
+    bool clearLabel = false,
+  }) async {
     final trimmedTitle = title.trim();
-    if (bookmark.time <= 0 || trimmedTitle.isEmpty) {
+    if (trimmedTitle.isEmpty || (bookmark.supportsOfflineMutations && bookmark.timeSeconds <= 0)) {
       return null;
     }
 
-    final optimisticBookmark = bookmark.copyWith(title: trimmedTitle);
-    _upsertBookmarkInState(optimisticBookmark);
-
+    final effectiveLabel = clearLabel ? null : _normalizeLabel(label ?? bookmark.label);
     final userId = _activeUserId();
-    if (userId != null) {
-      await _queueBookmarkCreate(
-        userId: userId,
-        itemId: bookmark.libraryItemId,
-        time: bookmark.time,
-        title: trimmedTitle,
-      );
-    }
-
-    final api = ref.read(absApiProvider);
+    final service = ref.read(activeBackendProvider)?.bookmarks;
     final canReachServer = ref.read(serverReachabilityProvider);
-    if (api == null || !canReachServer) {
-      return optimisticBookmark;
+
+    if (!bookmark.supportsOfflineMutations) {
+      if (service == null || !canReachServer) {
+        return null;
+      }
+
+      final updated = await service.updateBookmark(
+        itemId: bookmark.itemId,
+        timeSeconds: bookmark.timeSeconds,
+        title: trimmedTitle,
+        bookmarkId: bookmark.id,
+      );
+      if (ref.mounted && _activeUserId() == userId) {
+        _upsertBookmarkInState(updated);
+      }
+      return updated;
     }
 
-    final request = CreateBookmarkRequest(time: bookmark.time, title: trimmedTitle);
+    final optimistic = MediaBookmark(
+      id: bookmark.id,
+      itemId: bookmark.itemId,
+      timeSeconds: bookmark.timeSeconds,
+      title: trimmedTitle,
+      label: effectiveLabel,
+      clientId: bookmark.clientId,
+      createdAtEpochMs: bookmark.createdAtEpochMs,
+    );
+    _upsertBookmarkInState(optimistic);
+
+    if (service == null || !canReachServer) {
+      await _queueMutation(
+        userId: userId,
+        itemId: bookmark.itemId,
+        timeSeconds: bookmark.timeSeconds,
+        title: trimmedTitle,
+        deleted: false,
+      );
+      return optimistic;
+    }
+
     try {
-      Response<Bookmark> response;
-      try {
-        response = await api.getMeApi().updateBookmark(bookmark.libraryItemId, updateBookmarkRequest: request);
-      } catch (error) {
-        if (!_isMissingBookmarkForUpdateError(error)) {
-          rethrow;
-        }
-        response = await api.getMeApi().createBookmark(bookmark.libraryItemId, createBookmarkRequest: request);
-      }
-
-      final updatedBookmark = response.data;
-      if (updatedBookmark == null) {
-        return optimisticBookmark;
-      }
-
-      if (userId != null) {
-        await ref.read(appDatabaseProvider).deleteStoredBookmarkSync(userId, bookmark.libraryItemId, bookmark.time);
-      }
-
-      _upsertBookmarkInState(updatedBookmark);
-      return updatedBookmark;
+      final updated = await _updateOrCreateRemote(
+        service,
+        itemId: bookmark.itemId,
+        timeSeconds: bookmark.timeSeconds,
+        title: trimmedTitle,
+        label: effectiveLabel,
+        bookmarkId: bookmark.id,
+        clientId: bookmark.clientId,
+        clearLabel: clearLabel,
+      );
+      await _clearQueuedEntry(userId: userId, itemId: bookmark.itemId, timeSeconds: bookmark.timeSeconds);
+      _upsertBookmarkInState(updated);
+      return updated;
     } catch (e, s) {
+      await _queueMutation(
+        userId: userId,
+        itemId: bookmark.itemId,
+        timeSeconds: bookmark.timeSeconds,
+        title: trimmedTitle,
+        deleted: false,
+      );
       logger('Failed to update bookmark remotely, keeping queued mutation: $e\n$s', tag: 'UserBookmarksProvider');
-      return optimisticBookmark;
+      return optimistic;
     }
   }
 
-  Future<bool> deleteBookmark({required String itemId, required int time}) async {
-    if (time <= 0) {
+  Future<bool> deleteBookmark(MediaBookmark bookmark) async {
+    final itemId = bookmark.itemId;
+    final timeSeconds = bookmark.timeSeconds;
+    final bookmarkId = bookmark.id;
+    if (bookmark.supportsOfflineMutations && timeSeconds <= 0) {
       return false;
     }
 
-    _removeBookmarkFromState(itemId: itemId, time: time);
-
     final userId = _activeUserId();
-    if (userId != null) {
-      await _queueBookmarkDelete(userId: userId, itemId: itemId, time: time);
+    final service = ref.read(activeBackendProvider)?.bookmarks;
+    final canReachServer = ref.read(serverReachabilityProvider);
+    if (!bookmark.supportsOfflineMutations) {
+      if (service == null || !canReachServer) {
+        return false;
+      }
+
+      try {
+        await service.deleteBookmark(itemId: itemId, timeSeconds: timeSeconds, bookmarkId: bookmarkId);
+      } on BackendNotFoundException {
+        logger('Bookmark was already removed from the server.', tag: 'UserBookmarksProvider', level: InfoLevel.debug);
+      }
+      if (ref.mounted && _activeUserId() == userId) {
+        _removeBookmarkFromState(itemId: itemId, timeSeconds: timeSeconds, bookmarkId: bookmarkId);
+      }
+      return true;
     }
 
-    final api = ref.read(absApiProvider);
-    final canReachServer = ref.read(serverReachabilityProvider);
-    if (api == null || !canReachServer) {
+    _removeBookmarkFromState(itemId: itemId, timeSeconds: timeSeconds, bookmarkId: bookmarkId);
+
+    if (service == null || !canReachServer) {
+      await _queueMutation(userId: userId, itemId: itemId, timeSeconds: timeSeconds, deleted: true);
       return true;
     }
 
     try {
-      final deleted = await api.getMeApi().deleteBookmark(itemId, time);
-      if (deleted && userId != null) {
-        await ref.read(appDatabaseProvider).deleteStoredBookmarkSync(userId, itemId, time);
-      }
+      await service.deleteBookmark(itemId: itemId, timeSeconds: timeSeconds, bookmarkId: bookmarkId);
+      await _clearQueuedEntry(userId: userId, itemId: itemId, timeSeconds: timeSeconds);
       return true;
     } catch (e, s) {
       if (_isNotFoundError(e)) {
-        if (userId != null) {
-          await ref.read(appDatabaseProvider).deleteStoredBookmarkSync(userId, itemId, time);
-        }
+        await _clearQueuedEntry(userId: userId, itemId: itemId, timeSeconds: timeSeconds);
         return true;
       }
 
+      await _queueMutation(userId: userId, itemId: itemId, timeSeconds: timeSeconds, deleted: true);
       logger('Failed to delete bookmark remotely, keeping queued mutation: $e\n$s', tag: 'UserBookmarksProvider');
       return true;
     }

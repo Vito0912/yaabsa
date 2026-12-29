@@ -1,5 +1,14 @@
 import 'dart:math' as math;
 
+import 'package:material_ui/material_ui.dart';
+
+const double appBarHorizontalPadding = 8;
+const double appBarControlSpacing = 4;
+const double appBarIconSize = 40;
+const double mobileLibrarySelectorWidth = 132;
+const double mobileAppBarMenuSpacing = 2;
+const double mobileLibrarySortWidth = mobileLibrarySelectorWidth + mobileAppBarMenuSpacing + appBarIconSize;
+
 const double appGridTileWidth = 176;
 const double appGridSpacing = 8;
 const double appGridCardAspectRatio = 0.74;
@@ -80,4 +89,30 @@ AppGridLayout appCenteredGridLayout(double viewportWidth, {double tileWidth = ap
   final centeredPadding = math.max(appGridSpacing, (viewportWidth - contentWidth) / 2);
 
   return AppGridLayout(crossAxisCount: boundedCount, horizontalPadding: centeredPadding);
+}
+
+double libraryGridTileExtent({
+  required BuildContext context,
+  required double coverHeight,
+  bool compact = false,
+  bool hasSubtitle = true,
+}) {
+  final textTheme = Theme.of(context).textTheme;
+  final textScaler = MediaQuery.textScalerOf(context);
+  final titleStyle = compact ? textTheme.bodyMedium : (textTheme.bodyMedium ?? const TextStyle(fontSize: 14));
+  final titleFontSize = titleStyle?.fontSize ?? 14.0;
+  final titleLineHeight = titleStyle?.height ?? 1.43;
+  final titleLines = compact ? 1 : 2;
+  final titleHeight = textScaler.scale(titleFontSize) * titleLineHeight * titleLines;
+
+  final subtitleStyle = textTheme.bodySmall;
+  final subtitleFontSize = subtitleStyle?.fontSize ?? 12.0;
+  final subtitleLineHeight = subtitleStyle?.height ?? 1.33;
+  final subtitleHeight = hasSubtitle ? textScaler.scale(subtitleFontSize) * subtitleLineHeight : 0.0;
+
+  final verticalPadding = compact ? 8.0 : 16.0;
+  final coverGap = compact ? 6.0 : 8.0;
+  const safetyBuffer = 6.0;
+
+  return coverHeight + verticalPadding + coverGap + titleHeight + subtitleHeight + safetyBuffer;
 }

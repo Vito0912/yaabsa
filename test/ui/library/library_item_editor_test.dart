@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
 import 'package:yaabsa/components/app/item/editor/library_item_edit_models.dart';
 import 'package:yaabsa/components/app/item/editor/library_item_editor_form.dart';
 import 'package:yaabsa/ui/previews/preview_theme.dart';
@@ -58,7 +58,9 @@ void main() {
         ),
       );
 
-      await tester.scrollUntilVisible(find.byType(LibraryItemDescriptionField), 300);
+      final formScroll = find.descendant(of: find.byType(ListView).first, matching: find.byType(Scrollable)).first;
+      await tester.scrollUntilVisible(modeButton, 300, scrollable: formScroll);
+      await tester.pumpAndSettle();
       await tester.tap(modeButton);
       await tester.pumpAndSettle();
 

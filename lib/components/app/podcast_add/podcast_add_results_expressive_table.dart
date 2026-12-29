@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/podcast/library_podcast_title.dart';
-import 'package:yaabsa/api/podcast/podcast_search_result.dart';
+import 'package:backend_abs/api/podcast/library_podcast_title.dart';
+import 'package:backend_abs/api/podcast/podcast_search_result.dart';
 import 'package:yaabsa/components/app/library/cue_badge.dart';
 import 'package:yaabsa/components/app/library/explicit_badge.dart';
 import 'package:yaabsa/components/common/tables/expressive_action_table.dart';
@@ -156,7 +156,7 @@ class PodcastAddResultsExpressiveTable extends StatelessWidget {
       rows: entries,
       rowId: (entry) => entry.id,
       onRowTap: enabled ? _handleRowTap : null,
-      padding: EdgeInsets.zero,
+      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
       columns: [
         ExpressiveTableColumn<PodcastAddResultEntry>(
           id: 'podcast',

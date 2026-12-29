@@ -55,7 +55,7 @@ final class WearBrowseProvider
   }
 }
 
-String _$wearBrowseHash() => r'42dbb77834672b99115837e7d0dcfe2cc320647f';
+String _$wearBrowseHash() => r'aef148399d6a3779e9437400d5a02e36d4ed4302';
 
 final class WearBrowseFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<CompactBrowsePage>, CompactBrowseQuery> {

@@ -1,3 +1,4 @@
+import 'package:yaabsa/backend/backend_model_adapters.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -6,16 +7,16 @@ import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/library/library.dart';
-import 'package:yaabsa/api/library/personalized_library.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library/library.dart';
+import 'package:backend_abs/api/library/personalized_library.dart';
 import 'package:yaabsa/provider/library/personalized_library_provider.dart';
-import 'package:yaabsa/api/library_items/episode.dart';
-import 'package:yaabsa/api/me/media_progress.dart';
-import 'package:yaabsa/api/me/permissions.dart';
-import 'package:yaabsa/api/me/user.dart';
-import 'package:yaabsa/api/list/collection.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/library_items/episode.dart';
+import 'package:backend_abs/api/me/media_progress.dart';
+import 'package:backend_abs/api/me/permissions.dart';
+import 'package:backend_abs/api/me/user.dart';
+import 'package:backend_abs/api/list/collection.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/database/settings_manager.dart';
 import 'package:yaabsa/models/internal_download.dart';
@@ -307,8 +308,10 @@ Future<ProviderContainer> downloadTestContainer(
       if (api != null) absApiProvider.overrideWithValue(api),
       currentUserProvider.overrideWith((ref) => Stream.value(downloadUser(testUserId))),
       serverStatusProvider.overrideWith((ref) => Stream.value(true)),
-      selectedLibraryProvider.overrideWith((ref) => library),
-      userLibrariesProvider.overrideWith((ref) async => libraries ?? [?library]),
+      selectedLibraryProvider.overrideWith((ref) => library?.toMediaLibrary(backendType: 'abs')),
+      userLibrariesProvider.overrideWith((ref) async {
+        return (libraries ?? [?library]).map((library) => library.toMediaLibrary(backendType: 'abs')).toList();
+      }),
       userSettingsWatcherProvider.overrideWith(() => DownloadTestSettingsWatcher()),
       settingsManagerProvider.overrideWith(() => settings ?? DownloadTestSettings()),
       mediaProgressProvider.overrideWith(() => progress),

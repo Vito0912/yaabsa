@@ -1,8 +1,10 @@
+import 'package:yaabsa/backend/backend_providers.dart';
+
 import 'dart:async';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:yaabsa/api/list/playlist.dart';
-import 'package:yaabsa/api/list/response/library_list_page.dart';
+import 'package:backend_abs/api/list/playlist.dart';
+import 'package:backend_abs/api/list/response/library_list_page.dart';
 import 'package:yaabsa/provider/common/library_list_pagination.dart';
 import 'package:yaabsa/provider/common/playlist_lookup_provider.dart';
 import 'package:yaabsa/provider/common/playlist_state.dart';
@@ -18,6 +20,11 @@ part 'playlist_provider_memberships.dart';
 
 @Riverpod(keepAlive: true)
 class PlaylistsNotifier extends _$PlaylistsNotifier with _PlaylistMembershipMutations {
+  void _invalidateDetails(String id) {
+    ref.read(activeBackendProvider)?.playlists?.invalidatePlaylist(id);
+    ref.invalidate(playlistByIdProvider(libraryId, id));
+  }
+
   @override
   int get membershipRevision => _revision;
 
@@ -82,7 +89,7 @@ class PlaylistsNotifier extends _$PlaylistsNotifier with _PlaylistMembershipMuta
     }
     _revision++;
     _paginationDirty = true;
-    ref.invalidate(playlistByIdProvider(libraryId, item.id));
+    _invalidateDetails(item.id);
     final current = state.value;
     if (current == null) {
       return;
@@ -108,7 +115,7 @@ class PlaylistsNotifier extends _$PlaylistsNotifier with _PlaylistMembershipMuta
     }
     _revision++;
     _paginationDirty = true;
-    ref.invalidate(playlistByIdProvider(libraryId, id));
+    _invalidateDetails(id);
     final current = state.value;
     if (current == null) {
       return;
@@ -321,7 +328,7 @@ class PlaylistsNotifier extends _$PlaylistsNotifier with _PlaylistMembershipMuta
       throw Exception('No playlist data returned from update request.');
     }
 
-    ref.invalidate(playlistByIdProvider(libraryId, playlistId));
+    _invalidateDetails(playlistId);
     _revision++;
     await refresh(withLoading: false, forceServer: true);
     return updated;
@@ -347,7 +354,7 @@ class PlaylistsNotifier extends _$PlaylistsNotifier with _PlaylistMembershipMuta
       throw Exception('No playlist data returned from add request.');
     }
 
-    ref.invalidate(playlistByIdProvider(libraryId, playlistId));
+    _invalidateDetails(playlistId);
     _revision++;
     await refresh(withLoading: false, forceServer: true);
     return updated;
@@ -380,7 +387,7 @@ class PlaylistsNotifier extends _$PlaylistsNotifier with _PlaylistMembershipMuta
       throw Exception('No playlist data returned from add request.');
     }
 
-    ref.invalidate(playlistByIdProvider(libraryId, playlistId));
+    _invalidateDetails(playlistId);
     _revision++;
     await refresh(withLoading: false, forceServer: true);
     return updated;
@@ -408,7 +415,7 @@ class PlaylistsNotifier extends _$PlaylistsNotifier with _PlaylistMembershipMuta
       throw Exception('No playlist data returned from remove request.');
     }
 
-    ref.invalidate(playlistByIdProvider(libraryId, playlistId));
+    _invalidateDetails(playlistId);
     _revision++;
     await refresh(withLoading: false, forceServer: true);
     return updated;
@@ -462,7 +469,7 @@ class PlaylistsNotifier extends _$PlaylistsNotifier with _PlaylistMembershipMuta
       items: normalizedDesired.map((bookId) => <String, dynamic>{'libraryItemId': bookId}).toList(growable: false),
     );
 
-    ref.invalidate(playlistByIdProvider(libraryId, playlistId));
+    _invalidateDetails(playlistId);
     _revision++;
     await refresh(withLoading: false, forceServer: true);
 
@@ -485,7 +492,7 @@ class PlaylistsNotifier extends _$PlaylistsNotifier with _PlaylistMembershipMuta
       throw Exception('Playlist delete request failed.');
     }
 
-    ref.invalidate(playlistByIdProvider(libraryId, playlistId));
+    _invalidateDetails(playlistId);
     _revision++;
     await refresh(withLoading: false, forceServer: true);
   }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:app_links/app_links.dart';
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
@@ -148,6 +149,14 @@ class AppDeepLinks extends _$AppDeepLinks {
       return;
     }
 
+    final account = await ref.read(activeAccountProvider.future).timeout(const Duration(seconds: 10));
+    if (!ref.mounted || account?.localAccountId != user.id || request.isCancelled) {
+      return;
+    }
+    final backend = ref.read(activeBackendProvider);
+    if (backend == null) {
+      return;
+    }
     final scope = shortcutLibraryScope(user);
     final intent = ref.read(librarySelectionIntentProvider);
     final origin = globalRouter.routerDelegate.currentConfiguration.uri;
@@ -157,7 +166,8 @@ class AppDeepLinks extends _$AppDeepLinks {
       }
 
       final current = ref.read(launcherCatalogUserProvider);
-      return scope != null &&
+      return identical(ref.read(activeBackendProvider), backend) &&
+          scope != null &&
           current != null &&
           current.isLocked != true &&
           current.id == user.id &&
@@ -169,14 +179,13 @@ class AppDeepLinks extends _$AppDeepLinks {
     if (!isCurrent()) {
       return;
     }
-    final api = ref.read(absApiProvider);
-    if (api == null) {
-      return;
-    }
-
-    final resolver = AppLinkResolver(api);
+    final resolver = AppLinkResolver(backend);
     final resolved = await resolver
-        .resolve(link, cancelToken: request, selectedLibraryId: ref.read(selectedLibraryProvider)?.id)
+        .resolve(
+          link,
+          cancelled: request.whenCancel.then<void>((_) {}),
+          selectedLibraryId: ref.read(selectedLibraryProvider)?.id,
+        )
         .timeout(const Duration(seconds: 15));
     if (!isCurrent() || globalRouter.routerDelegate.currentConfiguration.uri != origin) {
       return;
@@ -196,7 +205,12 @@ class AppDeepLinks extends _$AppDeepLinks {
         return;
       }
 
-      ref.read(cachedUserLibrariesProvider.notifier).acceptVerified(userId: user.id, libraries: resolved.libraries!);
+      final accepted = ref
+          .read(cachedUserLibrariesProvider.notifier)
+          .acceptVerified(userId: user.id, libraries: resolved.libraries!);
+      if (!accepted) {
+        return;
+      }
       final selected = await selectLibraryForExternalNavigation(
         container: ref.container,
         userId: user.id,
@@ -212,13 +226,7 @@ class AppDeepLinks extends _$AppDeepLinks {
     libraryShortcuts.resetForExternalLink();
     globalRouter.go(resolved.location);
     if (link.play && isCurrent() && isAudioHandlerInitialized) {
-      final item = resolved.item!;
-      final episode = resolved.episode;
-      if (episode == null) {
-        await audioHandler.playLibraryItem(item);
-      } else {
-        await audioHandler.playPodcastEpisode(item, episode);
-      }
+      await audioHandler.playMediaItemFromLink(resolved.item!, episode: resolved.episode);
     }
   }
 

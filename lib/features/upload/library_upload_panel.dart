@@ -1,3 +1,7 @@
+import 'package:backend_core/backend_core.dart' show BookUploadFile, BookUploadRequest, BackendUploadDestinationService;
+import 'package:yaabsa/backend/backend_providers.dart';
+import 'package:yaabsa/provider/library/folders_provider.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -8,11 +12,12 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:path/path.dart' as p;
-import 'package:yaabsa/api/library/library.dart';
-import 'package:yaabsa/api/library/library_folder.dart';
-import 'package:yaabsa/api/search/search_provider_option.dart';
+import 'package:backend_abs/api/library/library.dart';
+import 'package:backend_abs/api/library/library_folder.dart';
+import 'package:backend_abs/api/search/search_provider_option.dart';
 import 'package:yaabsa/features/upload/widgets/library_upload_advanced_options.dart';
 import 'package:yaabsa/features/upload/widgets/library_upload_drop_zone.dart';
+import 'package:yaabsa/features/upload/widgets/upload_workspace.dart';
 import 'package:yaabsa/features/upload/widgets/library_upload_destination_fields.dart';
 import 'package:yaabsa/features/upload/widgets/library_upload_item_card.dart';
 import 'package:yaabsa/features/upload/widgets/item_upload_file_queue.dart';
@@ -22,7 +27,7 @@ import 'package:yaabsa/features/upload/library_upload_models.dart';
 import 'package:yaabsa/features/upload/item_upload_destination.dart';
 import 'package:yaabsa/provider/common/library_item_provider.dart';
 import 'package:yaabsa/provider/common/library_item_sync.dart';
-import 'package:yaabsa/features/upload/upload_metadata_parser.dart';
+
 import 'package:yaabsa/features/upload/upload_draft_factory.dart';
 import 'package:yaabsa/features/upload/upload_file_access.dart';
 import 'package:yaabsa/features/upload/upload_progress_tracker.dart';
@@ -206,8 +211,8 @@ class _LibraryUploadPanelState extends ConsumerState<LibraryUploadPanel> {
       return;
     }
 
-    final api = ref.read(absApiProvider);
-    if (api == null) {
+    final service = ref.read(serverFoldersProvider);
+    if (service == null) {
       return;
     }
 
@@ -218,13 +223,18 @@ class _LibraryUploadPanelState extends ConsumerState<LibraryUploadPanel> {
     }
 
     try {
-      final uploadApi = api.getUploadApi();
-      final authorResponse = await uploadApi.getFilesystemPaths(path: folderPath, level: 0);
-      final authorDirectories = authorResponse.data?.directories ?? const [];
-      final authorSuggestions = _sortedUniqueNames(authorDirectories.map((entry) => entry.dirname));
+      final entries = await service.listServerEntries(path: folderPath);
+      if (!mounted ||
+          !identical(service, ref.read(serverFoldersProvider)) ||
+          _selectedFolder?.fullPath.trim() != folderPath) {
+        return;
+      }
+
+      final authorDirectories = entries.where((entry) => entry.isDirectory);
+      final authorSuggestions = _sortedUniqueNames(authorDirectories.map((entry) => entry.name));
       final authorPaths = <String, String>{};
       for (final directory in authorDirectories) {
-        final name = directory.dirname.trim();
+        final name = directory.name.trim();
         if (name.isEmpty) {
           continue;
         }
@@ -293,21 +303,23 @@ class _LibraryUploadPanelState extends ConsumerState<LibraryUploadPanel> {
       return;
     }
 
-    final api = ref.read(absApiProvider);
-    if (api == null) {
+    final service = ref.read(serverFoldersProvider);
+    if (service == null) {
       return;
     }
 
+    final folderPath = _loadedAutocompleteFolderPath;
     try {
-      final response = await api.getUploadApi().getFilesystemPaths(path: authorPath, level: 1);
-      final seriesSuggestions = _sortedUniqueNames(
-        (response.data?.directories ?? const []).map((entry) => entry.dirname),
-      );
-
-      if (!mounted) {
+      final entries = await service.listServerEntries(path: authorPath);
+      if (!mounted ||
+          !identical(service, ref.read(serverFoldersProvider)) ||
+          folderPath != _loadedAutocompleteFolderPath) {
         return;
       }
 
+      final seriesSuggestions = _sortedUniqueNames(
+        entries.where((entry) => entry.isDirectory).map((entry) => entry.name),
+      );
       setState(() {
         _seriesAutocompleteByAuthor = <String, List<String>>{
           ..._seriesAutocompleteByAuthor,
@@ -580,8 +592,8 @@ class _LibraryUploadPanelState extends ConsumerState<LibraryUploadPanel> {
   }
 
   Future<void> _fetchMetadataForItem(int itemId, {bool silentNoResults = false}) async {
-    final api = ref.read(absApiProvider);
-    if (api == null) {
+    final search = ref.read(activeBackendProvider)?.metadataSearch;
+    if (search == null) {
       return;
     }
 
@@ -596,14 +608,14 @@ class _LibraryUploadPanelState extends ConsumerState<LibraryUploadPanel> {
     }
 
     try {
-      final response = await api.getUploadApi().searchMetadata(
-        mediaType: widget.selectedLibrary.mediaType,
-        title: title,
+      final response = await search.searchMetadata(
+        podcast: widget.selectedLibrary.mediaType == 'podcast',
+        query: title,
         author: item.author.trim().isEmpty ? null : item.author.trim(),
         provider: _selectedProvider,
       );
 
-      final firstResult = UploadMetadataParser.firstResult(response.data);
+      final firstResult = response.firstOrNull;
       if (firstResult == null) {
         if (!silentNoResults) {
           _updateItem(
@@ -617,9 +629,9 @@ class _LibraryUploadPanelState extends ConsumerState<LibraryUploadPanel> {
         return;
       }
 
-      final resolvedTitle = (firstResult['title'] as String?)?.trim();
-      final resolvedAuthor = UploadMetadataParser.author(firstResult) ?? item.author;
-      final resolvedSeries = UploadMetadataParser.series(firstResult) ?? item.series;
+      final resolvedTitle = firstResult.title?.trim();
+      final resolvedAuthor = firstResult.authors.isEmpty ? item.author : firstResult.authors.join(', ');
+      final resolvedSeries = firstResult.series.firstOrNull?.name ?? item.series;
       final suggestedTitle = resolvedTitle != null && resolvedTitle.isNotEmpty ? resolvedTitle : item.title;
 
       if (_autoAcceptMetadata) {
@@ -715,33 +727,31 @@ class _LibraryUploadPanelState extends ConsumerState<LibraryUploadPanel> {
     return statusCode >= 500;
   }
 
-  Future<FormData> _buildUploadFormData(
+  Future<BookUploadRequest> _buildUploadRequest(
     UploadItemDraft item,
     LibraryFolder folder, {
     required CancelToken cancelToken,
     required UploadFileAccess fileAccess,
   }) async {
-    final entries = <MapEntry<String, MultipartFile>>[];
-    for (var index = 0; index < item.uploadFiles.length; index++) {
-      final file = item.uploadFiles[index];
-      final multipartFile = await fileAccess.multipartFile(
+    final files = <BookUploadFile>[];
+    for (final file in item.uploadFiles) {
+      final source = await fileAccess.uploadFile(
         location: file.absolutePath,
         filename: file.fileName,
         cancelToken: cancelToken,
       );
-      entries.add(MapEntry('$index', multipartFile));
+      files.add(source);
     }
 
-    final map = <String, dynamic>{
-      'title': item.title.trim().isEmpty ? 'Untitled Upload' : item.title.trim(),
-      'author': item.author.trim(),
-      'series': item.series.trim(),
-      'library': widget.selectedLibrary.id,
-      'folder': folder.id,
-      for (final entry in entries) entry.key: entry.value,
-    };
-
-    return FormData.fromMap(map);
+    return BookUploadRequest(
+      id: item.id.toString(),
+      files: files,
+      title: item.title.trim().isEmpty ? 'Untitled Upload' : item.title.trim(),
+      author: item.author.trim(),
+      series: item.series.trim(),
+      libraryId: widget.selectedLibrary.id,
+      folderId: folder.id,
+    );
   }
 
   Future<UploadItemStatus> _uploadSingleItem(UploadItemDraft item, LibraryFolder folder) async {
@@ -781,18 +791,14 @@ class _LibraryUploadPanelState extends ConsumerState<LibraryUploadPanel> {
       );
 
       try {
-        final formData = await _buildUploadFormData(item, folder, cancelToken: cancelToken, fileAccess: fileAccess);
-        await api.getUploadApi().uploadLibraryItem(
-          formData: formData,
-          cancelToken: cancelToken,
-          sendTimeout: const Duration(hours: 1),
-          // Upload processing on ABS can take much longer than the global receive timeout.
-          // Keep waiting after bytes are fully sent instead of restarting the upload.
-          // This can take multiple 10th of seconds for medium to large items
-          // I am not quite sure why this even happens for ABS in general, but same
-          // happens in the web. So currently this is the "workaround"
-          receiveTimeout: Duration.zero,
-          onSendProgress: (sent, total) {
+        final request = await _buildUploadRequest(item, folder, cancelToken: cancelToken, fileAccess: fileAccess);
+        if (cancelToken.isCancelled) {
+          throw cancelToken.cancelError!;
+        }
+        await api.getUploadApi().uploadBook(
+          request,
+          cancelled: cancelToken.whenCancel,
+          onProgress: (sent, total) {
             latestSentBytes = sent;
             latestTotalBytes = total;
             if (total > 0 && sent >= total) {
@@ -913,7 +919,8 @@ class _LibraryUploadPanelState extends ConsumerState<LibraryUploadPanel> {
     }
 
     final api = ref.read(absApiProvider);
-    if (api == null) {
+    final filesystem = ref.read(activeBackendProvider)?.filesystem;
+    if (api == null || (widget.itemDestination == null && filesystem is! BackendUploadDestinationService)) {
       setState(() {
         _panelMessage = currentAppLocalizations().uploadNoActiveSession;
       });
@@ -961,9 +968,10 @@ class _LibraryUploadPanelState extends ConsumerState<LibraryUploadPanel> {
       final identityLabel = _itemIdentityLabel(item);
       try {
         final itemPath = _buildRemoteItemPath(item);
-        final response = await api.getUploadApi().checkPathExists(directory: itemPath, folderPath: folder.fullPath);
-        if (response.data?.exists == true) {
-          final existingTitle = response.data?.libraryItemTitle;
+        final destinationService = filesystem as BackendUploadDestinationService;
+        final response = await destinationService.checkDestination(relativePath: itemPath, folderPath: folder.fullPath);
+        if (response.exists) {
+          final existingTitle = response.existingItemTitle;
           conflicts.add(
             existingTitle == null
                 ? currentAppLocalizations().uploadExistingDestination(identityLabel)
@@ -1110,7 +1118,8 @@ class _LibraryUploadPanelState extends ConsumerState<LibraryUploadPanel> {
     final currentUserAsync = ref.watch(currentUserProvider);
     final currentUser = currentUserAsync.value;
     final isAdminUser = _isAdminType(currentUser?.type);
-    final canUseAutocomplete = isAdminUser && _autocompleteSeriesAndAuthors;
+    final canBrowseFolders = ref.watch(serverFoldersProvider) != null;
+    final canUseAutocomplete = canBrowseFolders && _autocompleteSeriesAndAuthors;
 
     if (currentUserAsync.hasValue && !isAdminUser && _autocompleteSeriesAndAuthors) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1138,217 +1147,175 @@ class _LibraryUploadPanelState extends ConsumerState<LibraryUploadPanel> {
       });
     }
 
-    final colorScheme = Theme.of(context).colorScheme;
-    return Material(
-      color: widget.embeddedInDialog ? Colors.transparent : colorScheme.surface,
-      child: SingleChildScrollView(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1100),
-            child: Padding(
-              padding: widget.embeddedInDialog ? EdgeInsets.zero : const EdgeInsets.fromLTRB(12, 10, 12, 12),
-              child: Builder(
-                builder: (context) {
-                  final content = Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (!widget.embeddedInDialog)
-                        Row(
-                          children: [
-                            IconButton(
-                              tooltip: currentAppLocalizations().actionBack,
-                              onPressed: widget.onClose,
-                              icon: const Icon(Icons.arrow_back_rounded),
-                            ),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                widget.itemDestination == null
-                                    ? currentAppLocalizations().uploadTargetLibrary(widget.selectedLibrary.name)
-                                    : currentAppLocalizations().uploadAddFilesToItem(widget.itemDestination!.itemTitle),
-                                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                              ),
-                            ),
-                          ],
+    return UploadWorkspace(
+      onClose: widget.embeddedInDialog ? null : widget.onClose,
+      title: widget.itemDestination == null
+          ? context.l10n.uploadTargetLibrary(widget.selectedLibrary.name)
+          : context.l10n.uploadAddFilesToItem(widget.itemDestination!.itemTitle),
+      destinationOptions: widget.itemDestination != null
+          ? null
+          : Builder(
+              builder: (context) {
+                final canApplyBulk = !_isUploading && hasQueuedItems;
+
+                final destinationFields = LibraryUploadDestinationFields(
+                  folderValue: _selectedFolder?.id,
+                  providerValue: _selectedProvider,
+                  folderItems: _folders
+                      .map(
+                        (folder) => DropdownMenuItem<String>(
+                          value: folder.id,
+                          child: Text(folder.fullPath, overflow: TextOverflow.ellipsis),
                         ),
-                      if (!widget.embeddedInDialog) const SizedBox(height: 10),
-                      if (widget.itemDestination == null)
-                        Builder(
-                          builder: (context) {
-                            final canApplyBulk = !_isUploading && hasQueuedItems;
-
-                            final destinationFields = LibraryUploadDestinationFields(
-                              folderValue: _selectedFolder?.id,
-                              providerValue: _selectedProvider,
-                              folderItems: _folders
-                                  .map(
-                                    (folder) => DropdownMenuItem<String>(
-                                      value: folder.id,
-                                      child: Text(folder.fullPath, overflow: TextOverflow.ellipsis),
-                                    ),
-                                  )
-                                  .toList(growable: false),
-                              providerItems: [
-                                if (_selectedProvider != null &&
-                                    _selectedProvider!.isNotEmpty &&
-                                    !metadataProviders.any((option) => option.value == _selectedProvider))
-                                  DropdownMenuItem<String>(value: _selectedProvider, child: Text(_selectedProvider!)),
-                                ...metadataProviders.map(
-                                  (option) => DropdownMenuItem<String>(
-                                    value: option.value,
-                                    child: Text(option.text, overflow: TextOverflow.ellipsis),
-                                  ),
-                                ),
-                              ],
-                              enabled: !_isUploading,
-                              onFolderChanged: (value) {
-                                setState(() {
-                                  _selectedFolderId = value;
-                                  _loadedAutocompleteFolderPath = null;
-                                });
-                                unawaited(_refreshFolderAutocompleteSuggestions(force: true));
-                              },
-                              onProviderChanged: (value) {
-                                setState(() {
-                                  _selectedProvider = value;
-                                });
-                              },
-                            );
-
-                            final advancedBulkSection = LibraryUploadAdvancedOptions(
-                              initiallyExpanded: widget.advancedOptionsInitiallyExpanded,
-                              autoFetchMetadata: _autoFetchMetadata,
-                              autoAcceptMetadata: _autoAcceptMetadata,
-                              autocompleteSeriesAndAuthors: canUseAutocomplete,
-                              enabled: !_isUploading,
-                              canEditAutocomplete: isAdminUser && !_isUploading,
-                              isAdminUser: isAdminUser,
-                              isLoadingAutocompleteSuggestions: _isLoadingAutocompleteSuggestions,
-                              canApplyBulk: canApplyBulk,
-                              bulkAuthorController: _bulkAuthorController,
-                              bulkSeriesController: _bulkSeriesController,
-                              onAutoFetchMetadataChanged: (selected) {
-                                setState(() {
-                                  _autoFetchMetadata = selected;
-                                });
-                              },
-                              onAutoAcceptMetadataChanged: (selected) {
-                                setState(() {
-                                  _autoAcceptMetadata = selected;
-                                });
-                              },
-                              onAutocompleteChanged: (selected) {
-                                setState(() {
-                                  _autocompleteSeriesAndAuthors = selected;
-                                  _loadedAutocompleteFolderPath = null;
-                                });
-                                unawaited(_refreshFolderAutocompleteSuggestions(force: true));
-                              },
-                              onApplyAuthor: _applyBulkAuthor,
-                              onApplySeries: _applyBulkSeries,
-                            );
-
-                            return Column(
-                              children: [destinationFields, const SizedBox(height: 8), advancedBulkSection],
-                            );
-                          },
-                        ),
-                      const SizedBox(height: 10),
-                      _buildDropArea(),
-                      const SizedBox(height: 6),
-                      LibraryUploadQueueActions(
-                        isUploading: _isUploading,
-                        hasQueuedItems: hasQueuedItems,
-                        onClear: () {
-                          setState(() {
-                            _items = const [];
-                            _panelMessage = null;
-                          });
-                        },
-                        onCancel: _isUploading
-                            ? () {
-                                _cancelAllUploads('Upload canceled by user.');
-                                _setUploading(false);
-                                setState(() {
-                                  _panelMessage = null;
-                                });
-                              }
-                            : null,
-                        onStart: _startUpload,
+                      )
+                      .toList(growable: false),
+                  providerItems: [
+                    if (_selectedProvider != null &&
+                        _selectedProvider!.isNotEmpty &&
+                        !metadataProviders.any((option) => option.value == _selectedProvider))
+                      DropdownMenuItem<String>(value: _selectedProvider, child: Text(_selectedProvider!)),
+                    ...metadataProviders.map(
+                      (option) => DropdownMenuItem<String>(
+                        value: option.value,
+                        child: Text(option.text, overflow: TextOverflow.ellipsis),
                       ),
-                      if (_panelMessage != null) ...[
-                        const SizedBox(height: 8),
-                        Text(_panelMessage!, style: Theme.of(context).textTheme.bodySmall),
-                      ],
-                      if (_items.isNotEmpty || widget.itemDestination == null) const SizedBox(height: 10),
-                      if (_items.isEmpty) ...[
-                        if (widget.itemDestination == null)
-                          YaabsaEmptyStateCard(
-                            key: const ValueKey<String>('uploadQueueEmptyState'),
-                            icon: Icons.drive_folder_upload_outlined,
-                            title: currentAppLocalizations().uploadQueueEmpty,
-                            centered: true,
-                            compact: true,
-                          ),
-                      ] else if (widget.itemDestination != null)
-                        ItemUploadFileQueue(items: _items, enabled: !_isUploading, onRemoveFile: _removeQueuedFile)
-                      else ...[
-                        ScrollConfiguration(
-                          behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
-                          child: ListView.separated(
-                            shrinkWrap: true,
-                            primary: false,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: _items.length,
-                            separatorBuilder: (_, _) => const SizedBox(height: 8),
-                            itemBuilder: (context, index) {
-                              final item = _items[index];
-                              final normalizedAuthor = item.author.trim().toLowerCase();
-                              if (canUseAutocomplete &&
-                                  normalizedAuthor.isNotEmpty &&
-                                  _authorDirectoryPathsByName.containsKey(normalizedAuthor) &&
-                                  !_seriesAutocompleteByAuthor.containsKey(normalizedAuthor)) {
-                                unawaited(_loadSeriesSuggestionsForAuthor(item.author));
-                              }
+                    ),
+                  ],
+                  enabled: !_isUploading,
+                  onFolderChanged: (value) {
+                    setState(() {
+                      _selectedFolderId = value;
+                      _loadedAutocompleteFolderPath = null;
+                    });
+                    unawaited(_refreshFolderAutocompleteSuggestions(force: true));
+                  },
+                  onProviderChanged: (value) {
+                    setState(() {
+                      _selectedProvider = value;
+                    });
+                  },
+                );
 
-                              return LibraryUploadItemCard(
-                                item: item,
-                                enabled: !_isUploading,
-                                canFetchMetadata: !_isUploading && widget.itemDestination == null,
-                                authorSuggestions: canUseAutocomplete ? _authorAutocompleteOptions : const <String>[],
-                                seriesSuggestions: canUseAutocomplete
-                                    ? _seriesSuggestionsForAuthor(item.author)
-                                    : const <String>[],
-                                onChanged: (updatedItem) {
-                                  _updateItem(item.id, (_) => updatedItem);
-                                  if (canUseAutocomplete && item.author.trim() != updatedItem.author.trim()) {
-                                    unawaited(_loadSeriesSuggestionsForAuthor(updatedItem.author));
-                                  }
-                                },
-                                onRemove: () {
-                                  setState(() {
-                                    _items = _items.where((entry) => entry.id != item.id).toList(growable: false);
-                                  });
-                                },
-                                onFetchMetadata: () => _fetchMetadataForItem(item.id),
-                                onAcceptPendingMetadata: () => _acceptPendingMetadata(item.id),
-                                onRejectPendingMetadata: () => _rejectPendingMetadata(item.id),
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                    ],
-                  );
+                final advancedBulkSection = LibraryUploadAdvancedOptions(
+                  initiallyExpanded: widget.advancedOptionsInitiallyExpanded,
+                  autoFetchMetadata: _autoFetchMetadata,
+                  autoAcceptMetadata: _autoAcceptMetadata,
+                  autocompleteSeriesAndAuthors: canUseAutocomplete,
+                  enabled: !_isUploading,
+                  canEditAutocomplete: canBrowseFolders && !_isUploading,
+                  isAdminUser: isAdminUser,
+                  isLoadingAutocompleteSuggestions: _isLoadingAutocompleteSuggestions,
+                  canApplyBulk: canApplyBulk,
+                  bulkAuthorController: _bulkAuthorController,
+                  bulkSeriesController: _bulkSeriesController,
+                  onAutoFetchMetadataChanged: (selected) {
+                    setState(() {
+                      _autoFetchMetadata = selected;
+                    });
+                  },
+                  onAutoAcceptMetadataChanged: (selected) {
+                    setState(() {
+                      _autoAcceptMetadata = selected;
+                    });
+                  },
+                  onAutocompleteChanged: (selected) {
+                    setState(() {
+                      _autocompleteSeriesAndAuthors = selected;
+                      _loadedAutocompleteFolderPath = null;
+                    });
+                    unawaited(_refreshFolderAutocompleteSuggestions(force: true));
+                  },
+                  onApplyAuthor: _applyBulkAuthor,
+                  onApplySeries: _applyBulkSeries,
+                );
 
-                  return content;
-                },
-              ),
+                return Column(children: [destinationFields, const SizedBox(height: 8), advancedBulkSection]);
+              },
+            ),
+      fileActions: _buildDropArea(),
+      queue: [
+        const SizedBox(height: 6),
+        LibraryUploadQueueActions(
+          isUploading: _isUploading,
+          hasQueuedItems: hasQueuedItems,
+          onClear: () {
+            setState(() {
+              _items = const [];
+              _panelMessage = null;
+            });
+          },
+          onCancel: _isUploading
+              ? () {
+                  _cancelAllUploads('Upload canceled by user.');
+                  _setUploading(false);
+                  setState(() {
+                    _panelMessage = null;
+                  });
+                }
+              : null,
+          onStart: _startUpload,
+        ),
+        if (_panelMessage != null) ...[
+          const SizedBox(height: 8),
+          Text(_panelMessage!, style: Theme.of(context).textTheme.bodySmall),
+        ],
+        if (_items.isNotEmpty || widget.itemDestination == null) const SizedBox(height: 10),
+        if (_items.isEmpty) ...[
+          if (widget.itemDestination == null)
+            YaabsaEmptyStateCard(
+              key: const ValueKey<String>('uploadQueueEmptyState'),
+              icon: Icons.drive_folder_upload_outlined,
+              title: currentAppLocalizations().uploadQueueEmpty,
+              centered: true,
+              compact: true,
+            ),
+        ] else if (widget.itemDestination != null)
+          ItemUploadFileQueue(items: _items, enabled: !_isUploading, onRemoveFile: _removeQueuedFile)
+        else ...[
+          ScrollConfiguration(
+            behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+            child: ListView.separated(
+              shrinkWrap: true,
+              primary: false,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: _items.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final item = _items[index];
+                final normalizedAuthor = item.author.trim().toLowerCase();
+                if (canUseAutocomplete &&
+                    normalizedAuthor.isNotEmpty &&
+                    _authorDirectoryPathsByName.containsKey(normalizedAuthor) &&
+                    !_seriesAutocompleteByAuthor.containsKey(normalizedAuthor)) {
+                  unawaited(_loadSeriesSuggestionsForAuthor(item.author));
+                }
+
+                return LibraryUploadItemCard(
+                  item: item,
+                  enabled: !_isUploading,
+                  canFetchMetadata: !_isUploading && widget.itemDestination == null,
+                  authorSuggestions: canUseAutocomplete ? _authorAutocompleteOptions : const <String>[],
+                  seriesSuggestions: canUseAutocomplete ? _seriesSuggestionsForAuthor(item.author) : const <String>[],
+                  onChanged: (updatedItem) {
+                    _updateItem(item.id, (_) => updatedItem);
+                    if (canUseAutocomplete && item.author.trim() != updatedItem.author.trim()) {
+                      unawaited(_loadSeriesSuggestionsForAuthor(updatedItem.author));
+                    }
+                  },
+                  onRemove: () {
+                    setState(() {
+                      _items = _items.where((entry) => entry.id != item.id).toList(growable: false);
+                    });
+                  },
+                  onFetchMetadata: () => _fetchMetadataForItem(item.id),
+                  onAcceptPendingMetadata: () => _acceptPendingMetadata(item.id),
+                  onRejectPendingMetadata: () => _rejectPendingMetadata(item.id),
+                );
+              },
             ),
           ),
-        ),
-      ),
+        ],
+      ],
     );
   }
 

@@ -6,8 +6,8 @@ import 'package:flutter/foundation.dart' show kIsWeb, compute;
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/provider/common/library_item_provider.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';

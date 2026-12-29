@@ -1,14 +1,20 @@
+import 'package:backend_core/backend_core.dart'
+    show DynamicShelf, BackendUpcomingReleasesService, CalendarFeedStatus, MediaBackend, UpcomingRelease;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'dart:async';
 
 import 'package:yaabsa/util/lru_cache.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:yaabsa/api/library/personalized_library.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
+import 'package:yaabsa/backend/backend_model_adapters.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
+import 'package:backend_abs/api/library/personalized_library.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/series.dart';
 import 'package:yaabsa/provider/common/library_item_events.dart';
 import 'package:yaabsa/provider/core/server_reachability_provider.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
+import 'package:yaabsa/util/l10n.dart';
 import 'package:yaabsa/util/logger.dart';
 import 'package:dio/dio.dart';
 import 'package:yaabsa/database/app_database.dart';
@@ -31,6 +37,7 @@ class PersonalizedLibraryNotifier extends _$PersonalizedLibraryNotifier {
   Future<PersonalizedLibrary?> _fetchPersonalizedLibrary(
     String libraryId, {
     required String? userId,
+    required MediaBackend? backend,
     bool bypassCache = false,
   }) async {
     final api = ref.read(absApiProvider);
@@ -42,6 +49,63 @@ class PersonalizedLibraryNotifier extends _$PersonalizedLibraryNotifier {
     }
 
     if (api == null) {
+      final shelvesService = backend?.shelves;
+      if (shelvesService != null) {
+        final sections = await shelvesService.fetchShelves(libraryId, forceRefresh: bypassCache);
+        ShelfEntry<LibraryItem>? recentlyAdded;
+        ShelfEntry<Series>? recentSeries;
+        final extraLibraryShelves = <ShelfEntry<LibraryItem>>[];
+
+        final l10n = currentAppLocalizations();
+        for (final section in sections) {
+          if (section.type == 'book' && section.items.isNotEmpty) {
+            final legacyItems = section.items.map((item) => item.toLegacyLibraryItem()).toList(growable: false);
+            final label = section.id == 'recently-added' ? l10n.shelfRecentlyAdded : section.label;
+            final entry = ShelfEntry<LibraryItem>(
+              id: section.id,
+              label: label,
+              labelStringKey: '',
+              type: ShelfType.book,
+              total: legacyItems.length,
+              entities: legacyItems,
+            );
+            if (section.id == 'recently-added') {
+              recentlyAdded = entry;
+            } else {
+              extraLibraryShelves.add(entry);
+            }
+          } else if (section.type == 'series' && section.entities.isNotEmpty) {
+            final label = section.id == 'upcoming-in-series' ? l10n.shelfComingUpInSeries : section.label;
+            final seriesList = section.entities
+                .map(
+                  (entity) => Series(
+                    id: entity.id,
+                    name: entity.name,
+                    description: entity.description,
+                    addedAt: entity.addedAtEpochMs ?? 0,
+                  ),
+                )
+                .toList(growable: false);
+            recentSeries = ShelfEntry<Series>(
+              id: section.id,
+              label: label,
+              labelStringKey: '',
+              type: ShelfType.series,
+              total: seriesList.length,
+              entities: seriesList,
+            );
+          }
+        }
+
+        final mapped = PersonalizedLibrary(
+          recentlyAdded: recentlyAdded,
+          recentSeries: recentSeries,
+          extraLibraryShelves: extraLibraryShelves,
+        );
+        _personalizedLibraryCacheByUserLibraryKey[cacheKey] = mapped;
+        return mapped;
+      }
+
       if (cachedLibrary != null) {
         logger(
           'PersonalizedLibraryNotifier: ABSApi is null, using cached personalized data for $libraryId.',
@@ -123,6 +187,7 @@ class PersonalizedLibraryNotifier extends _$PersonalizedLibraryNotifier {
     });
 
     final activeUserId = ref.watch(currentUserProvider.select((user) => user.value?.id));
+    final activeBackend = ref.watch(activeBackendProvider);
     final cacheKey = _personalizedCacheKey(libraryId: libraryId, userId: activeUserId);
     final cachedLibrary = _personalizedLibraryCacheByUserLibraryKey[cacheKey];
 
@@ -142,11 +207,12 @@ class PersonalizedLibraryNotifier extends _$PersonalizedLibraryNotifier {
       );
       return cachedLibrary;
     }
-    return _fetchPersonalizedLibrary(libraryId, userId: activeUserId);
+    return _fetchPersonalizedLibrary(libraryId, userId: activeUserId, backend: activeBackend);
   }
 
   Future<void> refresh(String libraryId, {bool withLoading = false, bool bypassCache = false}) async {
     final activeUserId = ref.read(currentUserProvider).value?.id;
+    final activeBackend = ref.read(activeBackendProvider);
     final cacheKey = _personalizedCacheKey(libraryId: libraryId, userId: activeUserId);
 
     final generation = ++_refreshGeneration;
@@ -156,7 +222,8 @@ class PersonalizedLibraryNotifier extends _$PersonalizedLibraryNotifier {
 
     final fallbackData = state.value ?? _personalizedLibraryCacheByUserLibraryKey[cacheKey];
     final nextState = await AsyncValue.guard(
-      () => _fetchPersonalizedLibrary(libraryId, userId: activeUserId, bypassCache: bypassCache),
+      () =>
+          _fetchPersonalizedLibrary(libraryId, userId: activeUserId, backend: activeBackend, bypassCache: bypassCache),
     );
 
     if (!ref.mounted || generation != _refreshGeneration || ref.read(currentUserProvider).value?.id != activeUserId) {
@@ -341,4 +408,88 @@ Stream<List<InternalDownload>> libraryDownloads(Ref ref, String libraryId) {
   }
   final db = ref.watch(appDatabaseProvider);
   return db.watchStoredDownloadsForLibrary(userId, libraryId);
+}
+
+BackendUpcomingReleasesService? _upcomingServiceFor(MediaBackend? backend) {
+  if (backend == null) {
+    return null;
+  }
+
+  if (!backend.capabilities.browse.supportsUpcomingReleases) {
+    return null;
+  }
+
+  return backend.upcomingReleases;
+}
+
+@riverpod
+Future<List<UpcomingRelease>> upcomingReleases(Ref ref, String? libraryId) async {
+  final backend = ref.watch(activeBackendProvider);
+  final service = _upcomingServiceFor(backend);
+  if (service == null) {
+    return const <UpcomingRelease>[];
+  }
+
+  return service.listUpcoming(libraryId: libraryId);
+}
+
+@riverpod
+class UpcomingCalendarFeed extends _$UpcomingCalendarFeed {
+  @override
+  Future<CalendarFeedStatus?> build() async {
+    final backend = ref.watch(activeBackendProvider);
+    final service = _upcomingServiceFor(backend);
+    if (service == null) {
+      return null;
+    }
+
+    return service.getCalendarFeedStatus();
+  }
+
+  Future<CalendarFeedStatus?> mint() async {
+    final backend = ref.read(activeBackendProvider);
+    final service = _upcomingServiceFor(backend);
+    if (service == null) {
+      return null;
+    }
+
+    final status = await service.mintCalendarFeed();
+    if (ref.mounted) {
+      state = AsyncData(status);
+    }
+
+    return status;
+  }
+
+  Future<void> revoke() async {
+    final backend = ref.read(activeBackendProvider);
+    final service = _upcomingServiceFor(backend);
+    if (service == null) {
+      return;
+    }
+
+    await service.revokeCalendarFeed();
+    if (ref.mounted) {
+      state = const AsyncData(CalendarFeedStatus(active: false));
+    }
+  }
+}
+
+@riverpod
+Future<List<DynamicShelf>> navigationShelves(Ref ref) async {
+  final enabled = ref.watch(effectiveCapabilitiesProvider).backend.browse.supportsDynamicShelves;
+  if (!enabled || !ref.watch(serverReachabilityProvider)) {
+    return const [];
+  }
+
+  final service = ref.watch(activeBackendProvider)?.dynamicShelves;
+  if (service == null) {
+    return const [];
+  }
+  return service.listShelves();
+}
+
+void refreshCustomShelves(WidgetRef ref) {
+  ref.invalidate(navigationShelvesProvider);
+  ref.invalidate(personalizedLibraryProvider);
 }

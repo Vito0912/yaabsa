@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:dio/dio.dart';
-import 'package:yaabsa/api/library/stats/listening_sessions_page.dart';
-import 'package:yaabsa/api/library_items/playback_session.dart';
-import 'package:yaabsa/api/me/user.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/library/stats/listening_sessions_page.dart';
+import 'package:backend_abs/api/library_items/playback_session.dart';
+import 'package:backend_abs/api/me/user.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
 
 const int _sessionsPageSize = 200;
 

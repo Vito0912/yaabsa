@@ -1,9 +1,11 @@
+import 'package:backend_core/backend_core.dart'
+    show BackendFeature, DocumentLocator, DocumentLocatorLocations, EbookAsset, ReaderAnnotation, ReaderAnnotationType;
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/ui/components/inputs/styled_form_fields.dart';
 import 'package:yaabsa/ui/components/buttons/action_icon_button.dart';
 import 'package:intl/intl.dart';
 
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
@@ -23,11 +25,9 @@ import 'package:just_audio/just_audio.dart' show PlayerState, ProcessingState;
 import 'package:dio/dio.dart';
 import 'package:foliate_reader/foliate_reader.dart';
 import 'package:pdfrx/pdfrx.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/me/bookmark.dart';
-import 'package:yaabsa/api/me/request/create_bookmark_request.dart';
-import 'package:yaabsa/api/me/user.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/me/user.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
 import 'package:yaabsa/database/settings_manager.dart';
 import 'package:yaabsa/models/internal_annotation.dart';
 import 'package:yaabsa/models/internal_media.dart';
@@ -47,7 +47,6 @@ import 'package:yaabsa/screens/reader/widgets/reader_progress_controls.dart';
 import 'package:yaabsa/screens/reader/widgets/reader_search_sheet.dart';
 import 'package:yaabsa/util/logger.dart';
 import 'package:yaabsa/util/network/request_headers.dart';
-import 'package:yaabsa/util/server_version.dart';
 import 'package:yaabsa/util/setting_key.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
 import 'package:yaabsa/ui/components/menus/yaabsa_context_menu_button.dart';
@@ -95,6 +94,9 @@ class _ReaderState extends ConsumerState<Reader> with WidgetsBindingObserver {
   final double _lastUnderlineThickness = 2.0;
 
   String? _resolvedEbookLocation;
+  EbookAsset? _resolvedEbookAsset;
+  int? _resolvedEbookProgressVersion;
+  bool _loadingEbookAsset = false;
   InternalDownload? _storedDownload;
   File? _localEbookFile;
   bool _loadingLocalFile = true;
@@ -187,8 +189,54 @@ class _ReaderState extends ConsumerState<Reader> with WidgetsBindingObserver {
   Future<void> _sendProgressToServer({required String location, required double progress}) {
     final api = _api;
 
-    if (api == null || location.trim().isEmpty) {
+    if (location.trim().isEmpty) {
       return Future<void>.value();
+    }
+
+    if (api == null) {
+      final ebooks = ref.read(activeBackendProvider)?.ebooks;
+      if (ebooks == null) {
+        return Future<void>.value();
+      }
+
+      final itemId = widget.itemId;
+      final completer = Completer<void>();
+      final newChain = (_progressSyncChain ?? Future<void>.value())
+          .then((_) async {
+            try {
+              final locator = DocumentLocator(
+                href: location.startsWith('epubcfi(') ? '' : location,
+                type: 'application/xhtml+xml',
+                locations: DocumentLocatorLocations(
+                  fragments: location.startsWith('epubcfi(') ? <String>[location] : null,
+                  totalProgression: progress.clamp(0.0, 1.0),
+                ),
+              );
+              final saved = await ebooks.saveReadingProgress(
+                itemId: itemId,
+                location: location,
+                progress: progress,
+                locator: locator,
+                baseVersion: _resolvedEbookProgressVersion,
+              );
+              if (!_isDisposed && mounted && widget.itemId == itemId) {
+                _resolvedEbookProgressVersion = saved.version;
+              }
+            } catch (e, s) {
+              logger(
+                'Failed to sync backend ebook progress for $itemId: $e\n$s',
+                tag: 'ReaderProgressSync',
+                level: InfoLevel.error,
+              );
+            }
+          })
+          .whenComplete(() {
+            completer.complete();
+          });
+
+      _progressSyncChain = newChain;
+
+      return completer.future;
     }
 
     final itemId = widget.itemId;
@@ -274,6 +322,7 @@ class _ReaderState extends ConsumerState<Reader> with WidgetsBindingObserver {
     _listenToNarration();
     _listenToSpeech();
     _api = ref.read(absApiProvider);
+    _loadingEbookAsset = _api == null && ref.read(activeBackendProvider)?.ebooks != null;
     WidgetsBinding.instance.addObserver(this);
     HardwareKeyboard.instance.addHandler(_handleVolumeKeys);
     unawaited(_refreshStoredProgress());
@@ -313,6 +362,9 @@ class _ReaderState extends ConsumerState<Reader> with WidgetsBindingObserver {
       _lastSyncedEpubCfi = null;
       _isBookReady = false;
       _resolvedEbookLocation = null;
+      _resolvedEbookAsset = null;
+      _resolvedEbookProgressVersion = null;
+      _loadingEbookAsset = _api == null && ref.read(activeBackendProvider)?.ebooks != null;
       _autoAnnotationLoadStarted = false;
       _isApplyingRemoteAnnotations = false;
       _annotationSyncInFlight = false;
@@ -394,6 +446,25 @@ class _ReaderState extends ConsumerState<Reader> with WidgetsBindingObserver {
       data: (item) => _resolveReaderMode(item) == _ReaderRenderMode.epub,
       orElse: () => true,
     );
+
+    if (_api == null && _loadingEbookAsset && _localEbookFile == null) {
+      return Theme(
+        data: _readerThemeData,
+        child: Scaffold(
+          backgroundColor: _readerColors.surface,
+          body: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const YaabsaCircularProgressIndicator(),
+                const SizedBox(height: 16),
+                Text(context.l10n.readerLoadingEbookFiles),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return _buildReaderSurface(
       itemAsync: itemAsync,

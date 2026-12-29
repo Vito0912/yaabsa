@@ -7,7 +7,7 @@ import 'package:yaabsa/ui/components/settings/yaabsa_switch_tile.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:yaabsa/api/magic/magic_config.dart';
+import 'package:yaabsa/util/auth/magic_config.dart';
 import 'package:yaabsa/ui/components/inputs/styled_form_fields.dart';
 import 'package:yaabsa/util/globals.dart';
 import 'package:yaabsa/util/l10n.dart';

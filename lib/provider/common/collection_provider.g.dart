@@ -47,7 +47,7 @@ final class CollectionsNotifierProvider extends $AsyncNotifierProvider<Collectio
   }
 }
 
-String _$collectionsNotifierHash() => r'1e810369c5bd9e4e3cda7495229d4ddbfea9100a';
+String _$collectionsNotifierHash() => r'7ae06a7f75409ae8b5115d77dd4e86057a3b02cf';
 
 final class CollectionsNotifierFamily extends $Family
     with

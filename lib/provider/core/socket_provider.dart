@@ -1,17 +1,34 @@
 import 'dart:async';
 
+import 'package:backend_core/backend_core.dart'
+    show
+        BackendRealtimeEvent,
+        BackendRealtimeService,
+        BatchOperationCompletedEvent,
+        ProgressUpdatedEvent,
+        ItemAddedEvent,
+        ItemUpdatedEvent,
+        ItemRemovedEvent,
+        RawRealtimeEvent,
+        ListChangedEvent,
+        LibraryChangedEvent,
+        ServerJobStatus,
+        ServerJobUpdatedEvent;
+import 'package:yaabsa/backend/backend_model_adapters.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/provider/core/socket_work_policy.dart';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:yaabsa/api/me/media_progress.dart';
-import 'package:yaabsa/api/me/user.dart';
-import 'package:yaabsa/api/socket/abs_socket_client.dart';
+import 'package:backend_abs/api/me/media_progress.dart';
+import 'package:backend_abs/api/me/user.dart';
+import 'package:backend_abs/api/socket/abs_socket_client.dart';
 import 'package:yaabsa/database/settings_manager.dart';
 import 'package:yaabsa/provider/common/collection_provider.dart';
 import 'package:yaabsa/provider/common/library_item_sync.dart';
+import 'package:yaabsa/provider/common/library_provider.dart';
 import 'package:yaabsa/provider/common/media_progress_provider.dart';
 import 'package:yaabsa/provider/common/playlist_provider.dart';
 import 'package:yaabsa/provider/core/server_tasks_provider.dart';
@@ -20,6 +37,7 @@ import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/provider/library/personalized_shelf_refresh.dart';
 import 'package:yaabsa/provider/library/smart_download_provider.dart';
 import 'package:yaabsa/util/logger.dart';
+import 'package:yaabsa/util/interceptors/cache_interceptor.dart';
 import 'package:yaabsa/util/aaos_service.dart';
 import 'package:yaabsa/util/globals.dart' show audioHandler, isAudioHandlerInitialized;
 import 'package:yaabsa/util/setting_key.dart';
@@ -46,15 +64,6 @@ bool _isKeepSocketConnectedInBackground(String? settingValue) {
 bool _isRefreshProgressOnAppResumeEnabled(String? settingValue) {
   final defaultEnabled = defaultSettings[SettingKeys.refreshProgressOnAppResume] as bool? ?? false;
   return SettingsParser.decodeValue<bool>(settingValue, defaultEnabled);
-}
-
-String _socketConnectionFingerprint({required String serverUrl, required String token, Map<String, String>? headers}) {
-  final normalizedHeaders = headers == null
-      ? ''
-      : (headers.entries.toList()..sort((a, b) => a.key.compareTo(b.key)))
-            .map((entry) => '${entry.key}:${entry.value}')
-            .join('|');
-  return '$serverUrl|$token|$normalizedHeaders';
 }
 
 class SocketBatchQuickMatchComplete {
@@ -134,28 +143,37 @@ ABSSocketClient absSocketClient(Ref ref) {
     unawaited(ref.read(index.notifier).synchronizeCollection(id));
   }
 
+  void applyRemoteProgress(MediaProgress progress) {
+    final key = mediaProgressKey(progress.libraryItemId, progress.episodeId);
+    final existingProgress = ref.read(mediaProgressProvider.notifier).progressForKey(key);
+    final becameFinished = progress.isFinished && existingProgress?.isFinished != true;
+
+    final accepted = ref.read(mediaProgressProvider.notifier).applyRemoteProgressUpdate(progress);
+    if (!accepted) {
+      return;
+    }
+
+    ref.read(remoteMediaProgressUpdateProvider.notifier).setProgress(progress);
+
+    if (becameFinished) {
+      reconcileSmartDownloads(reason: 'remote progress completed', refreshSources: false);
+      unawaited(
+        refreshPersonalizedShelfForCompletedItem(
+          container: container,
+          itemId: progress.libraryItemId,
+          sourceTag: 'SocketProvider',
+          reason: 'remote finished progress update',
+        ),
+      );
+    }
+  }
+
   final socketClient = ABSSocketClient(
-    onUserItemProgressUpdated: (event) {
-      final progress = event.data;
-      final key = mediaProgressKey(progress.libraryItemId, progress.episodeId);
-      final existingProgress = ref.read(mediaProgressProvider.notifier).progressForKey(key);
-      final becameFinished = progress.isFinished && existingProgress?.isFinished != true;
-
-      ref.read(mediaProgressProvider.notifier).applyRemoteProgressUpdate(progress);
-      ref.read(remoteMediaProgressUpdateProvider.notifier).setProgress(progress);
-
-      if (becameFinished) {
-        reconcileSmartDownloads(reason: 'remote progress completed', refreshSources: false);
-        unawaited(
-          refreshPersonalizedShelfForCompletedItem(
-            container: container,
-            itemId: progress.libraryItemId,
-            sourceTag: 'SocketProvider',
-            reason: 'remote finished progress update',
-          ),
-        );
-      }
+    listenForCoreEvents: false,
+    onLog: (message, {level}) {
+      logger(message, tag: 'ABSSocketClient', level: InfoLevel.fromSettingValue(level));
     },
+    onUserItemProgressUpdated: (event) => applyRemoteProgress(event.data),
     onItemUpdated: (item) {
       reconcileSmartDownloads(reason: 'library item updated');
       unawaited(processLibraryItemUpdate(container: ref.container, item: item, source: 'socket.item_updated'));
@@ -273,7 +291,7 @@ ABSSocketClient absSocketClient(Ref ref) {
   bool refreshProgressOnAppResume = _isRefreshProgressOnAppResumeEnabled(initialRefreshProgressSetting);
   bool isRefreshingProgressOnResume = false;
   bool socketSuppressedForBackground = false;
-  String? activeSocketFingerprint;
+  BackendRealtimeService? connectedRealtime;
   AppLifecycleState appLifecycleState = WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
 
   Future<void> hydrateServerTasksForUser(User? user, {required bool serverReachable}) async {
@@ -302,6 +320,9 @@ ABSSocketClient absSocketClient(Ref ref) {
         return;
       }
 
+      if (!ref.mounted) {
+        return;
+      }
       final activeUserId = ref.read(currentUserProvider).value?.id;
       if (activeUserId != user.id) {
         return;
@@ -309,6 +330,9 @@ ABSSocketClient absSocketClient(Ref ref) {
 
       serverTasksNotifier.hydrateFromResponse(payload);
     } catch (error, stackTrace) {
+      if (!ref.mounted || ref.read(currentUserProvider).value?.id != user.id) {
+        return;
+      }
       if (error is DioException && error.response?.statusCode == 403) {
         serverTasksNotifier.reset();
         logger(
@@ -323,45 +347,32 @@ ABSSocketClient absSocketClient(Ref ref) {
     }
   }
 
+  void disconnectBackendRealtime() {
+    final realtime = connectedRealtime;
+    connectedRealtime = null;
+    unawaited(realtime?.disconnect());
+  }
+
   void updateSocketForUser(User? user, {required bool serverReachable}) {
-    final serverUrl = user?.server?.url;
-    final token = user?.preferredAuthToken;
-    final serverHeaders = user?.server?.headers;
-
-    if (serverUrl == null || serverUrl.isEmpty || token == null || token.isEmpty) {
+    final realtime = ref.read(activeBackendProvider)?.realtime;
+    final capabilities = ref.read(effectiveCapabilitiesProvider).backend.realtime;
+    if (realtime == null ||
+        !capabilities.isSupported ||
+        !serverReachable ||
+        user == null ||
+        ref.read(activeAccountProvider).value?.localAccountId != user.id) {
+      disconnectBackendRealtime();
       socketClient.disconnect();
-      activeSocketFingerprint = null;
       return;
     }
 
-    if (!serverReachable) {
-      logger(
-        'Skipping socket connect for user ${user!.username} because server is offline/unreachable.',
-        tag: 'SocketProvider',
-        level: InfoLevel.debug,
-      );
-      socketClient.disconnect();
-      activeSocketFingerprint = null;
-      return;
+    if (!identical(connectedRealtime, realtime)) {
+      disconnectBackendRealtime();
+      connectedRealtime = realtime;
+      unawaited(realtime.connect());
     }
 
-    final nextSocketFingerprint = _socketConnectionFingerprint(
-      serverUrl: serverUrl,
-      token: token,
-      headers: serverHeaders,
-    );
-
-    if (socketClient.isConnected && activeSocketFingerprint == nextSocketFingerprint) {
-      return;
-    }
-
-    logger(
-      'Connecting Audiobookshelf socket for user ${user!.username}',
-      tag: 'SocketProvider',
-      level: InfoLevel.debug,
-    );
-    socketClient.connect(serverUrl: serverUrl, apiToken: token, headers: serverHeaders);
-    activeSocketFingerprint = nextSocketFingerprint;
+    socketClient.disconnect();
   }
 
   void syncSocketConnection() {
@@ -373,8 +384,8 @@ ABSSocketClient absSocketClient(Ref ref) {
 
     if (shouldSuppressForBackground) {
       if (!socketSuppressedForBackground) {
+        disconnectBackendRealtime();
         socketClient.disconnect();
-        activeSocketFingerprint = null;
         logger(
           'Disconnecting socket due to app lifecycle state $appLifecycleState',
           tag: 'SocketProvider',
@@ -426,7 +437,9 @@ ABSSocketClient absSocketClient(Ref ref) {
   });
 
   Future<void> refreshProgressAfterResume() async {
-    if (!refreshProgressOnAppResume || isRefreshingProgressOnResume || currentUser == null || !canReachServer) {
+    final realtimeSupported = ref.read(effectiveCapabilitiesProvider).backend.realtime.isSupported;
+    final shouldRefresh = refreshProgressOnAppResume || !realtimeSupported;
+    if (!shouldRefresh || isRefreshingProgressOnResume || currentUser == null || !canReachServer) {
       return;
     }
 
@@ -453,9 +466,97 @@ ABSSocketClient absSocketClient(Ref ref) {
     syncSocketConnection();
   });
 
+  StreamSubscription<BackendRealtimeEvent>? backendRealtimeSubscription;
+  void attachBackendRealtime() {
+    unawaited(backendRealtimeSubscription?.cancel());
+    backendRealtimeSubscription = null;
+    final realtime = ref.read(activeBackendProvider)?.realtime;
+    if (realtime == null) {
+      return;
+    }
+
+    backendRealtimeSubscription = realtime.events.listen((event) {
+      if (!identical(connectedRealtime, realtime)) {
+        return;
+      }
+
+      final activeUserId = currentUser?.id;
+      if (activeUserId == null || ref.read(activeAccountProvider).value?.localAccountId != activeUserId) {
+        return;
+      }
+      final hasLegacyAbsApi = ref.read(absApiProvider) != null;
+      if (event is ProgressUpdatedEvent) {
+        applyRemoteProgress(mediaProgressFromRecord(event.progress, userId: activeUserId));
+      } else if (event is RawRealtimeEvent && hasLegacyAbsApi) {
+        socketClient.acceptCoreEvent(event.eventName, event.payload);
+      } else if (event is ItemAddedEvent && !hasLegacyAbsApi) {
+        unawaited(
+          invalidateCachedLibraryItemEntries(container: container, itemId: event.itemId, libraryId: event.libraryId),
+        );
+        refreshAutomotiveBrowse();
+      } else if (event is ItemRemovedEvent) {
+        reconcileSmartDownloads(reason: 'library item removed');
+        unawaited(
+          processLibraryItemRemovedById(
+            container: container,
+            itemId: event.itemId,
+            libraryId: event.libraryId,
+            source: 'backend realtime',
+          ),
+        );
+        refreshAutomotiveBrowse();
+      } else if (event is ItemUpdatedEvent && !hasLegacyAbsApi) {
+        unawaited(
+          invalidateCachedLibraryItemEntries(container: container, itemId: event.itemId, libraryId: event.libraryId),
+        );
+        refreshAutomotiveBrowse();
+      } else if (event is LibraryChangedEvent) {
+        ref.invalidate(cachedUserLibrariesProvider);
+        refreshAutomotiveBrowse();
+      } else if (event is ListChangedEvent && !hasLegacyAbsApi) {
+        refreshAutomotiveBrowse();
+      } else if (event is BatchOperationCompletedEvent && event.operation == 'batch_quickmatch') {
+        ref
+            .read(socketBatchQuickMatchCompleteProvider.notifier)
+            .setEvent(success: event.success, updates: event.updatedCount, unmatched: event.unmatchedCount);
+      } else if (event is ServerJobUpdatedEvent) {
+        if (event.kind == 'metadata_embed' && event.itemId != null) {
+          serverTasksNotifier.setEmbedMetadataQueued(
+            libraryItemId: event.itemId!,
+            queued: event.status == ServerJobStatus.queued,
+          );
+        } else if (event.kind == 'track_encode' && event.itemId != null && event.subItemId != null) {
+          if (event.status == ServerJobStatus.completed) {
+            serverTasksNotifier.updateTrackFinished(libraryItemId: event.itemId!, ino: event.subItemId!);
+          } else if (event.progress != null && event.progress! > 0) {
+            serverTasksNotifier.updateTrackProgress(
+              libraryItemId: event.itemId!,
+              ino: event.subItemId!,
+              progress: event.progress!,
+            );
+          } else {
+            serverTasksNotifier.updateTrackStarted(libraryItemId: event.itemId!, ino: event.subItemId!);
+          }
+        } else if (event.itemId != null && event.progress != null) {
+          serverTasksNotifier.updateTaskProgress(libraryItemId: event.itemId!, progress: event.progress!);
+        }
+      }
+    });
+  }
+
+  attachBackendRealtime();
+  ref.listen(activeBackendProvider, (previous, next) {
+    attachBackendRealtime();
+    syncSocketConnection();
+  });
+
   syncSocketConnection();
   unawaited(Future<void>(() => hydrateServerTasksForUser(currentUser, serverReachable: canReachServer)));
 
+  ref.onDispose(() {
+    unawaited(backendRealtimeSubscription?.cancel());
+    disconnectBackendRealtime();
+  });
   ref.onDispose(lifecycleListener.dispose);
   ref.onDispose(() {
     unawaited(automotiveStateSubscription.cancel());

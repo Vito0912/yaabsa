@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
 import 'package:yaabsa/components/common/library_item_widget.dart';
 
 class SeriesBookGridItem extends StatelessWidget {
@@ -20,7 +20,7 @@ class SeriesBookGridItem extends StatelessWidget {
   });
 
   final LibraryItem item;
-  final ABSApi api;
+  final ABSApi? api;
   final String seriesId;
   final VoidCallback? onPlay;
   final bool selectionMode;

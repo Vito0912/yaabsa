@@ -1,9 +1,9 @@
 import 'package:yaabsa/ui/components/inputs/styled_form_fields.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yaabsa/ui/components/settings/yaabsa_switch_tile.dart';
-import 'package:yaabsa/api/admin/admin_user_permissions.dart';
-import 'package:yaabsa/api/admin/admin_user_upsert_request.dart';
-import 'package:yaabsa/api/library/library.dart';
+import 'package:backend_abs/api/admin/admin_user_permissions.dart';
+import 'package:backend_abs/api/admin/admin_user_upsert_request.dart';
+import 'package:backend_abs/api/library/library.dart';
 import 'package:yaabsa/ui/components/inputs/expressive_dropdown.dart';
 import 'package:yaabsa/components/settings/admin_users/admin_user_permissions_editor.dart';
 import 'package:yaabsa/util/globals.dart';

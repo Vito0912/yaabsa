@@ -1,12 +1,12 @@
 import 'dart:math' as math;
 
-import 'package:yaabsa/api/json/value_parsers.dart';
-import 'package:yaabsa/api/library/request/library_items_request.dart';
-import 'package:yaabsa/api/library_items/audio_file.dart';
-import 'package:yaabsa/api/library_items/chapter.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
-import 'package:yaabsa/features/upload/upload_metadata_parser.dart';
+import 'package:backend_http/backend_http.dart';
+import 'package:backend_abs/api/library/request/library_items_request.dart';
+import 'package:backend_abs/api/library_items/audio_file.dart';
+import 'package:backend_abs/api/library_items/chapter.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
+import 'package:backend_core/backend_core.dart' show BackendMetadataSearch;
 
 part 'match_audiobook_chapters_helpers.dart';
 
@@ -92,6 +92,7 @@ _BookMatchEntry _bookOutcome({
 
 Future<MatchAudiobookChaptersToolResult> runMatchAudiobookChaptersTool({
   required ABSApi api,
+  required BackendMetadataSearch search,
   required String libraryId,
   required MatchAudiobookChaptersOptions options,
   void Function(String line)? onLog,
@@ -131,6 +132,7 @@ Future<MatchAudiobookChaptersToolResult> runMatchAudiobookChaptersTool({
 
     final item = items[index];
     final outcome = await _matchItemChapters(
+      search: search,
       api: api,
       item: item,
       chapterThreshold: options.chapterThreshold,
@@ -175,6 +177,7 @@ Future<MatchAudiobookChaptersToolResult> runMatchAudiobookChaptersTool({
 
 Future<MatchAudiobookChaptersBookResult> quickMatchSingleBookChapters({
   required ABSApi api,
+  required BackendMetadataSearch search,
   required String itemId,
   String provider = 'audible.com',
   String region = 'US',
@@ -193,6 +196,7 @@ Future<MatchAudiobookChaptersBookResult> quickMatchSingleBookChapters({
   }
 
   final outcome = await _matchItemChapters(
+    search: search,
     api: api,
     item: item,
     chapterThreshold: -1,
@@ -207,6 +211,7 @@ Future<MatchAudiobookChaptersBookResult> quickMatchSingleBookChapters({
 
 Future<_BookMatchEntry> _matchItemChapters({
   required ABSApi api,
+  required BackendMetadataSearch search,
   required LibraryItem item,
   required int chapterThreshold,
   required String provider,
@@ -232,15 +237,8 @@ Future<_BookMatchEntry> _matchItemChapters({
     onLog?.call('Searching for ASIN for "$title"...');
 
     try {
-      final searchResponse = await api.getUploadApi().searchMetadata(
-        mediaType: 'book',
-        title: title,
-        author: authors.isEmpty ? null : authors,
-        provider: provider,
-        libraryItemId: bookId,
-      );
-      final bestMatch = UploadMetadataParser.firstResult(searchResponse.data);
-      final candidateAsin = jsonStringFromDynamic(bestMatch?['asin'])?.trim();
+      final matches = await search.searchMetadata(query: title, author: authors, provider: provider, itemId: bookId);
+      final candidateAsin = matches.firstOrNull?.asin;
       if (candidateAsin != null && candidateAsin.isNotEmpty) {
         asin = candidateAsin;
         onLog?.call('ASIN found for "$title": $asin');

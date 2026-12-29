@@ -1,5 +1,5 @@
-import 'package:yaabsa/api/library/library.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library/library.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
 
 bool isPodcastItem(LibraryItem item) {
   return item.mediaType == 'podcast' || item.media?.podcastMedia != null;

@@ -1,26 +1,22 @@
-import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:backend_core/backend_core.dart' show CoverAsset;
+import 'package:yaabsa/components/common/backend_cover_image.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:yaabsa/components/common/cover_loading_placeholder.dart';
 import 'package:yaabsa/features/library/widgets/library_entity_list_card.dart';
-import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/util/globals.dart';
 
 class AuthorCard extends StatelessWidget {
   const AuthorCard({
     super.key,
-    required this.authorId,
     required this.name,
-    this.imagePath,
+    this.image,
     this.subtitle,
     this.description,
     this.compact = false,
     this.onTap,
   });
 
-  final String authorId;
   final String name;
-  final String? imagePath;
+  final CoverAsset? image;
   final String? subtitle;
   final String? description;
   final bool compact;
@@ -31,13 +27,7 @@ class AuthorCard extends StatelessWidget {
     final imageSize = compact ? (context.isMobile ? 54.0 : 58.0) : (context.isMobile ? 64.0 : 72.0);
     final titleStyle = compact ? Theme.of(context).textTheme.bodyLarge : Theme.of(context).textTheme.titleMedium;
     return LibraryEntityListCard(
-      leading: AuthorImage(
-        authorId: authorId,
-        imagePath: imagePath,
-        width: imageSize,
-        height: imageSize,
-        borderRadius: 12,
-      ),
+      leading: AuthorImage(image: image, width: imageSize, height: imageSize, borderRadius: 12),
       title: name,
       subtitle: subtitle,
       description: description,
@@ -48,56 +38,29 @@ class AuthorCard extends StatelessWidget {
   }
 }
 
-class AuthorImage extends ConsumerWidget {
-  const AuthorImage({
-    super.key,
-    required this.authorId,
-    this.imagePath,
-    required this.width,
-    required this.height,
-    this.borderRadius = 14,
-  });
+class AuthorImage extends StatelessWidget {
+  const AuthorImage({super.key, this.image, required this.width, required this.height, this.borderRadius = 14});
 
-  final String authorId;
-  final String? imagePath;
+  final CoverAsset? image;
   final double width;
   final double height;
   final double borderRadius;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (authorId.trim().isEmpty || imagePath?.trim().isNotEmpty != true) {
+  Widget build(BuildContext context) {
+    if (image == null) {
       return _AuthorImagePlaceholder(width: width, height: height, borderRadius: borderRadius);
     }
 
-    final api = ref.watch(absApiProvider);
-    if (api == null) {
-      return _AuthorImagePlaceholder(width: width, height: height, borderRadius: borderRadius);
-    }
-
-    final imageUri = _buildAuthorImageUri(basePath: api.basePathOverride, authorId: authorId, width: width);
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(borderRadius),
-      child: CachedNetworkImage(
-        imageUrl: imageUri.toString(),
-        httpHeaders: Map<String, String>.from(api.dio.options.headers),
-        width: width,
-        height: height,
-        fit: BoxFit.cover,
-        fadeInDuration: const Duration(milliseconds: 120),
-        fadeOutDuration: const Duration(milliseconds: 70),
-        placeholder: (context, url) => const CoverLoadingPlaceholder(borderRadius: 0),
-        errorBuilder: (context, url, error) => _AuthorImagePlaceholder(width: width, height: height, borderRadius: 0),
-      ),
+    return BackendCoverImage(
+      cover: image,
+      width: width,
+      height: height,
+      requestWidth: width > 0 ? width.round() : null,
+      borderRadius: borderRadius,
+      failurePlaceholder: _AuthorImagePlaceholder(width: width, height: height, borderRadius: 0),
     );
   }
-}
-
-Uri _buildAuthorImageUri({required String basePath, required String authorId, required double width}) {
-  final queryParams = <String, String>{if (width > 0) 'width': width.round().toString()};
-  final base = Uri.parse('$basePath/api/authors/$authorId/image');
-  return queryParams.isEmpty ? base : base.replace(queryParameters: queryParams);
 }
 
 class _AuthorImagePlaceholder extends StatelessWidget {

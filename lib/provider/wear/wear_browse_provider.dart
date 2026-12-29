@@ -1,15 +1,17 @@
 import 'dart:async';
 
+import 'package:backend_core/backend_core.dart' show BackendCapabilityDiscovery;
+
 import 'package:yaabsa/util/local_cover_path.dart';
 
 import 'package:yaabsa/provider/core/socket_work_policy.dart';
 import 'package:yaabsa/provider/core/socket_provider.dart';
 import 'package:yaabsa/provider/common/library_item_events.dart';
 import 'package:yaabsa/provider/common/library_item_provider.dart';
-import 'package:dio/dio.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/util/browse/compact_browse_models.dart';
 import 'package:yaabsa/util/browse/compact_browse_repository.dart';
 
@@ -94,19 +96,25 @@ Future<CompactBrowsePage> wearBrowse(Ref ref, CompactBrowseQuery query) async {
     return CompactBrowsePage(entries: entries, hasMore: result.hasMore);
   }
 
-  final api = ref.watch(absApiProvider);
-  if (api == null) {
+  final activeBackend = ref.watch(activeBackendProvider);
+  if (activeBackend == null) {
     throw StateError('The server connection is unavailable.');
   }
-  final cancelToken = CancelToken();
-  ref.onDispose(cancelToken.cancel);
-
-  final repository = CompactBrowseRepository(api);
-  final result = await repository.load(query, cancelToken: cancelToken);
-  if (cancelToken.isCancelled) {
-    throw cancelToken.cancelError!;
+  if (activeBackend case BackendCapabilityDiscovery discovery when query.section == CompactBrowseSection.libraries) {
+    final previous = activeBackend.capabilities;
+    await discovery.ensureCapabilities();
+    if (!ref.mounted) {
+      return CompactBrowsePage(entries: const []);
+    }
+    if (previous != activeBackend.capabilities) {
+      ref.invalidate(effectiveCapabilitiesProvider);
+    }
   }
-  return result;
+
+  final capabilities = ref.watch(effectiveCapabilitiesProvider);
+  final cancelled = Completer<void>();
+  ref.onDispose(cancelled.complete);
+  return CompactBrowseRepository(activeBackend, capabilities, cancelled: cancelled.future).load(query);
 }
 
 Duration? _noBrowseRetry(int retryCount, Object error) => null;

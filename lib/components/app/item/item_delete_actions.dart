@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/components/common/library_item_delete_dialog.dart';
 import 'package:yaabsa/components/common/managed_list_operations.dart';
 import 'package:yaabsa/provider/common/library_item_sync.dart';
@@ -69,6 +70,12 @@ Future<bool> deleteAudiobookWithConfirmation({
   await runManagedListMutation(
     context: context,
     action: () async {
+      final itemManagement = ref.read(activeBackendProvider)?.itemManagement;
+      if (itemManagement != null) {
+        await itemManagement.deleteItem(item.id, hardDelete: hardDelete);
+        return;
+      }
+
       final api = ref.read(absApiProvider);
       if (api == null) {
         throw Exception('API not available');

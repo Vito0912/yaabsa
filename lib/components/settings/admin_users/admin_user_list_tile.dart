@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/admin/admin_user.dart';
+import 'package:backend_abs/api/admin/admin_user.dart';
 import 'package:yaabsa/components/settings/admin_users/admin_user_badge.dart';
 import 'package:yaabsa/ui/components/buttons/action_icon_button.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';

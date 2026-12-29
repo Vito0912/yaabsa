@@ -19,7 +19,7 @@ void main() {
 
     expect(profile.placementFor(PlayerComponentType.mediaInfo).showNarrator, isFalse);
 
-    await tester.tap(find.text('Show narrator'));
+    await tester.tap(find.text('Show Narrator'));
     await tester.pumpAndSettle();
 
     expect(profile.placementFor(PlayerComponentType.mediaInfo).showNarrator, isTrue);

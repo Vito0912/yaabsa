@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yaabsa/api/library/library.dart';
-import 'package:yaabsa/api/library/library_settings.dart';
-import 'package:yaabsa/api/library/stats/library_stats.dart';
-import 'package:yaabsa/api/library_items/episode.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/me/items_in_progress.dart';
+import 'package:backend_abs/api/library/library.dart';
+import 'package:backend_abs/api/library/library_settings.dart';
+import 'package:backend_abs/api/library/stats/library_stats.dart';
+import 'package:backend_abs/api/library_items/episode.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/me/items_in_progress.dart';
 import 'package:yaabsa/util/audio_handler/auto/android_auto_browse_models.dart';
 
 void main() {
@@ -49,7 +49,7 @@ void main() {
         audioLibraries: [_library('book-audio', numAudioFiles: 1)],
       );
 
-      expect(buildAndroidAutoRoot(snapshot).map((item) => item.title), ['Continue', 'Libraries']);
+      expect(buildAndroidAutoRoot(snapshot).map((item) => item.title), ['Continue listening', 'Libraries']);
     });
 
     test('shows Downloads when downloaded items are available', () {
@@ -68,7 +68,7 @@ void main() {
         audioLibraries: const <Library>[],
       );
 
-      expect(buildAndroidAutoRoot(snapshot).map((item) => item.title), ['Continue']);
+      expect(buildAndroidAutoRoot(snapshot).map((item) => item.title), ['Continue listening']);
     });
 
     test('does not create fake server-backed nodes for an empty snapshot', () {

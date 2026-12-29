@@ -73,7 +73,7 @@ class _ScrollToTopButtonState extends State<ScrollToTopButton> {
 
     return Positioned(
       right: widget.right,
-      bottom: widget.bottom,
+      bottom: widget.bottom + MediaQuery.paddingOf(context).bottom,
       child: IgnorePointer(
         ignoring: !_isVisible,
         child: AnimatedSlide(

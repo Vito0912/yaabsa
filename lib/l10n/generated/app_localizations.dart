@@ -909,7 +909,7 @@ abstract class AppLocalizations {
   /// Label for a shelf of media pinned by the user
   ///
   /// In en, this message translates to:
-  /// **'Pinned'**
+  /// **'Favourites'**
   String get shelfPinned;
 
   /// Label for a shelf of media the user has listened to before
@@ -3773,11 +3773,29 @@ abstract class AppLocalizations {
   /// **'Copied'**
   String get statusCopied;
 
+  /// Connection status tooltip on the account switcher
+  ///
+  /// In en, this message translates to:
+  /// **'Server unreachable'**
+  String get statusServerUnreachable;
+
+  /// Connection status tooltip on the account switcher
+  ///
+  /// In en, this message translates to:
+  /// **'Server reachable'**
+  String get statusServerReachable;
+
   /// Status shown while checking the server address
   ///
   /// In en, this message translates to:
   /// **'Checking server…'**
   String get statusCheckingServer;
+
+  /// Status shown on sign-in when the detected server version is older than the minimum supported version
+  ///
+  /// In en, this message translates to:
+  /// **'Requires {version}'**
+  String serverVersionRequired(String version);
 
   /// Status shown while the account is being authenticated
   ///
@@ -3818,13 +3836,169 @@ abstract class AppLocalizations {
   /// Heading shown when signing in to a server
   ///
   /// In en, this message translates to:
-  /// **'Sign in to your Audiobookshelf server'**
+  /// **'Sign in to your server'**
   String get authSignInServer;
+
+  /// Heading shown when signing in to a specific recognized or selected server type
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to your {serverName} server'**
+  String authSignInNamedServer(String serverName);
+
+  /// Option to automatically detect the server backend type
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get authServerTypeAuto;
+
+  /// Title and tooltip for the device pairing QR code dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Pair a device'**
+  String get pairingDialogTitle;
+
+  /// Status label shown when a pairing QR token has expired
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get pairingTokenExpired;
+
+  /// Short instruction under the pairing QR code explaining how to use it
+  ///
+  /// In en, this message translates to:
+  /// **'Scan this QR code on the other device to sign in'**
+  String get pairingScanInstructions;
+
+  /// Action button label to copy a pairing token to the clipboard
+  ///
+  /// In en, this message translates to:
+  /// **'Copy token'**
+  String get pairingCopyToken;
+
+  /// Confirmation snackbar shown after copying a pairing token
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing token copied'**
+  String get pairingTokenCopied;
+
+  /// Section title for entering a pairing or invite code on the sign-in screen
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing code'**
+  String get authPairingCodeTitle;
+
+  /// Field label for an invite or recovery pairing code
+  ///
+  /// In en, this message translates to:
+  /// **'Invite or recovery code'**
+  String get authPairingCodeLabel;
+
+  /// Button label to sign in using an entered pairing code
+  ///
+  /// In en, this message translates to:
+  /// **'Pair with code'**
+  String get authPairWithCode;
+
+  /// Button label to open the camera QR scanner for pairing
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR'**
+  String get authScanQr;
+
+  /// Title of the camera dialog used to scan a pairing QR code
+  ///
+  /// In en, this message translates to:
+  /// **'Scan pairing QR code'**
+  String get authScanPairingQrTitle;
+
+  /// Error message shown when pairing with a code or QR payload fails
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing failed: {error}'**
+  String authPairingFailed(String error);
+
+  /// Home shelf title showing upcoming releases in the user's series
+  ///
+  /// In en, this message translates to:
+  /// **'Coming up in your series'**
+  String get shelfComingUpInSeries;
+
+  /// Section title above bookmark label chips in the bookmark editor dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Label'**
+  String get bookmarkLabelSectionTitle;
+
+  /// Bookmark label for a memorable quote
+  ///
+  /// In en, this message translates to:
+  /// **'Quote'**
+  String get bookmarkLabelQuote;
+
+  /// Bookmark label for a favourite moment
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite'**
+  String get bookmarkLabelFavourite;
+
+  /// Bookmark label for a passage to listen to again
+  ///
+  /// In en, this message translates to:
+  /// **'Relisten'**
+  String get bookmarkLabelRelisten;
+
+  /// Bookmark label for a funny moment
+  ///
+  /// In en, this message translates to:
+  /// **'Funny'**
+  String get bookmarkLabelFunny;
+
+  /// Bookmark label for a question or something to look up
+  ///
+  /// In en, this message translates to:
+  /// **'Question'**
+  String get bookmarkLabelQuestion;
+
+  /// Bookmark label automatically applied by the sleep timer
+  ///
+  /// In en, this message translates to:
+  /// **'Fell asleep'**
+  String get bookmarkLabelFellAsleep;
+
+  /// Navigation label for the filesystem folders view
+  ///
+  /// In en, this message translates to:
+  /// **'Folders'**
+  String get navFolders;
+
+  /// Empty state shown when a browsed folder has no subfolders or items
+  ///
+  /// In en, this message translates to:
+  /// **'This folder is empty'**
+  String get folderEmpty;
+
+  /// Breadcrumb label for the root directory of a library filesystem view
+  ///
+  /// In en, this message translates to:
+  /// **'Root'**
+  String get folderRoot;
+
+  /// Number of finished items by an author
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 finished} other{{count} finished}}'**
+  String authorStatFinishedCount(int count);
+
+  /// Total listened duration for an author's items
+  ///
+  /// In en, this message translates to:
+  /// **'{duration} listened'**
+  String authorStatListenedDuration(String duration);
 
   /// Example address shown in the server address field
   ///
   /// In en, this message translates to:
-  /// **'https://your-audiobookshelf.example'**
+  /// **'https://your-server.example'**
   String get authServerAddressHint;
 
   /// Warning shown when custom headers are sent over an unencrypted connection
@@ -5714,13 +5888,13 @@ abstract class AppLocalizations {
   /// Label for pinning an item to the home shelf
   ///
   /// In en, this message translates to:
-  /// **'Pin to shelf'**
+  /// **'Add to favourites'**
   String get actionPinToShelf;
 
   /// Label for removing an item from the pinned home shelf
   ///
   /// In en, this message translates to:
-  /// **'Unpin from shelf'**
+  /// **'Remove from favourites'**
   String get actionUnpinFromShelf;
 
   /// Label for opening playlist membership controls
@@ -5882,7 +6056,7 @@ abstract class AppLocalizations {
   /// Error shown when an item cannot be pinned or unpinned
   ///
   /// In en, this message translates to:
-  /// **'Could not update the pinned shelf'**
+  /// **'Could not update favourites'**
   String get errorUpdatePinned;
 
   /// Error shown when new episodes cannot be read from a podcast feed
@@ -11297,6 +11471,12 @@ abstract class AppLocalizations {
   /// **'Could not update backup settings'**
   String get errorUpdateBackupSettings;
 
+  /// Shown when the server accepts a background backup request.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup requested'**
+  String get statusBackupRequested;
+
   /// Status shown after a server backup is created
   ///
   /// In en, this message translates to:
@@ -11356,6 +11536,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Restore backup from {date}? This replaces the current server database and metadata cache'**
   String promptRestoreBackup(String date);
+
+  /// Shown when a backup restore is queued for the next server start.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore requested. The server will apply the backup on its next start.'**
+  String get statusBackupRestoreRequested;
 
   /// Status shown after a server begins restoring a backup
   ///
@@ -12287,6 +12473,12 @@ abstract class AppLocalizations {
   /// **'Updating the server log level'**
   String get operationUpdateServerLogLevel;
 
+  /// Note shown in server logs when the server only supports changing the log level
+  ///
+  /// In en, this message translates to:
+  /// **'Live log streaming is not available on this server'**
+  String get messageServerLogStreamUnavailable;
+
   /// Label for the field that filters the server log list
   ///
   /// In en, this message translates to:
@@ -12314,7 +12506,7 @@ abstract class AppLocalizations {
   /// Localized name of a server log severity level
   ///
   /// In en, this message translates to:
-  /// **'{level, select, trace{Trace} debug{Debug} info{Information} warn{Warning} error{Error} other{Unknown}}'**
+  /// **'{level, select, trace{Trace} debug{Debug} info{Information} warn{Warning} error{Error} fatal{Fatal} other{Unknown}}'**
   String logLevelName(String level);
 
   /// Validation error shown when a setting requires a positive integer
@@ -14228,7 +14420,7 @@ abstract class AppLocalizations {
   /// Error shown when updating the pinned shelf fails
   ///
   /// In en, this message translates to:
-  /// **'Could not update Pinned: {error}'**
+  /// **'Could not update Favourites: {error}'**
   String errorUpdatePinnedShelfFailed(String error);
 
   /// Message shown when series details fail to load
@@ -15056,19 +15248,19 @@ abstract class AppLocalizations {
   /// Status shown after an item is added to the pinned shelf
   ///
   /// In en, this message translates to:
-  /// **'Added to the pinned shelf'**
+  /// **'Added to favourites'**
   String get statusPinnedShelfAdded;
 
   /// Status shown after an item is removed from the pinned shelf
   ///
   /// In en, this message translates to:
-  /// **'Removed from the pinned shelf'**
+  /// **'Removed from favourites'**
   String get statusPinnedShelfRemoved;
 
   /// Error shown when reversing a change to the pinned shelf fails
   ///
   /// In en, this message translates to:
-  /// **'Could not undo the pinned shelf change: {error}'**
+  /// **'Could not undo the favourites change: {error}'**
   String errorUndoPinnedShelfChangeFailed(String error);
 
   /// Tooltip for downloading the currently selected library items
@@ -16636,6 +16828,1878 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Drag the timeline to change the playback position'**
   String get settingPlayerDragOnlySeekingDescription;
+
+  /// Title for the work companion view showing characters, recaps, and other editions
+  ///
+  /// In en, this message translates to:
+  /// **'Companion'**
+  String get workCompanionTitle;
+
+  /// Tab label for character details in the work companion view
+  ///
+  /// In en, this message translates to:
+  /// **'Characters'**
+  String get workCompanionCharactersTab;
+
+  /// Tab label for spoiler-aware recaps in the work companion view
+  ///
+  /// In en, this message translates to:
+  /// **'Recaps'**
+  String get workCompanionRecapsTab;
+
+  /// Tab label for alternate recordings and editions in the work companion view
+  ///
+  /// In en, this message translates to:
+  /// **'Other editions'**
+  String get workCompanionEditionsTab;
+
+  /// Toggle or button label to hide spoiler content beyond the current chapter in the work companion view
+  ///
+  /// In en, this message translates to:
+  /// **'Hide spoilers'**
+  String get workCompanionHideSpoilers;
+
+  /// Toggle or button label to reveal all content including spoilers in the work companion view
+  ///
+  /// In en, this message translates to:
+  /// **'Show spoilers'**
+  String get workCompanionShowSpoilers;
+
+  /// Label indicating the chapter number where a character is introduced
+  ///
+  /// In en, this message translates to:
+  /// **'Introduced in chapter {chapter}'**
+  String workCompanionRevealChapter(int chapter);
+
+  /// Label indicating a recap covers the story up through a specific chapter
+  ///
+  /// In en, this message translates to:
+  /// **'Through chapter {chapter}'**
+  String workCompanionThroughChapter(int chapter);
+
+  /// Section heading for a brief summary in a work companion recap
+  ///
+  /// In en, this message translates to:
+  /// **'In short'**
+  String get workCompanionInShort;
+
+  /// Section heading for the ending summary in a work companion recap
+  ///
+  /// In en, this message translates to:
+  /// **'Ending'**
+  String get workCompanionEnding;
+
+  /// Button label to explicitly reveal the ending spoiler section of a recap
+  ///
+  /// In en, this message translates to:
+  /// **'Reveal ending spoiler'**
+  String get workCompanionRevealEnding;
+
+  /// Section heading for recaps of earlier books in the same series
+  ///
+  /// In en, this message translates to:
+  /// **'Previous in series'**
+  String get workCompanionPreviousBooks;
+
+  /// Section heading for a community-contributed summary of the work
+  ///
+  /// In en, this message translates to:
+  /// **'Community summary'**
+  String get workCompanionCommunityDescription;
+
+  /// Empty state message when no character details are available in the work companion view
+  ///
+  /// In en, this message translates to:
+  /// **'No character details available'**
+  String get workCompanionNoCharacters;
+
+  /// Empty state message when no recaps are available in the work companion view
+  ///
+  /// In en, this message translates to:
+  /// **'No recaps available'**
+  String get workCompanionNoRecaps;
+
+  /// Heading for the user rating control on an item detail screen
+  ///
+  /// In en, this message translates to:
+  /// **'Your rating'**
+  String get itemRatingTitle;
+
+  /// Input field label for an optional review note attached to an item rating
+  ///
+  /// In en, this message translates to:
+  /// **'Review note'**
+  String get itemRatingNoteLabel;
+
+  /// Action label to remove the user's rating from an item
+  ///
+  /// In en, this message translates to:
+  /// **'Clear rating'**
+  String get itemRatingClear;
+
+  /// Snackbar confirmation shown after saving an item rating
+  ///
+  /// In en, this message translates to:
+  /// **'Rating saved'**
+  String get itemRatingSaved;
+
+  /// Snackbar confirmation shown after clearing an item rating
+  ///
+  /// In en, this message translates to:
+  /// **'Rating cleared'**
+  String get itemRatingCleared;
+
+  /// Action label to mark an item as a favourite
+  ///
+  /// In en, this message translates to:
+  /// **'Add to favourites'**
+  String get itemFavouriteAdd;
+
+  /// Action label to remove an item from favourites
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favourites'**
+  String get itemFavouriteRemove;
+
+  /// Shelf heading for items the user has marked as favourites
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites'**
+  String get shelfFavourites;
+
+  /// Title for the server-synced up next play queue view
+  ///
+  /// In en, this message translates to:
+  /// **'Up next'**
+  String get playQueueTitle;
+
+  /// Empty state message when the up next play queue has no items
+  ///
+  /// In en, this message translates to:
+  /// **'Your up next queue is empty'**
+  String get playQueueEmpty;
+
+  /// Action label to append an item to the up next play queue
+  ///
+  /// In en, this message translates to:
+  /// **'Add to up next'**
+  String get playQueueAdd;
+
+  /// Action label to remove an item from the up next play queue
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from up next'**
+  String get playQueueRemove;
+
+  /// Snackbar confirmation shown after adding an item to the up next play queue
+  ///
+  /// In en, this message translates to:
+  /// **'Added to up next'**
+  String get playQueueAdded;
+
+  /// Heading for the recommended next item section on an item screen
+  ///
+  /// In en, this message translates to:
+  /// **'Up next'**
+  String get nextItemHeading;
+
+  /// Label indicating the recommended item is the next entry in the same series
+  ///
+  /// In en, this message translates to:
+  /// **'Next in series'**
+  String get nextItemInSeries;
+
+  /// Label indicating the recommended item is the next entry in the same folder
+  ///
+  /// In en, this message translates to:
+  /// **'Next in folder'**
+  String get nextItemInFolder;
+
+  /// Button label to open the recommended next item
+  ///
+  /// In en, this message translates to:
+  /// **'Open next'**
+  String get nextItemOpen;
+
+  /// Heading for the yearly book listening goal card in statistics
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly goal'**
+  String get statsListeningGoalTitle;
+
+  /// Progress summary text showing finished books compared to the yearly target
+  ///
+  /// In en, this message translates to:
+  /// **'{finished} of {target} books in {year}'**
+  String statsListeningGoalProgress(int finished, int target, String year);
+
+  /// Button label to configure a new yearly book goal
+  ///
+  /// In en, this message translates to:
+  /// **'Set yearly goal'**
+  String get statsListeningGoalSet;
+
+  /// Button label to modify an existing yearly book goal
+  ///
+  /// In en, this message translates to:
+  /// **'Edit goal'**
+  String get statsListeningGoalEdit;
+
+  /// Action label to remove the yearly book goal
+  ///
+  /// In en, this message translates to:
+  /// **'Clear goal'**
+  String get statsListeningGoalClear;
+
+  /// Input field label for the target number of books per year
+  ///
+  /// In en, this message translates to:
+  /// **'Books per year'**
+  String get statsListeningGoalFieldLabel;
+
+  /// Empty state prompt encouraging the user to set a listening goal for the given year
+  ///
+  /// In en, this message translates to:
+  /// **'Set a book goal for {year}'**
+  String statsListeningGoalEmpty(String year);
+
+  /// Title for the upcoming releases view listing future books in followed series or authors
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming releases'**
+  String get upcomingReleasesTitle;
+
+  /// Heading for the subscribable calendar feed section in upcoming releases
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar feed'**
+  String get upcomingCalendarFeedTitle;
+
+  /// Button label to generate a subscribable calendar feed URL for upcoming releases
+  ///
+  /// In en, this message translates to:
+  /// **'Create calendar link'**
+  String get upcomingCalendarFeedEnable;
+
+  /// Button label to revoke the active calendar feed URL for upcoming releases
+  ///
+  /// In en, this message translates to:
+  /// **'Disable calendar link'**
+  String get upcomingCalendarFeedRevoke;
+
+  /// Snackbar confirmation shown after copying the calendar feed URL
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar link copied'**
+  String get upcomingCalendarFeedCopied;
+
+  /// Status label indicating an upcoming releases calendar feed URL is currently active
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar link active'**
+  String get upcomingCalendarFeedActive;
+
+  /// Placeholder text shown when an upcoming release does not yet have a confirmed date
+  ///
+  /// In en, this message translates to:
+  /// **'Release date TBA'**
+  String get upcomingReleaseDateUnknown;
+
+  /// Settings destination label for managing active account sessions and devices
+  ///
+  /// In en, this message translates to:
+  /// **'Connected devices'**
+  String get settingsConnectedDevices;
+
+  /// Badge label identifying the device currently running the app in the connected devices list
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get connectedDeviceCurrent;
+
+  /// Action label to revoke a connected device session
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out device'**
+  String get connectedDeviceRevoke;
+
+  /// Confirmation prompt shown before signing out a connected device
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out {deviceName}?'**
+  String connectedDeviceRevokeConfirm(String deviceName);
+
+  /// Checkbox label in the device sign-out dialog to also revoke paired household member sessions
+  ///
+  /// In en, this message translates to:
+  /// **'Also sign out household members on this device'**
+  String get connectedDeviceRevokeAlsoMembers;
+
+  /// Empty state message when no connected devices are returned for the account
+  ///
+  /// In en, this message translates to:
+  /// **'No connected devices'**
+  String get connectedDevicesEmpty;
+
+  /// Settings destination label for personal API keys, e-reader sync tokens, and recovery codes
+  ///
+  /// In en, this message translates to:
+  /// **'Access tokens and recovery'**
+  String get settingsAccountTokens;
+
+  /// Section heading for personal API keys in account token settings
+  ///
+  /// In en, this message translates to:
+  /// **'Personal API keys'**
+  String get personalApiTokensTitle;
+
+  /// Input field label for naming a new personal API key
+  ///
+  /// In en, this message translates to:
+  /// **'Key label'**
+  String get personalApiTokenLabelField;
+
+  /// Action label to revoke a personal API key
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke key'**
+  String get personalApiTokenRevoke;
+
+  /// Notice explaining that a newly created personal API key is only shown once
+  ///
+  /// In en, this message translates to:
+  /// **'Copy this key now. It will not be shown again.'**
+  String get personalApiTokenCreatedNotice;
+
+  /// Section heading for e-reader synchronization tokens in account token settings
+  ///
+  /// In en, this message translates to:
+  /// **'E-reader sync tokens'**
+  String get readerSyncTokensTitle;
+
+  /// Button label to create a new e-reader synchronization token
+  ///
+  /// In en, this message translates to:
+  /// **'Create e-reader token'**
+  String get readerSyncTokenCreate;
+
+  /// Action label to revoke an e-reader synchronization token
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke token'**
+  String get readerSyncTokenRevoke;
+
+  /// Label for the KOReader synchronization endpoint URL
+  ///
+  /// In en, this message translates to:
+  /// **'KOReader sync URL'**
+  String get readerSyncKosyncUrl;
+
+  /// Label for the OPDS catalog endpoint URL
+  ///
+  /// In en, this message translates to:
+  /// **'OPDS catalog URL'**
+  String get readerSyncOpdsUrl;
+
+  /// Section heading for the account recovery code in account token settings
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery code'**
+  String get recoveryCodeTitle;
+
+  /// Button label to generate a new account recovery code
+  ///
+  /// In en, this message translates to:
+  /// **'Generate recovery code'**
+  String get recoveryCodeGenerate;
+
+  /// Action label to remove the existing account recovery code
+  ///
+  /// In en, this message translates to:
+  /// **'Remove recovery code'**
+  String get recoveryCodeClear;
+
+  /// Notice explaining that a newly generated recovery code is only shown once
+  ///
+  /// In en, this message translates to:
+  /// **'Save this recovery code in a safe place. It will not be shown again.'**
+  String get recoveryCodeCreatedNotice;
+
+  /// Snackbar confirmation shown after copying a token, key, URL, or recovery code
+  ///
+  /// In en, this message translates to:
+  /// **'Copied to clipboard'**
+  String get tokenCopied;
+
+  /// Settings destination label for household sharing and member management
+  ///
+  /// In en, this message translates to:
+  /// **'Household'**
+  String get settingsHousehold;
+
+  /// Toggle title allowing the user to share current listening activity with household members
+  ///
+  /// In en, this message translates to:
+  /// **'Share what I am listening to'**
+  String get householdShareListeningTitle;
+
+  /// Short description explaining who can see shared household listening activity
+  ///
+  /// In en, this message translates to:
+  /// **'Other household members who opt in can see your current book'**
+  String get householdShareListeningDesc;
+
+  /// Heading for the section showing what other household members are listening to
+  ///
+  /// In en, this message translates to:
+  /// **'Listening in your household'**
+  String get householdListeningNowTitle;
+
+  /// Empty state message when no household members have recent listening activity
+  ///
+  /// In en, this message translates to:
+  /// **'No recent household listening activity'**
+  String get householdListeningEmpty;
+
+  /// Section heading for the list of household member profiles
+  ///
+  /// In en, this message translates to:
+  /// **'Household members'**
+  String get householdMembersTitle;
+
+  /// Button label to add a new household member profile
+  ///
+  /// In en, this message translates to:
+  /// **'Add member'**
+  String get householdMemberAdd;
+
+  /// Profile type label for a child household member
+  ///
+  /// In en, this message translates to:
+  /// **'Kid'**
+  String get householdMemberKindKid;
+
+  /// Profile type label for an adult household member
+  ///
+  /// In en, this message translates to:
+  /// **'Adult'**
+  String get householdMemberKindAdult;
+
+  /// Access level option granting a household member access to all libraries
+  ///
+  /// In en, this message translates to:
+  /// **'All libraries'**
+  String get householdMemberAccessAll;
+
+  /// Access level option limiting a household member to shared collections
+  ///
+  /// In en, this message translates to:
+  /// **'Shared collections only'**
+  String get householdMemberAccessCollections;
+
+  /// Action label to pair a device for a household member profile
+  ///
+  /// In en, this message translates to:
+  /// **'Pair device'**
+  String get householdMemberPairDevice;
+
+  /// Confirmation prompt shown before removing a household member profile
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from household?'**
+  String householdMemberDeleteConfirm(String name);
+
+  /// Option label to clear or omit a bookmark label in the bookmark label picker
+  ///
+  /// In en, this message translates to:
+  /// **'No label'**
+  String get bookmarkLabelNone;
+
+  /// Book information row showing the license of the community description, characters and recaps
+  ///
+  /// In en, this message translates to:
+  /// **'Community content license'**
+  String get workCommunityContentLicense;
+
+  /// Book information row showing the license of the displayed description
+  ///
+  /// In en, this message translates to:
+  /// **'Description license'**
+  String get workDescriptionLicense;
+
+  /// Link to the repository where the book metadata is maintained
+  ///
+  /// In en, this message translates to:
+  /// **'Metadata repository'**
+  String get workMetadataRepository;
+
+  /// Title of the confirmation before opening a book metadata link
+  ///
+  /// In en, this message translates to:
+  /// **'Open external link?'**
+  String get workExternalLinkTitle;
+
+  /// Warning shown before opening an external book metadata link
+  ///
+  /// In en, this message translates to:
+  /// **'This link opens {host}. yaabsa does not control the content on that site.'**
+  String workExternalLinkWarning(String host);
+
+  /// Snackbar when opening a book metadata link fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the link'**
+  String get workExternalLinkFailed;
+
+  /// Expandable heading for a recap that can reveal the ending
+  ///
+  /// In en, this message translates to:
+  /// **'Whole-book summary'**
+  String get workCompanionWholeBookSummary;
+
+  /// Summary of the user’s rating for a book on a scale of one to five
+  ///
+  /// In en, this message translates to:
+  /// **'{rating} out of 5'**
+  String itemRatingValue(int rating);
+
+  /// Action label to send an item or message
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get actionSend;
+
+  /// Menu action to start read-aloud alignment processing for a hybrid book
+  ///
+  /// In en, this message translates to:
+  /// **'Align read-aloud'**
+  String get actionAlignReadAloud;
+
+  /// Menu action to send an ebook to a configured e-reader device
+  ///
+  /// In en, this message translates to:
+  /// **'Send to e-reader'**
+  String get actionSendToEreader;
+
+  /// Label for optional e-reader email input field
+  ///
+  /// In en, this message translates to:
+  /// **'E-reader email (optional)'**
+  String get ereaderEmailOptionalLabel;
+
+  /// Hint text for optional e-reader email input field
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty to use server default'**
+  String get ereaderEmailOptionalHint;
+
+  /// Snackbar shown after sending ebooks to an e-reader
+  ///
+  /// In en, this message translates to:
+  /// **'Sent {count} ebook(s) to e-reader'**
+  String ereaderSendSuccess(int count);
+
+  /// Title and tooltip for the server backups dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Server backups'**
+  String get serverBackupsTitle;
+
+  /// Empty state text when no server backups exist
+  ///
+  /// In en, this message translates to:
+  /// **'No backups found'**
+  String get serverBackupsEmpty;
+
+  /// Button label to create a new server backup
+  ///
+  /// In en, this message translates to:
+  /// **'Create backup'**
+  String get serverBackupsCreate;
+
+  /// Tooltip for restoring a server backup
+  ///
+  /// In en, this message translates to:
+  /// **'Restore backup'**
+  String get serverBackupsRestore;
+
+  /// Tooltip for deleting a server backup
+  ///
+  /// In en, this message translates to:
+  /// **'Delete backup'**
+  String get serverBackupsDelete;
+
+  /// Snackbar shown after restoring a server backup
+  ///
+  /// In en, this message translates to:
+  /// **'Restored backup {name}'**
+  String serverBackupsRestored(String name);
+
+  /// Snackbar shown when read-aloud alignment starts
+  ///
+  /// In en, this message translates to:
+  /// **'Read-aloud alignment started'**
+  String get readAloudAlignmentStarted;
+
+  /// Snackbar shown when starting read-aloud alignment fails
+  ///
+  /// In en, this message translates to:
+  /// **'Alignment failed: {error}'**
+  String readAloudAlignmentFailed(String error);
+
+  /// Section heading for server-backed custom dynamic shelves
+  ///
+  /// In en, this message translates to:
+  /// **'Custom dynamic shelves'**
+  String get dynamicShelvesTitle;
+
+  /// Empty state text when no custom dynamic shelves exist
+  ///
+  /// In en, this message translates to:
+  /// **'No custom shelves found'**
+  String get dynamicShelvesEmpty;
+
+  /// Button and dialog title to create a custom dynamic shelf
+  ///
+  /// In en, this message translates to:
+  /// **'Create shelf'**
+  String get dynamicShelvesCreate;
+
+  /// Tooltip and dialog title to edit a custom dynamic shelf
+  ///
+  /// In en, this message translates to:
+  /// **'Edit shelf'**
+  String get dynamicShelvesEdit;
+
+  /// Label for custom dynamic shelf name input
+  ///
+  /// In en, this message translates to:
+  /// **'Shelf name'**
+  String get dynamicShelvesNameLabel;
+
+  /// Label for optional custom dynamic shelf description input
+  ///
+  /// In en, this message translates to:
+  /// **'Description (optional)'**
+  String get dynamicShelvesDescriptionLabel;
+
+  /// Library filter sheet – Translators
+  ///
+  /// In en, this message translates to:
+  /// **'Translators'**
+  String get facetTranslators;
+
+  /// Library filter sheet – Publication years
+  ///
+  /// In en, this message translates to:
+  /// **'Publication years'**
+  String get facetYears;
+
+  /// Library filter sheet – My ratings
+  ///
+  /// In en, this message translates to:
+  /// **'My ratings'**
+  String get facetRatings;
+
+  /// Library filter sheet – Formats
+  ///
+  /// In en, this message translates to:
+  /// **'Formats'**
+  String get facetFormats;
+
+  /// Library filter sheet – Identifier types
+  ///
+  /// In en, this message translates to:
+  /// **'Identifier types'**
+  String get facetIdentifiers;
+
+  /// Library filter sheet – Alignment grades
+  ///
+  /// In en, this message translates to:
+  /// **'Alignment grades'**
+  String get facetGrades;
+
+  /// Library filter sheet – No value
+  ///
+  /// In en, this message translates to:
+  /// **'No value'**
+  String get facetMissing;
+
+  /// Library filter sheet – My shelves
+  ///
+  /// In en, this message translates to:
+  /// **'My shelves'**
+  String get facetShelves;
+
+  /// Library filter sheet – Save as shelf
+  ///
+  /// In en, this message translates to:
+  /// **'Save as shelf'**
+  String get facetSave;
+
+  /// Library filter sheet – Couldn’t load filters
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load filters'**
+  String get facetFailure;
+
+  /// Library filter sheet – Couldn’t save shelf
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save shelf'**
+  String get facetSaveFailure;
+
+  /// Library filter sheet – Ebook
+  ///
+  /// In en, this message translates to:
+  /// **'Ebook'**
+  String get facetEbook;
+
+  /// Library filter sheet – Audiobook
+  ///
+  /// In en, this message translates to:
+  /// **'Audiobook'**
+  String get facetAudio;
+
+  /// Library filter sheet – Readaloud
+  ///
+  /// In en, this message translates to:
+  /// **'Readaloud'**
+  String get facetSynced;
+
+  /// Library filter sheet – Ebook only
+  ///
+  /// In en, this message translates to:
+  /// **'Ebook only'**
+  String get facetOnlyEbook;
+
+  /// Library filter sheet – Audiobook only
+  ///
+  /// In en, this message translates to:
+  /// **'Audiobook only'**
+  String get facetOnlyAudio;
+
+  /// Library filter sheet – Readaloud only
+  ///
+  /// In en, this message translates to:
+  /// **'Readaloud only'**
+  String get facetOnlySynced;
+
+  /// Library filter sheet – Missing readaloud
+  ///
+  /// In en, this message translates to:
+  /// **'Missing readaloud'**
+  String get facetNoSynced;
+
+  /// Library filter sheet – Missing files
+  ///
+  /// In en, this message translates to:
+  /// **'Missing files'**
+  String get facetMissingFiles;
+
+  /// Library filter sheet – No media
+  ///
+  /// In en, this message translates to:
+  /// **'No media'**
+  String get facetNoMedia;
+
+  /// Book upload panel: Use unique file names, supported audio files and at most one EPUB
+  ///
+  /// In en, this message translates to:
+  /// **'Use unique file names, supported audio files and at most one EPUB'**
+  String get bookUploadInvalid;
+
+  /// Library tools label for Advanced rules
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced rules'**
+  String get toolsAdvanced;
+
+  /// Library tools label for Condition
+  ///
+  /// In en, this message translates to:
+  /// **'Condition'**
+  String get toolsCondition;
+
+  /// Library tools label for Group
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get toolsGroup;
+
+  /// Library tools label for Match all
+  ///
+  /// In en, this message translates to:
+  /// **'Match all'**
+  String get toolsAll;
+
+  /// Library tools label for Match any
+  ///
+  /// In en, this message translates to:
+  /// **'Match any'**
+  String get toolsAny;
+
+  /// Library tools label for Exclude
+  ///
+  /// In en, this message translates to:
+  /// **'Exclude'**
+  String get toolsNot;
+
+  /// Library tools label for Preview
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get toolsPreview;
+
+  /// Library tools label for Matches
+  ///
+  /// In en, this message translates to:
+  /// **'Matches'**
+  String get toolsMatches;
+
+  /// Library tools label for Book limit
+  ///
+  /// In en, this message translates to:
+  /// **'Book limit'**
+  String get toolsLimit;
+
+  /// Library tools label for Descending
+  ///
+  /// In en, this message translates to:
+  /// **'Descending'**
+  String get toolsDescending;
+
+  /// Library tools label for Field
+  ///
+  /// In en, this message translates to:
+  /// **'Field'**
+  String get toolsField;
+
+  /// Library tools label for Comparison
+  ///
+  /// In en, this message translates to:
+  /// **'Comparison'**
+  String get toolsComparison;
+
+  /// Library tools label for Value
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get toolsValue;
+
+  /// Library tools label for Upper bound
+  ///
+  /// In en, this message translates to:
+  /// **'Upper bound'**
+  String get toolsUpper;
+
+  /// Library tools label for Check the values and try again
+  ///
+  /// In en, this message translates to:
+  /// **'Check the values and try again'**
+  String get toolsInvalid;
+
+  /// Library tools label for This shelf uses rules that cannot be edited here
+  ///
+  /// In en, this message translates to:
+  /// **'This shelf uses rules that cannot be edited here'**
+  String get toolsUnsupported;
+
+  /// Library tools label for All formats
+  ///
+  /// In en, this message translates to:
+  /// **'All formats'**
+  String get toolsAllAssets;
+
+  /// Library tools label for Icon name
+  ///
+  /// In en, this message translates to:
+  /// **'Icon name'**
+  String get toolsIcon;
+
+  /// Library tools label for Color (hex)
+  ///
+  /// In en, this message translates to:
+  /// **'Color (hex)'**
+  String get toolsColor;
+
+  /// Library tools label for Overall rating
+  ///
+  /// In en, this message translates to:
+  /// **'Overall rating'**
+  String get toolsOverall;
+
+  /// Library tools label for Rating dimensions
+  ///
+  /// In en, this message translates to:
+  /// **'Rating dimensions'**
+  String get toolsAxes;
+
+  /// Library tools label for Average
+  ///
+  /// In en, this message translates to:
+  /// **'Average'**
+  String get toolsAverage;
+
+  /// Library tools label for Dimension
+  ///
+  /// In en, this message translates to:
+  /// **'Dimension'**
+  String get toolsAxis;
+
+  /// Library tools label for Unrated
+  ///
+  /// In en, this message translates to:
+  /// **'Unrated'**
+  String get toolsOff;
+
+  /// Library tools label for Select values
+  ///
+  /// In en, this message translates to:
+  /// **'Select values'**
+  String get toolsSelect;
+
+  /// Library tools label for One value per line
+  ///
+  /// In en, this message translates to:
+  /// **'One value per line'**
+  String get toolsLines;
+
+  /// Library tools label for Date (YYYY-MM-DD)
+  ///
+  /// In en, this message translates to:
+  /// **'Date (YYYY-MM-DD)'**
+  String get toolsDate;
+
+  /// Library tools label for Operation failed
+  ///
+  /// In en, this message translates to:
+  /// **'Operation failed'**
+  String get toolsFailed;
+
+  /// Library tools label for Alignment report
+  ///
+  /// In en, this message translates to:
+  /// **'Alignment report'**
+  String get toolsReport;
+
+  /// Library tools label for No alignment report available
+  ///
+  /// In en, this message translates to:
+  /// **'No alignment report available'**
+  String get toolsNoReport;
+
+  /// Library tools label for Previous report
+  ///
+  /// In en, this message translates to:
+  /// **'Previous report'**
+  String get toolsPrevious;
+
+  /// Library tools label for Unmatched sentences
+  ///
+  /// In en, this message translates to:
+  /// **'Unmatched sentences'**
+  String get toolsUnmatched;
+
+  /// Library tools label for Unaligned tracks
+  ///
+  /// In en, this message translates to:
+  /// **'Unaligned tracks'**
+  String get toolsMissingTracks;
+
+  /// Library tools label for Score
+  ///
+  /// In en, this message translates to:
+  /// **'Score'**
+  String get toolsScore;
+
+  /// Library tools label for Edit book metadata
+  ///
+  /// In en, this message translates to:
+  /// **'Edit book metadata'**
+  String get toolsMetadata;
+
+  /// Library tools label for Server operations
+  ///
+  /// In en, this message translates to:
+  /// **'Server operations'**
+  String get toolsServer;
+
+  /// Library tools label for Import from server
+  ///
+  /// In en, this message translates to:
+  /// **'Import from server'**
+  String get toolsImports;
+
+  /// Library tools label for Absolute file paths, one per line
+  ///
+  /// In en, this message translates to:
+  /// **'Absolute file paths, one per line'**
+  String get toolsPaths;
+
+  /// Library tools label for Import mode
+  ///
+  /// In en, this message translates to:
+  /// **'Import mode'**
+  String get toolsMode;
+
+  /// Library tools label for Reference in place
+  ///
+  /// In en, this message translates to:
+  /// **'Reference in place'**
+  String get toolsReference;
+
+  /// Library tools label for Copy into library
+  ///
+  /// In en, this message translates to:
+  /// **'Copy into library'**
+  String get toolsCopy;
+
+  /// Library tools label for Move into library
+  ///
+  /// In en, this message translates to:
+  /// **'Move into library'**
+  String get toolsMove;
+
+  /// Library tools label for Create hard links
+  ///
+  /// In en, this message translates to:
+  /// **'Create hard links'**
+  String get toolsHardlink;
+
+  /// Library tools label for Watch folder
+  ///
+  /// In en, this message translates to:
+  /// **'Watch folder'**
+  String get toolsWatch;
+
+  /// Library tools label for Ignore folder
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore folder'**
+  String get toolsIgnore;
+
+  /// Library tools label for Automatic import rules
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic import rules'**
+  String get toolsRules;
+
+  /// Library tools label for Server folder
+  ///
+  /// In en, this message translates to:
+  /// **'Server folder'**
+  String get toolsPath;
+
+  /// Library tools label for Confirm changes
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm changes'**
+  String get toolsConfirm;
+
+  /// Library tools label for Moving files removes them from their original location. Other applications may lose access.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving files removes them from their original location. Other applications may lose access.'**
+  String get toolsMoveWarning;
+
+  /// Library tools label for EPUB 2 conversion
+  ///
+  /// In en, this message translates to:
+  /// **'EPUB 2 conversion'**
+  String get toolsEpub;
+
+  /// Library tools label for Replace original file
+  ///
+  /// In en, this message translates to:
+  /// **'Replace original file'**
+  String get toolsReplace;
+
+  /// Library tools label for Skip conversion
+  ///
+  /// In en, this message translates to:
+  /// **'Skip conversion'**
+  String get toolsSkip;
+
+  /// Library tools label for Back up and convert
+  ///
+  /// In en, this message translates to:
+  /// **'Back up and convert'**
+  String get toolsBackup;
+
+  /// Library tools label for Convert alongside original
+  ///
+  /// In en, this message translates to:
+  /// **'Convert alongside original'**
+  String get toolsAlongside;
+
+  /// Library tools label for Processing jobs
+  ///
+  /// In en, this message translates to:
+  /// **'Processing jobs'**
+  String get toolsJobs;
+
+  /// Library tools label for Pause
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get toolsPause;
+
+  /// Library tools label for Is empty
+  ///
+  /// In en, this message translates to:
+  /// **'Is empty'**
+  String get toolsEmpty;
+
+  /// Library tools label for Book imported
+  ///
+  /// In en, this message translates to:
+  /// **'Book imported'**
+  String get toolsUploaded;
+
+  /// Library tools label for Verifying files…
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying files…'**
+  String get toolsVerifying;
+
+  /// Library tools label for Move up
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get toolsReorder;
+
+  /// Library tools label for Changes apply to matching books when the shelf is opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes apply to matching books when the shelf is opened.'**
+  String get toolsApplyHelp;
+
+  /// Library tools label for Title
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get toolsTitle;
+
+  /// Library tools label for Subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle'**
+  String get toolsSubtitle;
+
+  /// Library tools label for Description
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get toolsDescription;
+
+  /// Library tools label for Language
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get toolsLanguage;
+
+  /// Library tools label for Review
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get toolsReview;
+
+  /// Library tools label for Pages
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get toolsPageCount;
+
+  /// Library tools label for Duration (seconds)
+  ///
+  /// In en, this message translates to:
+  /// **'Duration (seconds)'**
+  String get toolsDuration;
+
+  /// Library tools label for Publication date
+  ///
+  /// In en, this message translates to:
+  /// **'Publication date'**
+  String get toolsPublicationDate;
+
+  /// Library tools label for Release date
+  ///
+  /// In en, this message translates to:
+  /// **'Release date'**
+  String get toolsReleaseDate;
+
+  /// Library tools label for Date added
+  ///
+  /// In en, this message translates to:
+  /// **'Date added'**
+  String get toolsAdded;
+
+  /// Library tools label for Last modified
+  ///
+  /// In en, this message translates to:
+  /// **'Last modified'**
+  String get toolsModified;
+
+  /// Library tools label for Size (bytes)
+  ///
+  /// In en, this message translates to:
+  /// **'Size (bytes)'**
+  String get toolsFileSize;
+
+  /// Library tools label for Format
+  ///
+  /// In en, this message translates to:
+  /// **'Format'**
+  String get toolsFormat;
+
+  /// Library tools label for Tags
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get toolsTags;
+
+  /// Library tools label for Collections
+  ///
+  /// In en, this message translates to:
+  /// **'Collections'**
+  String get toolsCollections;
+
+  /// Library tools label for Series
+  ///
+  /// In en, this message translates to:
+  /// **'Series'**
+  String get toolsSeries;
+
+  /// Library tools label for Series position
+  ///
+  /// In en, this message translates to:
+  /// **'Series position'**
+  String get toolsSeriesPosition;
+
+  /// Library tools label for Author
+  ///
+  /// In en, this message translates to:
+  /// **'Author'**
+  String get toolsAuthor;
+
+  /// Library tools label for Narrator
+  ///
+  /// In en, this message translates to:
+  /// **'Narrator'**
+  String get toolsNarrator;
+
+  /// Library tools label for Translator
+  ///
+  /// In en, this message translates to:
+  /// **'Translator'**
+  String get toolsTranslator;
+
+  /// Library tools label for Identifier
+  ///
+  /// In en, this message translates to:
+  /// **'Identifier'**
+  String get toolsIdentifiers;
+
+  /// Library tools label for Status
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get toolsStatus;
+
+  /// Library tools label for Rating
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get toolsRating;
+
+  /// Library tools label for Progress (0–1)
+  ///
+  /// In en, this message translates to:
+  /// **'Progress (0–1)'**
+  String get toolsProgress;
+
+  /// Library tools label for Last read
+  ///
+  /// In en, this message translates to:
+  /// **'Last read'**
+  String get toolsLastRead;
+
+  /// Library tools label for Alignment grade
+  ///
+  /// In en, this message translates to:
+  /// **'Alignment grade'**
+  String get toolsAlignmentGrade;
+
+  /// Library tools label for Confidence (%)
+  ///
+  /// In en, this message translates to:
+  /// **'Confidence (%)'**
+  String get toolsConfidence;
+
+  /// Library tools label for Sentence coverage (%)
+  ///
+  /// In en, this message translates to:
+  /// **'Sentence coverage (%)'**
+  String get toolsSentenceCoverage;
+
+  /// Library tools label for Audio coverage (%)
+  ///
+  /// In en, this message translates to:
+  /// **'Audio coverage (%)'**
+  String get toolsAudioCoverage;
+
+  /// Library tools label for Alignment date
+  ///
+  /// In en, this message translates to:
+  /// **'Alignment date'**
+  String get toolsAlignedAt;
+
+  /// Library tools label for Is
+  ///
+  /// In en, this message translates to:
+  /// **'Is'**
+  String get toolsEquals;
+
+  /// Library tools label for Is not
+  ///
+  /// In en, this message translates to:
+  /// **'Is not'**
+  String get toolsDiffers;
+
+  /// Library tools label for Contains
+  ///
+  /// In en, this message translates to:
+  /// **'Contains'**
+  String get toolsContains;
+
+  /// Library tools label for Does not contain
+  ///
+  /// In en, this message translates to:
+  /// **'Does not contain'**
+  String get toolsExcludesText;
+
+  /// Library tools label for Starts with
+  ///
+  /// In en, this message translates to:
+  /// **'Starts with'**
+  String get toolsStartsWith;
+
+  /// Library tools label for Ends with
+  ///
+  /// In en, this message translates to:
+  /// **'Ends with'**
+  String get toolsEndsWith;
+
+  /// Library tools label for Greater than
+  ///
+  /// In en, this message translates to:
+  /// **'Greater than'**
+  String get toolsGreater;
+
+  /// Library tools label for At least
+  ///
+  /// In en, this message translates to:
+  /// **'At least'**
+  String get toolsAtLeast;
+
+  /// Library tools label for Less than
+  ///
+  /// In en, this message translates to:
+  /// **'Less than'**
+  String get toolsLess;
+
+  /// Library tools label for At most
+  ///
+  /// In en, this message translates to:
+  /// **'At most'**
+  String get toolsAtMost;
+
+  /// Library tools label for Between
+  ///
+  /// In en, this message translates to:
+  /// **'Between'**
+  String get toolsBetween;
+
+  /// Library tools label for Before
+  ///
+  /// In en, this message translates to:
+  /// **'Before'**
+  String get toolsBefore;
+
+  /// Library tools label for After
+  ///
+  /// In en, this message translates to:
+  /// **'After'**
+  String get toolsAfter;
+
+  /// Library tools label for Includes any
+  ///
+  /// In en, this message translates to:
+  /// **'Includes any'**
+  String get toolsIncludes;
+
+  /// Library tools label for Includes all
+  ///
+  /// In en, this message translates to:
+  /// **'Includes all'**
+  String get toolsIncludesAll;
+
+  /// Library tools label for Excludes
+  ///
+  /// In en, this message translates to:
+  /// **'Excludes'**
+  String get toolsExcludes;
+
+  /// Library tools label for Has a value
+  ///
+  /// In en, this message translates to:
+  /// **'Has a value'**
+  String get toolsPresent;
+
+  /// Library tools label for Is any of
+  ///
+  /// In en, this message translates to:
+  /// **'Is any of'**
+  String get toolsAnyOf;
+
+  /// Library tools label for Is none of
+  ///
+  /// In en, this message translates to:
+  /// **'Is none of'**
+  String get toolsNoneOf;
+
+  /// Library tools label for Scan library
+  ///
+  /// In en, this message translates to:
+  /// **'Scan library'**
+  String get toolsScan;
+
+  /// Library tools label for Cancel library scan
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel library scan'**
+  String get toolsStopScan;
+
+  /// Library tools label for Server log level
+  ///
+  /// In en, this message translates to:
+  /// **'Server log level'**
+  String get toolsLogs;
+
+  /// Library tools label for No entries
+  ///
+  /// In en, this message translates to:
+  /// **'No entries'**
+  String get toolsNoEntries;
+
+  /// Library tools label for Queued
+  ///
+  /// In en, this message translates to:
+  /// **'Queued'**
+  String get toolsQueued;
+
+  /// Library tools label for Running
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get toolsRunning;
+
+  /// Library tools label for Completed
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get toolsDone;
+
+  /// Library tools label for Paused
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get toolsPaused;
+
+  /// Library tools label for Failed
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get toolsError;
+
+  /// Library tools label for Canceled
+  ///
+  /// In en, this message translates to:
+  /// **'Canceled'**
+  String get toolsCanceled;
+
+  /// Library tools label for Manually added books
+  ///
+  /// In en, this message translates to:
+  /// **'Manually added books'**
+  String get toolsManual;
+
+  /// Library tools label for This rule can affect all files in this folder and its subfolders.
+  ///
+  /// In en, this message translates to:
+  /// **'This rule can affect all files in this folder and its subfolders.'**
+  String get toolsConfirmRule;
+
+  /// Library tools label for Remove filter rules
+  ///
+  /// In en, this message translates to:
+  /// **'Remove filter rules'**
+  String get toolsClearRules;
+
+  /// Library tools label for Keep server default
+  ///
+  /// In en, this message translates to:
+  /// **'Keep server default'**
+  String get toolsKeep;
+
+  /// Label for an item's reading status
+  ///
+  /// In en, this message translates to:
+  /// **'Reading status'**
+  String get fieldReadingStatus;
+
+  /// Label for the text field when creating a new reading status
+  ///
+  /// In en, this message translates to:
+  /// **'New status name'**
+  String get fieldNewReadingStatus;
+
+  /// Button label to create a new custom reading status
+  ///
+  /// In en, this message translates to:
+  /// **'Create status'**
+  String get actionCreateReadingStatus;
+
+  /// Message shown when the server returns no reading statuses
+  ///
+  /// In en, this message translates to:
+  /// **'No reading statuses available'**
+  String get statusNoStatusesAvailable;
+
+  /// Operation label used when loading reading statuses fails
+  ///
+  /// In en, this message translates to:
+  /// **'Loading reading statuses'**
+  String get operationLoadReadingStatuses;
+
+  /// Operation label used when changing an item's reading status fails
+  ///
+  /// In en, this message translates to:
+  /// **'Updating reading status'**
+  String get operationUpdateReadingStatus;
+
+  /// Operation label used when creating a reading status fails
+  ///
+  /// In en, this message translates to:
+  /// **'Creating reading status'**
+  String get operationCreateReadingStatus;
+
+  /// Label for the count of books currently in progress
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get statsInProgress;
+
+  /// Label for the count of books finished in the current year
+  ///
+  /// In en, this message translates to:
+  /// **'Finished this year'**
+  String get statsFinishedThisYear;
+
+  /// Message shown when the server returns no library statistics
+  ///
+  /// In en, this message translates to:
+  /// **'No statistics available'**
+  String get statusNoStatsAvailable;
+
+  /// Operation label used when loading library statistics fails
+  ///
+  /// In en, this message translates to:
+  /// **'Loading library statistics'**
+  String get operationLoadLibraryStats;
+
+  /// Section title for server invitations
+  ///
+  /// In en, this message translates to:
+  /// **'Invites'**
+  String get serverInvitesTitle;
+
+  /// Label for server image cache storage usage
+  ///
+  /// In en, this message translates to:
+  /// **'Image cache'**
+  String get serverStorageImageCache;
+
+  /// Label for stale server upload storage usage
+  ///
+  /// In en, this message translates to:
+  /// **'Stale uploads'**
+  String get serverStorageStaleUploads;
+
+  /// Label for the server anchor path
+  ///
+  /// In en, this message translates to:
+  /// **'Anchor path'**
+  String get serverPathAnchor;
+
+  /// Label for the server current data directory path
+  ///
+  /// In en, this message translates to:
+  /// **'Current data directory'**
+  String get serverPathDataDir;
+
+  /// Label for the source prefix in server path rewriting
+  ///
+  /// In en, this message translates to:
+  /// **'From path'**
+  String get serverPathRewriteFrom;
+
+  /// Label for the destination prefix in server path rewriting
+  ///
+  /// In en, this message translates to:
+  /// **'To path'**
+  String get serverPathRewriteTo;
+
+  /// Empty state shown when the user has not rated any books yet
+  ///
+  /// In en, this message translates to:
+  /// **'No ratings yet'**
+  String get accountRatingsEmpty;
+
+  /// Action label to merge multiple selected library items
+  ///
+  /// In en, this message translates to:
+  /// **'Merge items'**
+  String get actionMergeItems;
+
+  /// Dialog heading when merging selected library items
+  ///
+  /// In en, this message translates to:
+  /// **'Merge {count} items'**
+  String headingMergeItems(int count);
+
+  /// Confirmation message after merging duplicate items
+  ///
+  /// In en, this message translates to:
+  /// **'Items merged'**
+  String get statusItemsMerged;
+
+  /// Action label to enqueue batch transcoding on the server
+  ///
+  /// In en, this message translates to:
+  /// **'Transcode all books'**
+  String get toolsBatchTranscode;
+
+  /// Summary of a batch transcode request
+  ///
+  /// In en, this message translates to:
+  /// **'Enqueued: {enqueued} · Skipped: {skipped}'**
+  String toolsBatchTranscodeResult(int enqueued, int skipped);
+
+  /// Tab title in the item editor dialog and overflow menu action label for starting, restarting, cancelling, and reviewing read-aloud audio-to-text alignment on a book.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-aloud alignment'**
+  String get bookAlignment;
+
+  /// Action tile label in the Alignment tab that opens a dialog allowing users with processing permissions to review and include or exclude chapters and audio ranges during read-aloud alignment.
+  ///
+  /// In en, this message translates to:
+  /// **'Review alignment decisions'**
+  String get alignmentDecisions;
+
+  /// Action button label in the expandable Library files section on a book page. Copies externally referenced book files into the server's managed internal storage directory.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy to internal storage'**
+  String get copyBookInternal;
+
+  /// Action button label in the expandable Library files section on a book page. Upgrades an older EPUB 2 ebook asset to the EPUB 3 format on the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade to EPUB 3'**
+  String get upgradeBookEpub;
+
+  /// Subheading inside the expandable Library files section listing transcoded audio files generated by the server for the current book.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcoded audio'**
+  String get bookTranscoded;
+
+  /// Status detail label shown next to a transcoded audio file row when the server reports that the file is not currently present on disk.
+  ///
+  /// In en, this message translates to:
+  /// **'File unavailable'**
+  String get bookFileMissing;
+
+  /// Button label inside the Alignment tab of the item editor dialog that cancels an in-progress read-aloud alignment job for the current book.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel alignment'**
+  String get cancelBookAlignment;
+
+  /// Section heading in Library settings for managing home page and navigation sections that sync directly with the connected server.
+  ///
+  /// In en, this message translates to:
+  /// **'Server home and navigation'**
+  String get layoutServerHome;
+
+  /// Display title for the server-synced Getting started home page section (corresponds to the server section kind getStarted).
+  ///
+  /// In en, this message translates to:
+  /// **'Getting started'**
+  String get layoutStart;
+
+  /// Display title for the server-synced Featured books / hero home page section (corresponds to the server section kind hero).
+  ///
+  /// In en, this message translates to:
+  /// **'Featured books'**
+  String get layoutHero;
+
+  /// Display title for the server-synced Reading statistics home page section (corresponds to the server section kind stats).
+  ///
+  /// In en, this message translates to:
+  /// **'Reading statistics'**
+  String get layoutStats;
+
+  /// Display title for the server-synced Currently reading home page section (corresponds to the server section kind currentlyReading).
+  ///
+  /// In en, this message translates to:
+  /// **'Currently reading'**
+  String get layoutReading;
+
+  /// Display title for the server-synced Add section button entry on the home page (corresponds to the server section kind addSection).
+  ///
+  /// In en, this message translates to:
+  /// **'Add section button'**
+  String get layoutAdd;
+
+  /// Toggle title in Navigation settings on mobile devices. When enabled, the app replaces the bottom navigation bar with a burger menu button that opens a side drawer containing primary tabs and custom shelves.
+  ///
+  /// In en, this message translates to:
+  /// **'Side menu navigation on mobile'**
+  String get settingMobileNavigationDrawer;
+
+  /// Subtitle describing the Side menu navigation on mobile toggle in Navigation settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a side menu with custom shelves instead of the bottom navigation bar'**
+  String get settingMobileNavigationDrawerDescription;
+
+  /// Tooltip and accessibility label for the upward arrow button that moves a visible home page or navigation section one position earlier in the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get actionMoveUp;
+
+  /// Tooltip and accessibility label for the downward arrow button that moves a visible home page or navigation section one position later in the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get actionMoveDown;
+
+  /// Choice setting title in Library settings for accounts whose server does not provide native companion metadata. Controls whether yaabsa queries the public AudioSilo Meta API or a custom mirror for character guides and story recaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Companion metadata (AudioSilo Meta)'**
+  String get settingExternalCompanionMode;
+
+  /// Option label in the Companion metadata mode dialog that disables external metadata lookups completely.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settingExternalCompanionModeOff;
+
+  /// Option label in the Companion metadata mode dialog. When selected, yaabsa looks up companion metadata automatically when opening a book details screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Load on detail open'**
+  String get settingExternalCompanionModeOnDetailOpen;
+
+  /// Option label in the Companion metadata mode dialog. When selected, yaabsa always displays a collapsed Companion card on book details and only queries the API after the user expands it.
+  ///
+  /// In en, this message translates to:
+  /// **'Load when expanded'**
+  String get settingExternalCompanionModeOnExpand;
+
+  /// Setting title and dialog heading in Library settings for configuring the base URL of the AudioSilo Meta API or a self-hosted mirror.
+  ///
+  /// In en, this message translates to:
+  /// **'Companion metadata server URL'**
+  String get settingExternalCompanionBaseUrl;
+
+  /// Subtitle under the Companion metadata server URL setting in Library settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a custom audiosilo-meta mirror URL'**
+  String get settingExternalCompanionBaseUrlDescription;
+
+  /// Validation error shown in the Companion metadata server URL dialog when the entered URL is empty or invalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid http or https URL'**
+  String get externalCompanionInvalidUrl;
+
+  /// Title of the dialog where users manually search the AudioSilo Meta catalogue and pick the matching work for a book.
+  ///
+  /// In en, this message translates to:
+  /// **'Match companion metadata'**
+  String get workCompanionSearchTitle;
+
+  /// Tooltip and overflow menu label on book details for opening the manual companion metadata match dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Change companion match'**
+  String get workCompanionChangeMatch;
+
+  /// Button label and tooltip inside the Companion section and match dialog that dismisses the current match and stops automatic matching for this book.
+  ///
+  /// In en, this message translates to:
+  /// **'Not this book'**
+  String get workCompanionNotThisBook;
+
+  /// Snackbar confirmation shown after a user dismisses a companion metadata match on book details.
+  ///
+  /// In en, this message translates to:
+  /// **'Companion match dismissed for this book'**
+  String get workCompanionDismissedMessage;
+
+  /// Empty state text shown inside the expanded Companion card when no match was found or a previous match was dismissed.
+  ///
+  /// In en, this message translates to:
+  /// **'No companion metadata found for this book'**
+  String get workCompanionNoMatchFound;
+
+  /// Button label shown inside the empty Companion card that opens the manual search dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Search manually'**
+  String get workCompanionSearchManually;
+
+  /// Empty state message shown in the manual companion match dialog when a search returns no results.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching works found'**
+  String get workCompanionSearchNoResults;
+
+  /// Error message shown in the manual companion match dialog when the request to the metadata service fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not search companion metadata'**
+  String get workCompanionSearchError;
+
+  /// Title of the privacy confirmation dialog shown when switching external companion metadata from Off to an enabled mode in Library settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable companion metadata?'**
+  String get settingExternalCompanionPrivacyTitle;
+
+  /// Warning text inside the privacy confirmation dialog explaining that enabling external companion metadata sends book lookup requests to the configured metadata provider.
+  ///
+  /// In en, this message translates to:
+  /// **'When enabled, yaabsa sends book titles and identifiers to {host}. The provider of {host} could track your activity and see which books you have depending on when and what books you open.'**
+  String settingExternalCompanionPrivacyMessage(String host);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

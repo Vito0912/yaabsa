@@ -1,20 +1,23 @@
 import 'dart:async';
 
-import 'package:yaabsa/components/common/screen_refresh_indicator.dart';
+import 'package:backend_abs/api/library/stats/listening_sessions_page.dart';
+import 'package:backend_abs/api/library_items/playback_session.dart';
+import 'package:backend_abs/api/me/user.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
+import 'package:backend_core/backend_core.dart' show BackendListeningHistoryService;
 import 'package:dio/dio.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yaabsa/api/library/stats/listening_sessions_page.dart';
-import 'package:yaabsa/api/library_items/playback_session.dart';
-import 'package:yaabsa/api/me/user.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
+import 'package:yaabsa/components/common/screen_refresh_indicator.dart';
 import 'package:yaabsa/components/sessions/listening_session_editor_dialog.dart';
 import 'package:yaabsa/components/sessions/listening_session_list.dart';
+import 'package:yaabsa/components/sessions/listening_session_utils.dart';
 import 'package:yaabsa/components/sessions/listening_sessions_pagination_controls.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
-import 'package:yaabsa/util/logger.dart';
-import 'package:yaabsa/util/l10n.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
+import 'package:yaabsa/util/l10n.dart';
+import 'package:yaabsa/util/logger.dart';
 
 class CurrentUserListeningSessionsTab extends ConsumerStatefulWidget {
   const CurrentUserListeningSessionsTab({super.key});
@@ -36,19 +39,26 @@ class CurrentUserListeningSessionsTabState extends ConsumerState<CurrentUserList
   int _numPages = 1;
   int _totalSessions = 0;
   int _itemsPerPage = _defaultItemsPerPage;
+  List<String?> _pageCursors = <String?>[null];
 
   List<PlaybackSession> _sessions = <PlaybackSession>[];
   final Set<String> _selectedSessionIds = <String>{};
 
-  ABSApi? _api() {
-    return ref.read(absApiProvider);
-  }
+  ABSApi? _api() => ref.read(absApiProvider);
+
+  BackendListeningHistoryService? _historyService() => ref.read(activeBackendProvider)?.listeningHistory;
+
+  bool get _supportsDelete => ref.read(effectiveCapabilitiesProvider).backend.playback.supportsDeleteListeningSession;
 
   Future<void> refresh() async {
+    _pageCursors = <String?>[null];
+    if (_api() == null) {
+      _currentPage = 0;
+    }
     await _loadSessions();
   }
 
-  Future<ListeningSessionsPage> _getListeningSessionsPage({
+  Future<ListeningSessionsPage> _getAbsListeningSessionsPage({
     required ABSApi api,
     required String userId,
     required int page,
@@ -77,9 +87,10 @@ class CurrentUserListeningSessionsTabState extends ConsumerState<CurrentUserList
 
   Future<void> _loadSessions() async {
     final api = _api();
+    final historyService = _historyService();
     final currentUser = ref.read(currentUserProvider).value;
 
-    if (api == null || currentUser == null) {
+    if (currentUser == null || (api == null && historyService == null)) {
       setState(() {
         _isLoading = false;
       });
@@ -92,19 +103,47 @@ class CurrentUserListeningSessionsTabState extends ConsumerState<CurrentUserList
     });
 
     try {
-      final pageData = await _getListeningSessionsPage(api: api, userId: currentUser.id, page: _currentPage);
+      if (api != null) {
+        final pageData = await _getAbsListeningSessionsPage(api: api, userId: currentUser.id, page: _currentPage);
+        if (!mounted) {
+          return;
+        }
 
-      if (!mounted) {
-        return;
+        setState(() {
+          _sessions = pageData.sessions;
+          _selectedSessionIds.removeWhere((sessionId) => !_sessions.any((session) => session.id == sessionId));
+          _totalSessions = pageData.total ?? pageData.sessions.length;
+          _numPages = (pageData.numPages ?? 1) <= 0 ? 1 : pageData.numPages!;
+          _currentPage = pageData.page ?? _currentPage;
+        });
+      } else {
+        final cursor = _currentPage < _pageCursors.length ? _pageCursors[_currentPage] : null;
+        final paged = await historyService!.fetchListeningSessions(
+          page: _currentPage,
+          limit: _itemsPerPage,
+          cursor: cursor,
+        );
+        if (!mounted) {
+          return;
+        }
+
+        final mapped = paged.items
+            .map((record) => playbackSessionFromRecord(record, userId: currentUser.id))
+            .toList(growable: false);
+        if (paged.hasMore) {
+          storeNextSessionCursor(_pageCursors, currentPage: _currentPage, nextCursor: paged.nextCursor);
+        }
+
+        final computedTotal = paged.totalCount ?? ((_currentPage * _itemsPerPage) + mapped.length);
+        final computedPages = paged.hasMore ? _currentPage + 2 : (_currentPage + 1);
+
+        setState(() {
+          _sessions = mapped;
+          _selectedSessionIds.removeWhere((sessionId) => !_sessions.any((session) => session.id == sessionId));
+          _totalSessions = computedTotal;
+          _numPages = computedPages < 1 ? 1 : computedPages;
+        });
       }
-
-      setState(() {
-        _sessions = pageData.sessions;
-        _selectedSessionIds.removeWhere((sessionId) => !_sessions.any((session) => session.id == sessionId));
-        _totalSessions = pageData.total ?? pageData.sessions.length;
-        _numPages = (pageData.numPages ?? 1) <= 0 ? 1 : pageData.numPages!;
-        _currentPage = pageData.page ?? _currentPage;
-      });
     } catch (error, stackTrace) {
       logger(
         'Failed to load user listening sessions: $error\n$stackTrace',
@@ -116,7 +155,7 @@ class CurrentUserListeningSessionsTabState extends ConsumerState<CurrentUserList
       }
 
       setState(() {
-        _errorMessage = 'Failed to load listening sessions: $error';
+        _errorMessage = error.toString();
       });
     } finally {
       if (mounted) {
@@ -135,6 +174,7 @@ class CurrentUserListeningSessionsTabState extends ConsumerState<CurrentUserList
     setState(() {
       _itemsPerPage = itemsPerPage;
       _currentPage = 0;
+      _pageCursors = <String?>[null];
       _errorMessage = null;
       _selectedSessionIds.clear();
     });
@@ -153,12 +193,22 @@ class CurrentUserListeningSessionsTabState extends ConsumerState<CurrentUserList
   }
 
   bool _canDeleteSession(User currentUser, PlaybackSession session) {
-    return currentUser.permissions.delete || session.userId == currentUser.id;
+    if (!_supportsDelete) {
+      return false;
+    }
+    if (_api() != null) {
+      return currentUser.permissions.delete || session.userId == currentUser.id;
+    }
+    return _historyService() != null;
   }
 
   bool _canDeleteSelectedSessions(User currentUser) {
-    if (_selectedSessionIds.isEmpty) {
+    if (!_supportsDelete || _selectedSessionIds.isEmpty) {
       return false;
+    }
+
+    if (_api() == null) {
+      return _historyService() != null;
     }
 
     if (currentUser.permissions.delete) {
@@ -170,9 +220,23 @@ class CurrentUserListeningSessionsTabState extends ConsumerState<CurrentUserList
         .every((session) => session.userId == currentUser.id);
   }
 
-  Future<void> _bulkDeleteSelectedSessions(User currentUser) async {
+  Future<bool> _deleteSessionById(String sessionId) async {
     final api = _api();
-    if (api == null || _isBulkDeleting || !_canDeleteSelectedSessions(currentUser)) {
+    if (api != null) {
+      return api.getSessionApi().deleteSessionById(sessionId);
+    }
+
+    final historyService = _historyService();
+    if (historyService == null || !_supportsDelete) {
+      return false;
+    }
+
+    await historyService.deleteListeningSession(sessionId);
+    return true;
+  }
+
+  Future<void> _bulkDeleteSelectedSessions(User currentUser) async {
+    if (_isBulkDeleting || !_canDeleteSelectedSessions(currentUser)) {
       return;
     }
 
@@ -181,21 +245,7 @@ class CurrentUserListeningSessionsTabState extends ConsumerState<CurrentUserList
       return;
     }
 
-    final shouldDelete = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(context.l10n.sessionDeleteTitle),
-          content: Text(context.l10n.sessionDeletePrompt(selectedSessions.length)),
-          actions: [
-            TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(context.l10n.actionCancel)),
-            FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(context.l10n.actionDelete)),
-          ],
-        );
-      },
-    );
-
-    if (shouldDelete != true) {
+    if (!await confirmBulkDeleteSessions(context, selectedSessions.length) || !mounted) {
       return;
     }
 
@@ -209,7 +259,7 @@ class CurrentUserListeningSessionsTabState extends ConsumerState<CurrentUserList
 
     for (final session in selectedSessions) {
       try {
-        final deleted = await api.getSessionApi().deleteSessionById(session.id);
+        final deleted = await _deleteSessionById(session.id);
         if (deleted) {
           deletedCount += 1;
         } else {
@@ -274,11 +324,7 @@ class CurrentUserListeningSessionsTabState extends ConsumerState<CurrentUserList
 
   Future<void> _openSessionDialog(PlaybackSession session, User currentUser) async {
     final api = _api();
-    if (api == null) {
-      return;
-    }
-
-    final canEdit = session.userId == currentUser.id;
+    final canEdit = api != null && session.userId == currentUser.id;
     final canDelete = _canDeleteSession(currentUser, session);
 
     final changed = await showListeningSessionEditorDialog(
@@ -292,11 +338,7 @@ class CurrentUserListeningSessionsTabState extends ConsumerState<CurrentUserList
               return true;
             }
           : null,
-      onDelete: canDelete
-          ? () async {
-              return api.getSessionApi().deleteSessionById(session.id);
-            }
-          : null,
+      onDelete: canDelete ? () => _deleteSessionById(session.id) : null,
     );
 
     if (changed == true && mounted) {
@@ -307,6 +349,7 @@ class CurrentUserListeningSessionsTabState extends ConsumerState<CurrentUserList
   @override
   Widget build(BuildContext context) {
     final currentUserAsync = ref.watch(currentUserProvider);
+    final supportsDelete = ref.watch(effectiveCapabilitiesProvider).backend.playback.supportsDeleteListeningSession;
 
     return currentUserAsync.when(
       data: (currentUser) {
@@ -323,6 +366,8 @@ class CurrentUserListeningSessionsTabState extends ConsumerState<CurrentUserList
 
         if (_activeUserId != currentUser.id) {
           _activeUserId = currentUser.id;
+          _currentPage = 0;
+          _pageCursors = <String?>[null];
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) {
               return;
@@ -336,11 +381,11 @@ class CurrentUserListeningSessionsTabState extends ConsumerState<CurrentUserList
         }
 
         return ScreenRefreshIndicator(
-          onRefresh: _loadSessions,
+          onRefresh: refresh,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(0, 12, 0, 24),
-            children: [
+            padding: EdgeInsets.fromLTRB(0, 12, 0, 24 + MediaQuery.paddingOf(context).bottom),
+            children: <Widget>[
               if (_errorMessage != null && _errorMessage!.isNotEmpty)
                 centeredContent(
                   Padding(
@@ -379,12 +424,12 @@ class CurrentUserListeningSessionsTabState extends ConsumerState<CurrentUserList
                     child: YaabsaLinearProgressIndicator(minHeight: 2),
                   ),
                 ),
-              if (_selectedSessionIds.isNotEmpty)
+              if (supportsDelete && _selectedSessionIds.isNotEmpty)
                 centeredContent(
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Row(
-                      children: [
+                      children: <Widget>[
                         Text(context.l10n.selectedCount(_selectedSessionIds.length)),
                         const Spacer(),
                         FilledButton.icon(
@@ -409,9 +454,9 @@ class CurrentUserListeningSessionsTabState extends ConsumerState<CurrentUserList
               centeredContent(
                 ListeningSessionTable(
                   sessions: _sessions,
-                  showSelection: true,
+                  showSelection: supportsDelete,
                   selectedSessionIds: _selectedSessionIds,
-                  onSelectionChanged: _onSessionSelectionChanged,
+                  onSelectionChanged: supportsDelete ? _onSessionSelectionChanged : null,
                   onSessionTap: (session) async {
                     await _openSessionDialog(session, currentUser);
                   },

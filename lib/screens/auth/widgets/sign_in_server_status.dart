@@ -1,13 +1,21 @@
+import 'package:backend_core/backend_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yaabsa/util/l10n.dart';
-import 'package:yaabsa/api/me/status.dart';
+import 'package:backend_abs/api/me/status.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
 
 class SignInServerStatus extends StatelessWidget {
-  const SignInServerStatus({super.key, required this.isLoading, required this.status, required this.error});
+  const SignInServerStatus({
+    super.key,
+    required this.isLoading,
+    required this.status,
+    this.probeResult,
+    required this.error,
+  });
 
   final bool isLoading;
   final ServerStatus? status;
+  final ServerProbeResult? probeResult;
   final String? error;
 
   @override
@@ -32,15 +40,26 @@ class SignInServerStatus extends StatelessWidget {
       );
     }
 
-    if (status != null) {
+    if (status != null || probeResult != null) {
+      final isUnsupported = probeResult != null && !probeResult!.isVersionSupported;
+      final minVersion = probeResult?.minimumSupportedVersion?.trim();
+      final label = isUnsupported && minVersion != null && minVersion.isNotEmpty
+          ? '${_buildLabel()} · ${context.l10n.serverVersionRequired(minVersion)}'
+          : _buildLabel();
       return Row(
         children: [
-          Icon(Icons.check_circle_rounded, size: 16, color: colorScheme.primary),
+          Icon(
+            isUnsupported ? Icons.cancel_rounded : Icons.check_circle_rounded,
+            size: 16,
+            color: isUnsupported ? colorScheme.error : colorScheme.primary,
+          ),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
-              status!.serverVersion,
-              style: textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
+              label,
+              style: textTheme.bodySmall?.copyWith(
+                color: isUnsupported ? colorScheme.error : colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
         ],
@@ -52,5 +71,18 @@ class SignInServerStatus extends StatelessWidget {
     }
 
     return const SizedBox.shrink();
+  }
+
+  String _buildLabel() {
+    if (probeResult != null) {
+      final version = probeResult!.serverVersion?.trim();
+      if (version != null && version.isNotEmpty) {
+        return '${probeResult!.displayName} $version';
+      }
+
+      return probeResult!.displayName;
+    }
+
+    return status!.serverVersion;
   }
 }

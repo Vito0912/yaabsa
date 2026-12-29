@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
 import 'package:yaabsa/components/common/book_editor_sheet.dart';
 import 'package:yaabsa/components/common/list_management_dialogs.dart';
 

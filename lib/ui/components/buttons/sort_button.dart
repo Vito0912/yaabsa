@@ -10,6 +10,8 @@ class YaabsaSortButton extends StatelessWidget {
     required this.iconOnly,
     this.isLoading = false,
     this.maxLabelCharacters = 30,
+    this.backgroundColor,
+    this.alignment,
   });
 
   final String label;
@@ -18,11 +20,16 @@ class YaabsaSortButton extends StatelessWidget {
   final bool iconOnly;
   final bool isLoading;
   final int maxLabelCharacters;
+  final Color? backgroundColor;
+  final AlignmentGeometry? alignment;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final buttonStyle = ButtonStyle(
+      alignment: alignment,
+      backgroundColor: backgroundColor == null ? null : WidgetStatePropertyAll(backgroundColor),
+      side: backgroundColor == null ? null : WidgetStatePropertyAll(BorderSide(color: colorScheme.outlineVariant)),
       foregroundColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.disabled)) {
           return colorScheme.onSurface.withValues(alpha: 0.38);

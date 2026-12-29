@@ -114,7 +114,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(loads, 1);
 
-    await tester.tap(find.text('Save changes'));
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(savedOriginal, hasLength(10));
     expect(savedSelected, {'0', '6'});

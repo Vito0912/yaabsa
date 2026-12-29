@@ -1,13 +1,13 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:yaabsa/api/library/library.dart';
-import 'package:yaabsa/api/library/personalized_library.dart';
-import 'package:yaabsa/api/me/media_progress.dart';
-import 'package:yaabsa/api/library/request/library_filter.dart';
-import 'package:yaabsa/api/library/request/library_items_request.dart';
-import 'package:yaabsa/api/library_items/episode.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/list/playlist_item.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_core/backend_core.dart' hide LibraryFilter, LibraryFilterGroup;
+import 'package:backend_abs/api/library/personalized_library.dart';
+import 'package:backend_abs/api/me/media_progress.dart';
+import 'package:backend_abs/api/library/request/library_filter.dart';
+import 'package:backend_abs/api/library/request/library_items_request.dart';
+import 'package:backend_abs/api/library_items/episode.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/list/playlist_item.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
 import 'package:yaabsa/models/queue_source.dart';
 import 'package:yaabsa/provider/common/library_item_provider.dart';
 import 'package:yaabsa/provider/common/media_progress_provider.dart';
@@ -33,7 +33,7 @@ class QueueSourceRepository {
   final Map<String, int?> _sourceRevisionCache = <String, int?>{};
   final Map<String, Future<_ExpandedSourceResult>> _expandedSourceRequests = <String, Future<_ExpandedSourceResult>>{};
   final Map<String, Future<PersonalizedLibrary?>> _personalizedRequests = {};
-  final Map<String, Future<List<Library>>> _libraryRequests = {};
+  final Map<String, Future<List<MediaLibrary>>> _libraryRequests = {};
   int _cacheGeneration = 0;
 
   void clearCache() {

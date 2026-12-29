@@ -1,21 +1,14 @@
+import 'package:backend_core/backend_core.dart' show CoverAsset;
 import 'package:material_ui/material_ui.dart';
 import 'package:yaabsa/components/common/additional_information_text.dart';
 import 'package:yaabsa/components/common/author_card.dart';
 import 'package:yaabsa/util/library_view_subtitles.dart';
 
 class AuthorGridCard extends StatelessWidget {
-  const AuthorGridCard({
-    super.key,
-    required this.authorId,
-    required this.name,
-    this.imagePath,
-    this.subtitle,
-    this.onTap,
-  });
+  const AuthorGridCard({super.key, required this.name, this.image, this.subtitle, this.onTap});
 
-  final String authorId;
   final String name;
-  final String? imagePath;
+  final CoverAsset? image;
   final LibraryViewSubtitle? subtitle;
   final VoidCallback? onTap;
 
@@ -32,13 +25,7 @@ class AuthorGridCard extends StatelessWidget {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final imageSize = constraints.maxWidth;
-                return AuthorImage(
-                  authorId: authorId,
-                  imagePath: imagePath,
-                  width: imageSize,
-                  height: imageSize,
-                  borderRadius: 16,
-                );
+                return AuthorImage(image: image, width: imageSize, height: imageSize, borderRadius: 16);
               },
             ),
           ),

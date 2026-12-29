@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
 import 'package:yaabsa/features/upload/item_upload_destination.dart';
 import 'package:yaabsa/ui/previews/preview_fixtures.dart';
 

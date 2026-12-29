@@ -1,7 +1,11 @@
+import 'dart:async';
+
+import 'package:backend_core/backend_core.dart' show ListeningSessionRecord;
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/components/common/scroll_to_top_button.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
@@ -31,6 +35,8 @@ class _PlayHistoryLocalTabState extends ConsumerState<PlayHistoryLocalTab> {
   AppDatabase? _historyDatabase;
   String? _historyUserId;
   int? _pendingEntryId;
+  List<ListeningSessionRecord> _remoteHistory = const <ListeningSessionRecord>[];
+  String? _loadedRemoteKey;
 
   @override
   void didUpdateWidget(covariant PlayHistoryLocalTab oldWidget) {
@@ -38,7 +44,92 @@ class _PlayHistoryLocalTabState extends ConsumerState<PlayHistoryLocalTab> {
     if (oldWidget.itemId != widget.itemId || oldWidget.episodeId != widget.episodeId) {
       _historyStream = null;
       _expandedGroupIds.clear();
+      _remoteHistory = const <ListeningSessionRecord>[];
+      _loadedRemoteKey = null;
     }
+  }
+
+  void _ensureRemoteHistoryLoaded(String userId) {
+    final key = '$userId|${widget.itemId}';
+    if (_loadedRemoteKey == key) {
+      return;
+    }
+
+    final isAbs = ref.read(absApiProvider) != null;
+    final supportsHistory = ref.read(effectiveCapabilitiesProvider).backend.playback.supportsListeningSessionsHistory;
+    final listeningHistory = ref.read(activeBackendProvider)?.listeningHistory;
+    if (isAbs || !supportsHistory || listeningHistory == null) {
+      return;
+    }
+
+    _loadedRemoteKey = key;
+    unawaited(
+      listeningHistory
+          .fetchItemListeningSessions(widget.itemId, limit: 200)
+          .then((page) {
+            if (!mounted || _loadedRemoteKey != key) {
+              return;
+            }
+            setState(() {
+              _remoteHistory = page.items;
+            });
+          })
+          .catchError((Object _) {}),
+    );
+  }
+
+  List<PlayerHistoryEntry> _mergeWithRemoteHistory(List<PlayerHistoryEntry> local, {required String userId}) {
+    if (_remoteHistory.isEmpty) {
+      return local;
+    }
+
+    const dedupeWindowMs = 2 * 60 * 1000;
+    final merged = <PlayerHistoryEntry>[...local];
+
+    bool hasLocalNear(String type, int timestampMs) {
+      for (final entry in local) {
+        if (entry.type == type && (entry.created.millisecondsSinceEpoch - timestampMs).abs() <= dedupeWindowMs) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    for (var index = 0; index < _remoteHistory.length; index++) {
+      final span = _remoteHistory[index];
+      final startedAt = span.startedAtEpochMs;
+      if (startedAt != null && !hasLocalNear(PlayerHistoryType.play.name, startedAt)) {
+        merged.add(
+          PlayerHistoryEntry(
+            id: -(index * 2 + 1),
+            userId: userId,
+            itemId: widget.itemId,
+            episodeId: widget.episodeId,
+            type: PlayerHistoryType.play.name,
+            created: DateTime.fromMillisecondsSinceEpoch(startedAt),
+            currentTime: span.startPositionSeconds,
+          ),
+        );
+      }
+
+      final endedAt = span.endedAtEpochMs;
+      if (endedAt != null && !hasLocalNear(PlayerHistoryType.pause.name, endedAt)) {
+        merged.add(
+          PlayerHistoryEntry(
+            id: -(index * 2 + 2),
+            userId: userId,
+            itemId: widget.itemId,
+            episodeId: widget.episodeId,
+            type: PlayerHistoryType.pause.name,
+            created: DateTime.fromMillisecondsSinceEpoch(endedAt),
+            currentTime: span.endPositionSeconds,
+          ),
+        );
+      }
+    }
+
+    merged.sort((a, b) => b.created.compareTo(a.created));
+    return merged;
   }
 
   @override
@@ -74,6 +165,8 @@ class _PlayHistoryLocalTabState extends ConsumerState<PlayHistoryLocalTab> {
       );
     }
 
+    _ensureRemoteHistoryLoaded(user.id);
+
     return StreamBuilder<List<PlayerHistoryEntry>>(
       key: ValueKey((database, user.id, widget.itemId, widget.episodeId)),
       stream: _historyStream,
@@ -88,7 +181,8 @@ class _PlayHistoryLocalTabState extends ConsumerState<PlayHistoryLocalTab> {
         if (!snapshot.hasData) {
           return const Center(child: YaabsaCircularProgressIndicator());
         }
-        return _buildHistory(context, snapshot.data!);
+        final merged = _mergeWithRemoteHistory(snapshot.data!, userId: user.id);
+        return _buildHistory(context, merged);
       },
     );
   }

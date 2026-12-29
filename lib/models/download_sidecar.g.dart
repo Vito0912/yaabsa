@@ -12,6 +12,7 @@ _DownloadSidecar _$DownloadSidecarFromJson(Map<String, dynamic> json) => _Downlo
   episodeId: json['episodeId'] as String?,
   libraryId: json['libraryId'] as String?,
   userId: json['userId'] as String,
+  backendType: json['backendType'] as String?,
   serverId: json['serverId'] as String?,
   serverUrl: json['serverUrl'] as String?,
   serverHost: json['serverHost'] as String?,
@@ -19,6 +20,7 @@ _DownloadSidecar _$DownloadSidecarFromJson(Map<String, dynamic> json) => _Downlo
   serverSsl: json['serverSsl'] as bool?,
   title: json['title'] as String?,
   fileInode: json['fileInode'] as String?,
+  fileId: json['fileId'] as String?,
   fileIndex: (json['fileIndex'] as num).toInt(),
   fileKind: json['fileKind'] as String,
   fileName: json['fileName'] as String?,
@@ -30,6 +32,7 @@ _DownloadSidecar _$DownloadSidecarFromJson(Map<String, dynamic> json) => _Downlo
   fileSize: (json['fileSize'] as num?)?.toInt(),
   track: json['track'] == null ? null : InternalTrack.fromJson(json['track'] as Map<String, dynamic>),
   itemSnapshot: json['itemSnapshot'] as Map<String, dynamic>?,
+  mediaItemSnapshot: json['mediaItemSnapshot'] as Map<String, dynamic>?,
   episodeSnapshot: json['episodeSnapshot'] as Map<String, dynamic>?,
 );
 
@@ -39,6 +42,7 @@ Map<String, dynamic> _$DownloadSidecarToJson(_DownloadSidecar instance) => <Stri
   'episodeId': instance.episodeId,
   'libraryId': instance.libraryId,
   'userId': instance.userId,
+  'backendType': instance.backendType,
   'serverId': instance.serverId,
   'serverUrl': instance.serverUrl,
   'serverHost': instance.serverHost,
@@ -46,6 +50,7 @@ Map<String, dynamic> _$DownloadSidecarToJson(_DownloadSidecar instance) => <Stri
   'serverSsl': instance.serverSsl,
   'title': instance.title,
   'fileInode': instance.fileInode,
+  'fileId': instance.fileId,
   'fileIndex': instance.fileIndex,
   'fileKind': instance.fileKind,
   'fileName': instance.fileName,
@@ -57,5 +62,6 @@ Map<String, dynamic> _$DownloadSidecarToJson(_DownloadSidecar instance) => <Stri
   'fileSize': instance.fileSize,
   'track': instance.track,
   'itemSnapshot': instance.itemSnapshot,
+  'mediaItemSnapshot': instance.mediaItemSnapshot,
   'episodeSnapshot': instance.episodeSnapshot,
 };

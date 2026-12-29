@@ -1,3 +1,5 @@
+import 'package:yaabsa/backend/backend_model_adapters.dart';
+
 import 'dart:convert';
 
 import 'package:drift/drift.dart' show DatabaseConnection;
@@ -10,7 +12,7 @@ import 'package:yaabsa/ui/previews/preview_fixtures.dart';
 import 'package:yaabsa/util/library_shortcut_preferences.dart';
 
 void main() {
-  final libraries = previewShortcutLibraries();
+  final libraries = previewShortcutLibraries().map((library) => library.toMediaLibrary(backendType: 'abs')).toList();
 
   test('defaults follow picker order and never publish more than three', () {
     expect(selectShortcutLibraries(libraries, null), libraries.take(3));

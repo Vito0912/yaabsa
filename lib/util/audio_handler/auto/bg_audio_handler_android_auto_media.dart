@@ -449,7 +449,7 @@ extension _BGAudioHandlerAndroidAutoMedia on BGAudioHandler {
       return null;
     }
 
-    final coverUri = api.getLibraryItemApi().getCoverUri(itemId, item: item);
+    final coverUri = api.getLibraryItemApi().getResolvedCoverUri(itemId, item: item);
     final scheme = coverUri.scheme.toLowerCase();
     if (scheme != 'http' && scheme != 'https') {
       return _wrapContentUri(coverUri);

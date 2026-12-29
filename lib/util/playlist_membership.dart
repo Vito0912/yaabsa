@@ -1,4 +1,4 @@
-import 'package:yaabsa/api/list/playlist.dart';
+import 'package:backend_abs/api/list/playlist.dart';
 
 enum PlaylistMembership { present, absent, unknown }
 

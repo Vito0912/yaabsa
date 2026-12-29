@@ -1,7 +1,11 @@
+import 'package:backend_core/backend_core.dart' show CoverAsset, MediaBookmark;
+import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yaabsa/provider/player/user_bookmarks_provider.dart';
+import 'package:yaabsa/screens/player/bookmarks_sheet.dart';
 import 'package:material_3_expressive/material_3_expressive.dart' show M3ESlider;
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/me/bookmark.dart';
 import 'package:yaabsa/screens/player/components/bookmark_card.dart';
 import 'package:yaabsa/components/player/common/skip_button.dart';
 import 'package:yaabsa/components/player/common/volume_slider_panel.dart';
@@ -48,6 +52,34 @@ void main() {
     expect(enlarged, isNot(initial));
     expect((enlarged as ResizeImage).width, greaterThanOrEqualTo(400));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('player requests authenticated backend artwork without a legacy cover URL', (tester) async {
+    const cover = CoverAsset(
+      uri: 'https://covers.example.test/library/cover',
+      headers: {'Authorization': 'Bearer fixture-token'},
+    );
+    final media = previewInternalMedia().copyWith(cover: null, coverAsset: cover);
+
+    await tester.pumpWidget(
+      YaabsaPreviewApp(
+        child: SizedBox(
+          width: 240,
+          height: 280,
+          child: PlayerCoverComponent(api: null, media: media),
+        ),
+      ),
+    );
+
+    final image = find.descendant(of: find.byType(PlayerCoverComponent), matching: find.byType(Image));
+    final resized = tester.widget<Image>(image).image as ResizeImage;
+    final provider = resized.imageProvider as CachedNetworkImageProvider;
+    expect(provider.url, cover.uri);
+    expect(provider.headers, cover.headers);
+
+    final notification = media.toMediaItem();
+    expect(notification.artUri, Uri.parse(cover.uri));
+    expect(notification.artHeaders, cover.headers);
   });
 
   testWidgets('skip button presentation keeps disabled and actionable states', (tester) async {
@@ -119,7 +151,7 @@ void main() {
   testWidgets('bookmark card supports playback, selection, and busy states', (tester) async {
     var seekCount = 0;
     var selectionCount = 0;
-    const bookmark = Bookmark(libraryItemId: 'preview-book', title: 'A note', time: 900, createdAt: 0);
+    const bookmark = MediaBookmark(itemId: 'preview-book', title: 'A note', timeSeconds: 900, createdAtEpochMs: 0);
 
     await tester.pumpWidget(
       YaabsaPreviewApp(
@@ -215,6 +247,25 @@ void main() {
     expect(find.text('Sleep timer'), findsOneWidget);
     expect(find.text('Queue'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('bookmarks sheet displays positioned and unpositioned bookmarks', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [userBookmarksProvider.overrideWith(_BookmarkFixture.new)],
+        child: const YaabsaPreviewApp(
+          child: PlayerBookmarksSheet(itemId: 'book-1', itemTitle: 'The book', embedded: true),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final timed = tester.getTopLeft(find.text('Earlier bookmark'));
+    final bookmark = tester.getTopLeft(find.text('My bookmark'));
+    final untimed = tester.getTopLeft(find.text('Unpositioned bookmark'));
+    expect(timed.dy, lessThan(bookmark.dy));
+    expect(bookmark.dy, lessThan(untimed.dy));
+    expect(find.text('Add note'), findsNothing);
   });
 
   testWidgets('queue and chapter presentations keep selection and action behavior', (tester) async {
@@ -319,4 +370,18 @@ void main() {
     expect(activeWord.style?.color, Colors.deepPurple);
     expect(tester.takeException(), isNull);
   });
+}
+
+class _BookmarkFixture extends UserBookmarksNotifier {
+  @override
+  Future<List<MediaBookmark>> build() async {
+    return const [
+      MediaBookmark(itemId: 'book-1', timeSeconds: 30, title: 'Earlier bookmark'),
+      MediaBookmark(itemId: 'book-1', timeSeconds: 60, title: 'My bookmark'),
+      MediaBookmark(itemId: 'book-1', timeSeconds: 0, title: 'Unpositioned bookmark'),
+    ];
+  }
+
+  @override
+  Future<void> refresh() async {}
 }

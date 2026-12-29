@@ -8,7 +8,7 @@ import 'package:flutter/services.dart' show SystemNavigator;
 import 'package:flutter/widgets.dart' show AppLifecycleListener, WidgetsBinding;
 import 'package:screen_retriever/screen_retriever.dart';
 import 'package:window_manager/window_manager.dart';
-import 'package:yaabsa/api/json/value_parsers.dart';
+import 'package:backend_http/backend_http.dart';
 import 'package:yaabsa/database/settings_manager.dart';
 import 'package:yaabsa/util/handler/close_desktop_window.dart';
 import 'package:yaabsa/util/logger.dart';

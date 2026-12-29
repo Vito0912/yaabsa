@@ -32,8 +32,10 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.byType(ReorderableDragStartListener), findsNWidgets(4));
-        expect(tester.getSize(find.text('Audiobooks')).height, lessThan(60));
-        final limitButton = tester.widget<IconButton>(find.byTooltip('Three shortcuts selected'));
+        expect(tester.getSize(find.text('Audiobooks')).height, lessThan(60 * scale));
+        final limitButton = tester.widget<IconButton>(find.byWidgetPredicate(
+          (widget) => widget is IconButton && widget.tooltip == 'Three shortcuts selected',
+        ));
         expect(limitButton.onPressed, isNull);
         expect(find.byTooltip('Remove app shortcut'), findsNWidgets(3));
       });

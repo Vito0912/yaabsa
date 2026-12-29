@@ -1,42 +1,57 @@
 import 'package:yaabsa/provider/core/server_reachability_provider.dart';
+import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/util/logger.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class ABSInterceptor extends Interceptor {
-  final ProviderContainer container;
+  const ABSInterceptor(this.container, {required this.ownerUserId});
 
-  const ABSInterceptor(this.container);
+  final ProviderContainer container;
+  final String ownerUserId;
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    if (_isConnectivityFailure(err)) {
-      final wasReachable = container.read(serverReachabilityProvider);
-      if (wasReachable) {
-        logger(
-          'Marking server unreachable from interceptor due to ${err.type}.',
-          tag: 'ABSInterceptor',
-          level: InfoLevel.debug,
-        );
-        container.read(serverReachabilityProvider.notifier).setUnreachable();
-      }
+    if (_isConnectivityFailure(err) && _isCurrentServerRequest(err.requestOptions)) {
+      container.read(serverReachabilityProvider.notifier).reportConnectionFailure();
     }
-    return handler.next(err);
+    handler.next(err);
   }
 
   @override
   void onResponse(Response response, ResponseInterceptorHandler handler) {
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      if (!container.read(serverReachabilityProvider)) {
-        logger(
-          'Marking server reachable from interceptor due to ${response.requestOptions.uri}.',
-          tag: 'ABSInterceptor',
-          level: InfoLevel.debug,
-        );
-        container.read(serverReachabilityProvider.notifier).setReachable();
-      }
+    final status = response.statusCode;
+    if (status != null &&
+        status >= 200 &&
+        status < 300 &&
+        response.extra['yaabsaFromCache'] != true &&
+        _isCurrentServerRequest(response.requestOptions)) {
+      container.read(serverReachabilityProvider.notifier).reportSuccessfulResponse();
     }
-    return handler.next(response);
+    handler.next(response);
+  }
+
+  bool _isCurrentServerRequest(RequestOptions options) {
+    final user = container.read(currentUserProvider).value;
+    final url = user?.server?.url;
+    if (user?.id != ownerUserId || url == null) {
+      return false;
+    }
+
+    final serverUri = Uri.tryParse(url);
+    final requestBaseUri = Uri.tryParse(options.baseUrl);
+    final requestUri = options.uri;
+    if (serverUri == null || requestBaseUri == null) {
+      return false;
+    }
+
+    return _sameServerOrigin(serverUri, requestUri) &&
+        _sameServerOrigin(serverUri, requestBaseUri) &&
+        serverUri.path.replaceFirst(RegExp(r'/+$'), '') == requestBaseUri.path.replaceFirst(RegExp(r'/+$'), '');
+  }
+
+  bool _sameServerOrigin(Uri left, Uri right) {
+    return left.scheme == right.scheme && left.host == right.host && left.port == right.port;
   }
 
   @override

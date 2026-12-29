@@ -208,8 +208,8 @@ class SettingsChoicePresentation<T> extends StatelessWidget {
         color: colorScheme.onSurfaceVariant.withValues(alpha: isEnabled ? 0.6 : 0.38),
       ),
       onTap: isEnabled
-          ? () {
-              showDialog<void>(
+          ? () async {
+              final selected = await showDialog<T>(
                 context: context,
                 builder: (dialogContext) {
                   return _SettingsChoiceDialog<T>(
@@ -219,12 +219,17 @@ class SettingsChoicePresentation<T> extends StatelessWidget {
                     selectedValue: safeValue,
                     searchable: searchable,
                     onSelected: (nextValue) {
-                      onChanged?.call(nextValue);
-                      Navigator.of(dialogContext).pop();
+                      Navigator.of(dialogContext).pop(nextValue);
                     },
                   );
                 },
               );
+
+              if (!context.mounted || selected == null) {
+                return;
+              }
+
+              onChanged?.call(selected);
             }
           : null,
     );

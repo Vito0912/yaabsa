@@ -48,6 +48,12 @@ mixin _PlaylistMembershipMutations on _$PlaylistsNotifier {
       throw Exception('Reload playlists before editing.');
     }
     final currentById = {for (final item in loaded.items) item.id: item};
+    for (final edit in changes.entries) {
+      final current = currentById[edit.key];
+      if (current != null && !canEditPlaylistMembership(current, ref.read(currentUserProvider).value?.id)) {
+        throw Exception('Playlist editing is not allowed.');
+      }
+    }
     try {
       if (hasRemovals) {
         final validationRevision = membershipRevision;

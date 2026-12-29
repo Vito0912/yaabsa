@@ -1,3 +1,4 @@
+import 'package:yaabsa/backend/backend_model_adapters.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -8,13 +9,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library/library.dart';
-import 'package:yaabsa/api/library/library_settings.dart';
-import 'package:yaabsa/api/library/request/library_filter.dart';
-import 'package:yaabsa/api/library/request/library_sort.dart';
-import 'package:yaabsa/api/me/permissions.dart';
-import 'package:yaabsa/api/me/user.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/library/library.dart';
+import 'package:backend_abs/api/library/library_settings.dart';
+import 'package:backend_abs/api/library/request/library_filter.dart';
+import 'package:backend_abs/api/library/request/library_sort.dart';
+import 'package:backend_abs/api/me/permissions.dart';
+import 'package:backend_abs/api/me/user.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
 import 'package:yaabsa/components/app/library/library_filter_toolbar.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/database/settings_manager.dart';
@@ -62,7 +63,7 @@ void main() {
         appDatabaseProvider.overrideWithValue(db),
         currentUserProvider.overrideWith((_) => Stream.value(_user(userId))),
         absApiProvider.overrideWithValue(server.api),
-        if (library != null) selectedLibraryProvider.overrideWithValue(library),
+        if (library != null) selectedLibraryProvider.overrideWithValue(library.toMediaLibrary(backendType: 'abs')),
       ],
     );
     addTearDown(container.dispose);
@@ -189,7 +190,7 @@ void main() {
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
         currentUserProvider.overrideWith((_) => users.stream),
-        selectedLibraryProvider.overrideWithValue(_books),
+        selectedLibraryProvider.overrideWithValue(_books.toMediaLibrary(backendType: 'abs')),
         absApiProvider.overrideWithValue(server.api),
       ],
     );
@@ -368,7 +369,7 @@ void main() {
           appDatabaseProvider.overrideWithValue(db),
           absApiProvider.overrideWithValue(server.api),
           currentUserProvider.overrideWith((_) => users.stream),
-          selectedLibraryProvider.overrideWithValue(_books),
+          selectedLibraryProvider.overrideWithValue(_books.toMediaLibrary(backendType: 'abs')),
           libraryFilterDataProvider('books').overrideWith((_) => null),
           serverStatusProvider.overrideWith((_) => Stream.value(true)),
         ],

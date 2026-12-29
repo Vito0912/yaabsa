@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:yaabsa/api/library/library.dart';
+import 'package:backend_core/backend_core.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/provider/common/library_provider.dart';
@@ -21,7 +21,7 @@ class LibraryShortcutIds extends _$LibraryShortcutIds {
     return db.watchUserSetting(userId, libraryShortcutIdsKey).map((entry) => decodeLibraryShortcutIds(entry?.value));
   }
 
-  Future<void> toggle({required String libraryId, required List<Library> libraries}) async {
+  Future<void> toggle({required String libraryId, required List<MediaLibrary> libraries}) async {
     final db = ref.read(appDatabaseProvider);
     await db.transaction(() async {
       final entry = await db.getUserSetting(userId, libraryShortcutIdsKey);
@@ -64,9 +64,13 @@ LibraryShortcutUpdate? libraryShortcutPublication(Ref ref) {
     return (account: id, scope: scope, libraries: null);
   }
 
-  final libraries = selectShortcutLibraries(ordered.value ?? const [], preferences.value);
+  final libraries = selectShortcutLibraries(ordered.value ?? const <MediaLibrary>[], preferences.value);
   final labels = libraries.map((library) {
-    return (id: library.id, name: library.name.trim(), icon: libraryIconResourceName(library.icon));
+    return (
+      id: library.id,
+      name: library.name.trim(),
+      icon: libraryIconResourceName(library.iconHint ?? 'audiobookshelf'),
+    );
   }).toList();
   return (account: id, scope: scope, libraries: labels);
 }

@@ -1,7 +1,8 @@
+import 'package:yaabsa/backend/backend_model_adapters.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/library_items/request/quick_match_library_item_options.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/request/quick_match_library_item_options.dart';
 import 'package:yaabsa/components/app/item/match/quick_match_options_dialog.dart';
 import 'package:yaabsa/provider/common/library_item_provider.dart';
 import 'package:yaabsa/provider/common/library_provider.dart';
@@ -74,13 +75,13 @@ Future<void> quickMatchSingleItem({
 }
 
 String? _resolveLibraryDefaultProvider({required WidgetRef ref, required String? libraryId}) {
-  final selectedLibrary = ref.read(selectedLibraryProvider);
+  final selectedLibrary = ref.read(selectedAbsLibraryProvider);
   if (libraryId != null && selectedLibrary?.id == libraryId && selectedLibrary?.provider.trim().isNotEmpty == true) {
     return selectedLibrary?.provider;
   }
 
   if (libraryId != null) {
-    final userLibraries = ref.read(userLibrariesProvider).value;
+    final userLibraries = ref.read(userLibrariesProvider).value?.map((library) => library.toLegacyLibrary());
     if (userLibraries != null) {
       for (final library in userLibraries) {
         if (library.id != libraryId || library.provider.trim().isEmpty) {

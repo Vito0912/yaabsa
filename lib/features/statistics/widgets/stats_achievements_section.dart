@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library/stats/user_listening_stats.dart';
+import 'package:backend_abs/api/library/stats/user_listening_stats.dart';
 import 'package:yaabsa/models/advanced_listening_analytics_state.dart';
 import 'package:yaabsa/screens/main/stats/stats_formatters.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';

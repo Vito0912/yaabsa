@@ -1,17 +1,20 @@
+import 'package:yaabsa/backend/backend_providers.dart';
+import 'package:yaabsa/backend/backend_model_adapters.dart';
 // ignore_for_file: use_build_context_synchronously
 
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yaabsa/api/library/filter_data/library_filter_data.dart';
-import 'package:yaabsa/api/library_items/author.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/library_items/request/update_library_item_media_request.dart';
-import 'package:yaabsa/api/library_items/series.dart';
-import 'package:yaabsa/api/search/search_provider_option.dart';
+import 'package:backend_abs/api/library/filter_data/library_filter_data.dart';
+import 'package:backend_abs/api/library_items/author.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/request/update_library_item_media_request.dart';
+import 'package:backend_abs/api/library_items/series.dart';
+import 'package:backend_abs/api/search/search_provider_option.dart';
 import 'package:yaabsa/components/app/item/match/manual_match/manual_match_collapsed_search_bar.dart';
 import 'package:yaabsa/components/app/item/match/manual_match/manual_match_editor_pane.dart';
+import 'package:yaabsa/components/common/library_item_api_cover_widget.dart';
 import 'package:yaabsa/components/app/item/match/manual_match/manual_match_last_configuration.dart';
 import 'package:yaabsa/components/app/item/match/manual_match/manual_match_models.dart';
 import 'package:yaabsa/components/app/item/match/manual_match/manual_match_results_pane.dart';
@@ -276,8 +279,8 @@ class _LibraryItemManualMatchViewState extends ConsumerState<LibraryItemManualMa
       return;
     }
 
-    final api = ref.read(absApiProvider);
-    if (api == null) {
+    final search = ref.read(activeBackendProvider)?.metadataSearch;
+    if (search == null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errorConnectionUnavailable)));
       return;
     }
@@ -302,27 +305,19 @@ class _LibraryItemManualMatchViewState extends ConsumerState<LibraryItemManualMa
       }
 
       try {
-        final response = await api.getUploadApi().searchMetadata(
-          mediaType: _searchMediaType,
-          title: title,
-          author: searchAuthor.isEmpty ? null : searchAuthor,
+        final matches = await search.searchMetadata(
+          podcast: _searchMediaType == 'podcast',
+          query: title,
+          author: searchAuthor,
           provider: provider.value,
           fallbackTitleOnly: true,
-          libraryItemId: widget.item.id,
+          itemId: widget.item.id,
         );
-
-        final rawResults = extractManualMatchResultMaps(response.data);
-        final parsed = rawResults
-            .map(
-              (entry) => ManualMatchResult.fromMap(
-                entry,
-                providerValue: provider.value,
-                providerLabel: provider.text,
-                untitledLabel: l10n.statusUntitled,
-              ),
-            )
-            .where((entry) => entry.hasMeaningfulData)
-            .toList(growable: false);
+        final parsed = [
+          for (final entry in matches)
+            if (entry.hasMeaningfulData)
+              entry.copyWith(providerLabel: provider.text, title: entry.title ?? l10n.statusUntitled),
+        ];
 
         var addedForProvider = 0;
         for (final entry in parsed) {
@@ -698,7 +693,7 @@ class _LibraryItemManualMatchViewState extends ConsumerState<LibraryItemManualMa
       case ManualMatchField.cover:
         return result.coverUrl ?? '';
       case ManualMatchField.title:
-        return result.title;
+        return result.title ?? '';
       case ManualMatchField.subtitle:
         return result.subtitle ?? '';
       case ManualMatchField.authors:
@@ -955,8 +950,8 @@ class _LibraryItemManualMatchViewState extends ConsumerState<LibraryItemManualMa
 
   @override
   Widget build(BuildContext context) {
-    final selectedLibrary = ref.watch(selectedLibraryProvider);
-    final userLibraries = ref.watch(userLibrariesProvider).value;
+    final selectedLibrary = ref.watch(selectedAbsLibraryProvider);
+    final userLibraries = ref.watch(userLibrariesProvider).value?.map((library) => library.toLegacyLibrary());
     final providersAsync = ref.watch(uploadMetadataProvidersProvider(_searchMediaType));
 
     final providerValues =

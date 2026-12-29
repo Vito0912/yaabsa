@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:yaabsa/ui/components/settings/yaabsa_switch_tile.dart';
-import 'package:yaabsa/api/library_items/audio_file.dart';
-import 'package:yaabsa/api/library_items/chapter.dart';
+import 'package:backend_abs/api/library_items/audio_file.dart';
+import 'package:backend_abs/api/library_items/chapter.dart';
 import 'package:yaabsa/util/extensions.dart';
 import 'package:yaabsa/util/item_formatters.dart';
 import 'package:yaabsa/util/l10n.dart';

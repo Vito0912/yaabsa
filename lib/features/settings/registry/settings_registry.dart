@@ -57,7 +57,15 @@ class SettingsRegistry {
           }
           return const SettingsAvailability.available();
         },
-        pageIds: const <String>['account.library', 'account.downloads', 'account.car'],
+        pageIds: const <String>[
+          'account.library',
+          'account.downloads',
+          'account.connected_devices',
+          'account.tokens',
+          'account.ratings',
+          'account.household',
+          'account.car',
+        ],
       ),
       SettingsRootGroupSpec(
         id: 'server',

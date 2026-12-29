@@ -9,6 +9,7 @@ class SignInAuthSection extends StatelessWidget {
     super.key,
     required this.useApiKey,
     required this.isLoading,
+    this.canSubmit = true,
     required this.allowsLocal,
     required this.allowsOpenId,
     required this.openIdButtonText,
@@ -23,6 +24,7 @@ class SignInAuthSection extends StatelessWidget {
 
   final bool useApiKey;
   final bool isLoading;
+  final bool canSubmit;
   final bool allowsLocal;
   final bool allowsOpenId;
   final String openIdButtonText;
@@ -48,13 +50,18 @@ class SignInAuthSection extends StatelessWidget {
             controller: apiKeyController,
             enabled: !isLoading,
             obscureText: true,
-            onSubmitted: (_) => onValidateAndSignIn(),
+            onSubmitted: (_) {
+              if (!canSubmit) {
+                return;
+              }
+              onValidateAndSignIn();
+            },
             label: context.l10n.fieldApiKey,
             prefixIcon: const Icon(Icons.key_rounded),
           ),
           const SizedBox(height: 14),
           FilledButton.icon(
-            onPressed: isLoading ? null : onValidateAndSignIn,
+            onPressed: (isLoading || !canSubmit) ? null : onValidateAndSignIn,
             icon: isLoading
                 ? SizedBox(
                     height: 18,
@@ -89,6 +96,9 @@ class SignInAuthSection extends StatelessWidget {
                   autofillHints: const [AutofillHints.password],
                   textInputAction: TextInputAction.done,
                   onSubmitted: (_) {
+                    if (!canSubmit) {
+                      return;
+                    }
                     TextInput.finishAutofillContext(shouldSave: true);
                     onValidateAndSignIn();
                   },
@@ -100,7 +110,7 @@ class SignInAuthSection extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           FilledButton.icon(
-            onPressed: isLoading
+            onPressed: (isLoading || !canSubmit)
                 ? null
                 : () {
                     TextInput.finishAutofillContext(shouldSave: true);
@@ -119,7 +129,7 @@ class SignInAuthSection extends StatelessWidget {
         if (!useApiKey && allowsOpenId) ...[
           const SizedBox(height: 12),
           OutlinedButton.icon(
-            onPressed: isLoading ? null : onStartOpenIdConnect,
+            onPressed: (isLoading || !canSubmit) ? null : onStartOpenIdConnect,
             icon: const Icon(Icons.shield_outlined),
             label: Text(openIdButtonText),
           ),

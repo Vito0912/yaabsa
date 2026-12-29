@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:yaabsa/api/json/value_parsers.dart';
+import 'package:backend_http/backend_http.dart';
 import 'package:yaabsa/util/reader/reader_speech_engine.dart';
 import 'package:yaabsa/util/reader/elevenlabs/elevenlabs_speech_errors.dart';
 import 'package:yaabsa/util/l10n.dart';

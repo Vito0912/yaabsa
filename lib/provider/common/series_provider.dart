@@ -1,9 +1,13 @@
+import 'package:backend_core/backend_core.dart' show SeriesSortField;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yaabsa/api/library/request/library_filter.dart';
-import 'package:yaabsa/api/library/request/library_items_request.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/library_items/series.dart';
+import 'package:backend_abs/api/library/request/library_filter.dart' as legacy_filter;
+import 'package:backend_abs/api/library/request/library_items_request.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/series.dart';
+import 'package:yaabsa/backend/backend_model_adapters.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
+import 'package:yaabsa/provider/common/library_provider.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/provider/common/library_item_events.dart';
 import 'package:yaabsa/util/library_item_mutation_helpers.dart';
@@ -23,7 +27,32 @@ final seriesByIdProvider = FutureProvider.family<Series, String>((ref, seriesId)
   });
 
   if (absApi == null) {
-    throw Exception('User not authenticated or API not available.');
+    final backend = ref.watch(activeBackendProvider);
+    final libraryId = ref.watch(selectedLibraryProvider)?.id;
+    if (backend == null) {
+      throw Exception('User not authenticated or API not available.');
+    }
+
+    if (libraryId != null) {
+      final cachedState = ref.read(seriesProvider(libraryId)).value;
+      if (cachedState != null) {
+        for (final entry in cachedState.items) {
+          if (entry.id == seriesId) {
+            return entry;
+          }
+        }
+      }
+
+      final catalog = backend.catalogEntities;
+      if (catalog != null) {
+        final summary = await catalog.getSeriesById(libraryId, seriesId, forceRefresh: ref.isRefresh);
+        if (summary != null) {
+          return summary.toLegacySeries();
+        }
+      }
+    }
+
+    throw Exception('Series not found.');
   }
 
   final response = await absApi.getLibraryApi().getSeriesById(seriesId);
@@ -180,17 +209,37 @@ class SeriesBooksNotifier extends AsyncNotifier<SeriesBooksState> {
 
   Future<SeriesBooksState> _fetchPage(int page, {String? sort, int? desc, bool forceServer = false}) async {
     final absApi = ref.read(absApiProvider);
-    if (absApi == null) {
-      throw Exception('User not authenticated or API not available.');
+    final currentVal = state.asData?.value;
+    final backend = ref.read(activeBackendProvider);
+    final catalog = backend?.catalogEntities;
+    final resolvedSort = sort ?? currentVal?.sort ?? _defaultSeriesBooksSort;
+    final resolvedDesc = desc ?? currentVal?.desc ?? _defaultSeriesBooksDesc;
+    if (catalog != null && ((resolvedSort == _defaultSeriesBooksSort && resolvedDesc == 0) || absApi == null)) {
+      final allItems = await catalog.getSeriesItems(args.libraryId, args.seriesId, forceRefresh: forceServer);
+      final end = ((page + 1) * _seriesBooksPerPage).clamp(0, allItems.length);
+      final items = allItems.take(end).map((item) => item.toLegacyLibraryItem()).toList(growable: false);
+      return SeriesBooksState(
+        items: items,
+        currentPage: page,
+        hasNextPage: end < allItems.length,
+        libraryId: args.libraryId,
+        seriesId: args.seriesId,
+        totalItems: allItems.length,
+        sort: resolvedSort,
+        desc: resolvedDesc,
+      );
     }
 
-    final currentVal = state.asData?.value;
+    if (absApi == null) {
+      throw StateError('Series catalog unavailable.');
+    }
+
     final request = LibraryItemsRequest(
       limit: _seriesBooksPerPage,
       page: page,
       sort: sort ?? currentVal?.sort ?? _defaultSeriesBooksSort,
       desc: desc ?? currentVal?.desc ?? _defaultSeriesBooksDesc,
-      filter: LibraryFilter.grouped(LibraryFilterGroup.series, args.seriesId).queryValue,
+      filter: legacy_filter.LibraryFilter.grouped(legacy_filter.LibraryFilterGroup.series, args.seriesId).queryValue,
       collapseseries: 0,
     );
 
@@ -267,7 +316,7 @@ class SeriesBooksNotifier extends AsyncNotifier<SeriesBooksState> {
         page: page,
         sort: currentState.sort,
         desc: currentState.desc,
-        filter: LibraryFilter.grouped(LibraryFilterGroup.series, args.seriesId).queryValue,
+        filter: legacy_filter.LibraryFilter.grouped(legacy_filter.LibraryFilterGroup.series, args.seriesId).queryValue,
         collapseseries: 0,
       );
 
@@ -385,17 +434,66 @@ class SeriesNotifier extends AsyncNotifier<SeriesState> {
     bool forceServer = false,
   }) async {
     final absApi = ref.read(absApiProvider);
-    if (absApi == null) {
-      throw Exception('User not authenticated or API not available.');
+    final currentVal = state.asData?.value;
+    final backend = ref.read(activeBackendProvider);
+    final catalog = backend?.catalogEntities;
+    if (catalog != null) {
+      final resolvedSort = sort ?? currentVal?.sort;
+      final sortField = switch (resolvedSort) {
+        'name' => SeriesSortField.name,
+        'numBooks' => SeriesSortField.itemCount,
+        'totalDuration' => SeriesSortField.totalDuration,
+        'addedAt' => SeriesSortField.addedAt,
+        _ => null,
+      };
+      final pageResult = await catalog.listSeries(
+        libraryId,
+        page: page,
+        limit: _seriesPerPage,
+        sort: sortField,
+        descending: (desc ?? currentVal?.desc) == 1,
+        filter: mapLegacyFilterToBackend(filter ?? currentVal?.filter),
+        forceRefresh: forceServer,
+      );
+      final fetchedSeries = <Series>[];
+      for (final entity in pageResult.items) {
+        final summary = entity.toLegacySeries();
+        if (entity.previewItemIds.isEmpty || backend?.capabilities.browse.supportsCollectionCovers != true) {
+          fetchedSeries.add(summary);
+        } else {
+          final items = await catalog.getSeriesItems(libraryId, entity.id);
+          fetchedSeries.add(summary.copyWith(libraryItemIds: items.map((item) => item.id).toList(growable: false)));
+        }
+      }
+
+      final newItems = page == 0
+          ? fetchedSeries
+          : <Series>[...(currentVal?.items ?? const <Series>[]), ...fetchedSeries];
+
+      return SeriesState(
+        items: newItems,
+        currentPage: page,
+        hasNextPage: pageResult.hasMore,
+        libraryId: libraryId,
+        sort: sort ?? currentVal?.sort,
+        desc: desc ?? currentVal?.desc,
+        filter: filter ?? currentVal?.filter,
+        include: include ?? currentVal?.include,
+        totalItems: pageResult.totalCount ?? newItems.length,
+        isLoadingNextPage: false,
+      );
     }
 
-    final currentVal = state.asData?.value;
+    if (absApi == null) {
+      throw StateError('Series catalog unavailable.');
+    }
+
     final request = LibraryItemsRequest(
       limit: _seriesPerPage,
       page: page,
       sort: sort ?? currentVal?.sort,
       desc: desc ?? currentVal?.desc,
-      filter: normalizeLibraryFilterQuery(filter ?? currentVal?.filter),
+      filter: legacy_filter.normalizeLibraryFilterQuery(filter ?? currentVal?.filter),
       include: include ?? currentVal?.include,
     );
 
@@ -481,7 +579,7 @@ class SeriesNotifier extends AsyncNotifier<SeriesState> {
         page: page,
         sort: currentState.sort,
         desc: currentState.desc,
-        filter: normalizeLibraryFilterQuery(currentState.filter),
+        filter: legacy_filter.normalizeLibraryFilterQuery(currentState.filter),
         include: currentState.include,
       );
 

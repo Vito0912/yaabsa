@@ -15,6 +15,10 @@ class SettingsRoutes {
   static const String androidAutoGearActions = '/settings/android-auto/gear-actions';
   static const String androidAutoLibrary = '/settings/android-auto/library';
   static const String androidAutoPodcastLibrary = '/settings/android-auto/podcast-library';
+  static const String connectedDevices = '/settings/account/connected-devices';
+  static const String accountTokens = '/settings/account/tokens';
+  static const String accountRatings = '/settings/account/ratings';
+  static const String household = '/settings/account/household';
 
   // Server
   static const String serverConnection = '/settings/server-connection';

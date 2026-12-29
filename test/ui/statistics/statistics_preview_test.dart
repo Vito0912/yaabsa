@@ -71,13 +71,13 @@ void main() {
       ),
     );
 
-    expect(find.text('Failed to load listening activity.'), findsOneWidget);
+    expect(find.text('Could not load listening activity'), findsOneWidget);
     expect(find.text('Listening totals unavailable'), findsOneWidget);
     expect(find.byIcon(Icons.cloud_off_rounded), findsNWidgets(2));
-    await tester.tap(find.text('Retry Activity'));
-    await tester.ensureVisible(find.text('Retry activity totals'));
+    await tester.tap(find.text('Retry').first);
+    await tester.ensureVisible(find.text('Retry').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Retry activity totals'));
+    await tester.tap(find.text('Retry').last);
 
     expect(refreshCount, 2);
     expect(tester.takeException(), isNull);

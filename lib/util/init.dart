@@ -230,10 +230,13 @@ class Init {
   static Future<void> globals() async {
     WidgetsFlutterBinding.ensureInitialized();
 
-    cacheDb = await openCacheDatabase();
+    final cacheDbFuture = openCacheDatabase();
+    final packageInfoFuture = PackageInfo.fromPlatform().timeout(const Duration(seconds: 2));
+
+    cacheDb = await cacheDbFuture;
 
     try {
-      packageInfo = await PackageInfo.fromPlatform().timeout(const Duration(seconds: 2));
+      packageInfo = await packageInfoFuture;
     } catch (e, s) {
       logger('Failed to retrieve package info on startup: $e\n$s', tag: 'Init', level: InfoLevel.warning);
       packageInfo = PackageInfo(

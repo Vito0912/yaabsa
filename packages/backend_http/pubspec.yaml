@@ -1,0 +1,18 @@
+name: backend_http
+description: Shared Dio HTTP, header, URL, cache-bucket, and JSON parsing primitives for yaabsa backends.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dependencies:
+  backend_core:
+    path: ../backend_core
+  dio: ^5.11.1
+  meta: ^1.16.0
+
+dev_dependencies:
+  lints: ^6.0.0

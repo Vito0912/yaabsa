@@ -1,5 +1,5 @@
+import 'package:backend_core/backend_core.dart' show ServerBackup;
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/admin/admin_backup.dart';
 import 'package:yaabsa/components/common/tables/expressive_action_table.dart';
 import 'package:yaabsa/screens/main/stats/stats_formatters.dart';
 import 'package:yaabsa/util/item_formatters.dart';
@@ -10,24 +10,37 @@ class AdminBackupTable extends StatelessWidget {
     super.key,
     required this.backups,
     required this.busyBackupIds,
-    required this.onRestore,
-    required this.onDownload,
+    this.onRestore,
+    this.onDownload,
     required this.onDelete,
     this.loading = false,
     this.topActions,
     this.physics = const ClampingScrollPhysics(),
+    this.hideUnavailableRestore = false,
+    this.formatAsPath = true,
   });
 
-  final List<AdminBackup> backups;
+  final List<ServerBackup> backups;
   final Set<String> busyBackupIds;
-  final Future<void> Function(AdminBackup backup) onRestore;
-  final Future<void> Function(AdminBackup backup) onDownload;
-  final Future<void> Function(AdminBackup backup) onDelete;
+  final Future<void> Function(ServerBackup backup)? onRestore;
+  final Future<void> Function(ServerBackup backup)? onDownload;
+  final Future<void> Function(ServerBackup backup) onDelete;
   final bool loading;
   final Widget? topActions;
   final ScrollPhysics physics;
+  final bool hideUnavailableRestore;
+  final bool formatAsPath;
 
-  String _fileLabel(AdminBackup backup) {
+  String _fileLabel(ServerBackup backup) {
+    if (!formatAsPath) {
+      final rawName = (backup.filename ?? backup.path ?? backup.id).trim();
+      if (rawName.isNotEmpty) {
+        return rawName;
+      }
+
+      return backup.id;
+    }
+
     final rawPath = (backup.path ?? backup.filename ?? backup.id).trim();
     if (rawPath.isEmpty) {
       return backup.id;
@@ -37,12 +50,17 @@ class AdminBackupTable extends StatelessWidget {
     return normalized.startsWith('/') ? normalized : '/$normalized';
   }
 
-  String _createdLabel(AdminBackup backup) {
-    return formatDateTimeLabel(backup.createdDateTime);
+  String _createdLabel(ServerBackup backup) {
+    final epochMs = backup.createdAtEpochMs;
+    if (epochMs == null || epochMs <= 0) {
+      return currentAppLocalizations().statusUnknown;
+    }
+
+    return formatDateTimeLabel(DateTime.fromMillisecondsSinceEpoch(epochMs));
   }
 
-  String _sizeLabel(AdminBackup backup) {
-    final size = backup.fileSize;
+  String _sizeLabel(ServerBackup backup) {
+    final size = backup.sizeBytes;
     if (size == null || size <= 0) {
       return currentAppLocalizations().statusUnknown;
     }
@@ -54,10 +72,10 @@ class AdminBackupTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
 
-    return ExpressiveActionTable<AdminBackup>(
+    return ExpressiveActionTable<ServerBackup>(
       rows: backups,
       columns: [
-        ExpressiveTableColumn<AdminBackup>(
+        ExpressiveTableColumn<ServerBackup>(
           id: 'file',
           label: l10n.fieldFile,
           width: 280,
@@ -65,13 +83,13 @@ class AdminBackupTable extends StatelessWidget {
               Text(_fileLabel(backup), softWrap: true, maxLines: 3, overflow: TextOverflow.ellipsis),
           tooltipBuilder: _fileLabel,
         ),
-        ExpressiveTableColumn<AdminBackup>(
+        ExpressiveTableColumn<ServerBackup>(
           id: 'created',
           label: l10n.fieldCreated,
           width: 152,
           cellBuilder: (context, backup) => Text(_createdLabel(backup)),
         ),
-        ExpressiveTableColumn<AdminBackup>(
+        ExpressiveTableColumn<ServerBackup>(
           id: 'size',
           label: l10n.fieldSize,
           width: 110,
@@ -83,29 +101,31 @@ class AdminBackupTable extends StatelessWidget {
       rowId: (backup) => backup.id,
       busyRowIds: busyBackupIds,
       actions: [
-        ExpressiveTableAction<AdminBackup>(
-          icon: Icons.settings_backup_restore_rounded,
-          tooltip: l10n.actionRestore,
-          tone: ExpressiveTableActionTone.primary,
-          onPressed: onRestore,
-        ),
-        ExpressiveTableAction<AdminBackup>(
-          icon: Icons.download_rounded,
-          tooltip: l10n.actionDownload,
-          tone: ExpressiveTableActionTone.primary,
-          onPressed: onDownload,
-        ),
-        ExpressiveTableAction<AdminBackup>(
+        if (onRestore != null)
+          ExpressiveTableAction<ServerBackup>(
+            icon: Icons.settings_backup_restore_rounded,
+            tooltip: l10n.actionRestore,
+            tone: ExpressiveTableActionTone.primary,
+            onPressed: onRestore!,
+            isVisible: hideUnavailableRestore ? (backup) => backup.canRestore : null,
+            isEnabled: (backup) => backup.canRestore,
+          ),
+        if (onDownload != null)
+          ExpressiveTableAction<ServerBackup>(
+            icon: Icons.download_rounded,
+            tooltip: l10n.actionDownload,
+            onPressed: onDownload!,
+          ),
+        ExpressiveTableAction<ServerBackup>(
           icon: Icons.delete_outline_rounded,
           tooltip: l10n.actionDelete,
           tone: ExpressiveTableActionTone.danger,
           onPressed: onDelete,
         ),
       ],
+      emptyTitle: l10n.statusNoBackupsFound,
       loading: loading,
       physics: physics,
-      emptyTitle: l10n.statusNoBackupsFound,
-      emptySubtitle: l10n.messageBackupProtection,
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/provider/common/collection_provider.dart';
 import 'package:yaabsa/provider/common/library_author_provider.dart';
 import 'package:yaabsa/provider/common/library_filter_data_provider.dart';
@@ -13,6 +14,9 @@ void invalidateUserScopedProviders(dynamic ref) {
   ref.invalidate(activeUserReauthenticationReasonProvider);
   ref.invalidate(activeUserAuthSessionProvider);
   ref.invalidate(absApiProvider);
+  ref.invalidate(activeAccountProvider);
+  ref.invalidate(activeBackendProvider);
+  ref.invalidate(effectiveCapabilitiesProvider);
   ref.invalidate(userLibrariesProvider);
   ref.invalidate(selectedLibraryIdProvider);
   ref.invalidate(selectedLibraryProvider);

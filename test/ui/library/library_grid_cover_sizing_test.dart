@@ -1,8 +1,9 @@
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yaabsa/api/routes/library_item_api.dart';
+import 'package:backend_abs/api/routes/library_item_api.dart';
 import 'package:yaabsa/components/app/library/library_items_grid.dart';
+import 'package:yaabsa/components/common/library_item_api_cover_widget.dart';
 
 void main() {
   test('library grid cover cache size follows tile width and device pixel ratio', () {

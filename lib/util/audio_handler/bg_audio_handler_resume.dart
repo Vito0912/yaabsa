@@ -98,20 +98,19 @@ extension _BGAudioHandlerResume on BGAudioHandler {
       }
       _setQueueTransitionTargetItem(lastPlayedItem);
 
-      // Widget/auto-resume can reach this path before absApiProvider has seen
-      // the cached active user. Wait for that first user emission so an
-      // available server can participate in progress reconciliation before a
-      // stale local resume position becomes active playback state.
-      if (_ref.read(absApiProvider) == null) {
-        try {
-          await _ref.read(currentUserProvider.future);
-        } catch (e) {
-          logger(
-            'Failed to initialize the active user before last-played progress refresh: $e',
-            tag: 'AudioHandler',
-            level: InfoLevel.debug,
-          );
+      try {
+        await _ref.read(currentUserProvider.future);
+        final account = await _ref.read(activeAccountProvider.future);
+        if (account?.localAccountId != activeUserId) {
+          _setQueueTransitionLoading(false);
+          return false;
         }
+      } catch (error) {
+        logger(
+          'Failed to initialize the active user before last-played progress refresh: $error',
+          tag: 'AudioHandler',
+          level: InfoLevel.debug,
+        );
       }
 
       final progress = await _ref
@@ -122,6 +121,10 @@ extension _BGAudioHandlerResume on BGAudioHandler {
             userId: activeUserId,
           );
 
+      if (activeUserId != _activeUserId || _isDisposing) {
+        _setQueueTransitionLoading(false);
+        return false;
+      }
       if (progress?.isFinished ?? false) {
         logger(
           'Last played item ${lastPlayedItem.itemId} is finished. Skipping resume.',
@@ -156,36 +159,57 @@ extension _BGAudioHandlerResume on BGAudioHandler {
     return _playLastPlayedInternal(requireStartupSettingEnabled: true, resumeCurrentIfPaused: false);
   }
 
-  Future<void> _handleActiveUserIdEmission(String activeUserId, {required bool stopPlayback}) async {
+  Future<void> _handleActiveUserIdEmission(String? activeUserId, {required bool stopPlayback}) async {
     if (stopPlayback) {
       _lastPlayedMiniPlayerRestoreGeneration += 1;
+      _serverQueueSyncTimer?.cancel();
+      _queueIntentPersistenceTimer?.cancel();
+      await _persistQueueIntent();
+      _queueIntentPersistenceTimer?.cancel();
       _skipQueueIntentPersistence = true;
-    }
-    try {
-      if (stopPlayback && (_currentMediaItem != null || queueList.isNotEmpty || _queueTransitionLoading)) {
-        await stop(clearQueue: true);
-      }
 
-      if (_isDisposing || _observedActiveUserId != activeUserId) {
-        return;
-      }
-
-      if (stopPlayback) {
-        _lastQueueItem = null;
-        _restoredMediaItem = null;
-        _restoredPosition = Duration.zero;
-        _setLastPlayedMiniPlayerSnapshot(null);
-      }
-
-      await _restoreQueueIntent(activeUserId);
-
-      unawaited(_androidAutoAuthenticationChanged(this, authenticated: true));
-      await _restoreLastPlayedMiniPlayerIfEnabledInternal(explicitUserId: activeUserId);
-    } finally {
-      if (stopPlayback) {
+      try {
+        if (_currentMediaItem != null || queueList.isNotEmpty || _queueTransitionLoading) {
+          await stop(clearQueue: true);
+        }
+      } finally {
+        _queueIntentPersistenceTimer?.cancel();
         _skipQueueIntentPersistence = false;
       }
+
+      _lastQueueItem = null;
+      _restoredMediaItem = null;
+      _restoredPosition = Duration.zero;
+      _setLastPlayedMiniPlayerSnapshot(null);
+      _serverQueueChanges = null;
+      _queueItemDetailsCache.clear();
+      _queueOwnerId = null;
     }
+
+    if (_isDisposing || _observedActiveUserId != activeUserId) {
+      return;
+    }
+
+    if (activeUserId == null) {
+      unawaited(_androidAutoHandleSignedOutIfAutomotive());
+      return;
+    }
+
+    await _restoreQueueIntent(activeUserId);
+    if (_isDisposing || _observedActiveUserId != activeUserId) {
+      _serverQueueChanges = null;
+      return;
+    }
+
+    _queueOwnerId = activeUserId;
+    _scheduleServerQueueSync();
+    unawaited(_androidAutoAuthenticationChanged(this, authenticated: true));
+    unawaited(
+      _restoreLastPlayedMiniPlayerIfEnabledInternal(explicitUserId: activeUserId)
+          .catchError((Object error, StackTrace stack) {
+            logger('Failed to restore the mini player: $error\n$stack', tag: 'AudioHandler', level: InfoLevel.warning);
+          }),
+    );
   }
 
   Future<void> _restoreLastPlayedMiniPlayerIfEnabledInternal({String? explicitUserId}) async {
@@ -239,19 +263,20 @@ extension _BGAudioHandlerResume on BGAudioHandler {
       return;
     }
 
-    LastPlayedMiniPlayerSnapshot finalSnapshot;
-    if (snapshot.matchesQueueItem(lastPlayedItem)) {
-      finalSnapshot = snapshot;
-    } else {
-      finalSnapshot = LastPlayedMiniPlayerSnapshot(
-        itemId: lastPlayedItem.itemId,
-        episodeId: lastPlayedItem.episodeId,
-        title: snapshot.title,
-        subtitle: snapshot.subtitle,
-        author: snapshot.author,
-        cover: snapshot.cover,
-      );
-    }
+    final coverAsset = _resolveLastPlayedCover(
+      userId: userId,
+      itemId: lastPlayedItem.itemId,
+      savedCover: snapshot.cover,
+    );
+    final finalSnapshot = LastPlayedMiniPlayerSnapshot(
+      itemId: lastPlayedItem.itemId,
+      episodeId: lastPlayedItem.episodeId,
+      title: snapshot.title,
+      subtitle: snapshot.subtitle,
+      author: snapshot.author,
+      cover: coverAsset?.resolvedUri() ?? snapshot.cover,
+      coverAsset: coverAsset,
+    );
 
     final isEnabled = _ref
         .read(settingsManagerProvider.notifier)
@@ -266,7 +291,7 @@ extension _BGAudioHandlerResume on BGAudioHandler {
 
     _lastQueueItem = lastPlayedItem;
     _restoredPosition = resumePosition;
-    final artHeaders = _artRequestHeadersInternal;
+    final artHeaders = _artRequestHeadersFor(finalSnapshot.coverAsset);
     _restoredMediaItem = MediaItem(
       id: finalSnapshot.episodeId ?? finalSnapshot.itemId,
       album: finalSnapshot.subtitle ?? finalSnapshot.author ?? '',
@@ -283,6 +308,15 @@ extension _BGAudioHandlerResume on BGAudioHandler {
 
     mediaItem.add(_restoredMediaItem);
     unawaited(_updatePlaybackState());
+  }
+
+  CoverAsset? _resolveLastPlayedCover({required String userId, required String itemId, required Uri? savedCover}) {
+    if (savedCover?.scheme == 'file' || _ref.read(activeAccountProvider).value?.localAccountId != userId) {
+      return null;
+    }
+
+    final backend = _ref.read(activeBackendProvider);
+    return backend?.restoreItemCover(itemId, savedCover: savedCover);
   }
 
   bool _canPublishLastPlayedMiniPlayerRestore({required String userId, required int generation}) {

@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
-import 'package:yaabsa/api/list/response/library_list_page.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
+import 'package:backend_abs/api/list/response/library_list_page.dart';
 import 'package:yaabsa/util/interceptors/cache_interceptor.dart';
 
 import 'collection_test_support.dart';

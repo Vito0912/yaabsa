@@ -1,31 +1,36 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library_items/library_file.dart';
-import 'package:yaabsa/api/library_items/audio_file.dart';
+import 'package:backend_abs/api/library_items/library_file.dart';
+import 'package:backend_abs/api/library_items/audio_file.dart';
 import 'package:yaabsa/components/app/item/library_item_file_menu.dart';
 import 'package:yaabsa/components/app/item/library_item_upload_button.dart';
 import 'package:yaabsa/components/common/expressive_expandable_card.dart';
 import 'package:yaabsa/ui/theme/component_styles.dart';
 import 'package:yaabsa/util/item_formatters.dart';
+import 'package:yaabsa/util/l10n.dart';
 
 class ItemMediaFileSection extends StatefulWidget {
   const ItemMediaFileSection({
     super.key,
     required this.itemId,
+    this.fileActions,
     required this.title,
     required this.files,
     this.primaryFileIno,
     this.allowUpload = false,
     this.audioFiles = const [],
+    this.onRead,
   });
 
   final String itemId;
+  final Widget? fileActions;
   final String title;
   final List<AudioFile> audioFiles;
   final List<LibraryFile> files;
   final String? primaryFileIno;
   final bool allowUpload;
+  final VoidCallback? onRead;
 
   @override
   State<ItemMediaFileSection> createState() => _ItemMediaFileSectionState();
@@ -55,15 +60,16 @@ class _ItemMediaFileSectionState extends State<ItemMediaFileSection> {
           childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
           initiallyExpanded: false,
           actions: [
-            MediaFilePathModeButton(
-              showAbsolutePaths: _showAbsolutePaths,
-              compact: !showPathLabel,
-              onPressed: () {
-                setState(() {
-                  _showAbsolutePaths = !_showAbsolutePaths;
-                });
-              },
-            ),
+            if (widget.files.isNotEmpty)
+              MediaFilePathModeButton(
+                showAbsolutePaths: _showAbsolutePaths,
+                compact: !showPathLabel,
+                onPressed: () {
+                  setState(() {
+                    _showAbsolutePaths = !_showAbsolutePaths;
+                  });
+                },
+              ),
           ],
           children: [
             ConstrainedBox(
@@ -91,24 +97,36 @@ class _ItemMediaFileSectionState extends State<ItemMediaFileSection> {
                     if (file.ino != widget.primaryFileIno && file.isSupplementary == true) 'Supplementary',
                   ];
 
-                  return ListTile(
-                    dense: true,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                    title: Tooltip(
-                      message: path,
-                      child: _FilePathTitle(path: path, filename: metadata.filename),
-                    ),
-                    subtitle: Text(details.join(' • '), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    trailing: LibraryItemFileMenu(
-                      itemId: widget.itemId,
-                      fileIno: file.ino,
-                      metadata: metadata,
-                      audioFile: audioByIno[file.ino],
-                    ),
+                  final fileMenu = LibraryItemFileMenu(
+                    itemId: widget.itemId,
+                    fileIno: file.ino,
+                    metadata: metadata,
+                    audioFile: audioByIno[file.ino],
+                  );
+                  final trailing = widget.onRead == null
+                      ? fileMenu
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            FilledButton.tonalIcon(
+                              onPressed: widget.onRead,
+                              icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                              label: Text(context.l10n.actionRead),
+                            ),
+                            fileMenu,
+                          ],
+                        );
+
+                  return ItemMediaFileRow(
+                    path: path,
+                    filename: metadata.filename,
+                    details: details.join(' • '),
+                    trailing: trailing,
                   );
                 },
               ),
             ),
+            if (_expanded && widget.fileActions != null) widget.fileActions!,
             if (_expanded && widget.allowUpload) LibraryItemUploadButton(itemId: widget.itemId),
           ],
         );
@@ -176,6 +194,28 @@ class _FilePathTitle extends StatelessWidget {
       ),
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
+    );
+  }
+}
+
+class ItemMediaFileRow extends StatelessWidget {
+  const ItemMediaFileRow({super.key, required this.path, required this.filename, this.details, this.trailing});
+  final String path;
+  final String filename;
+  final String? details;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      dense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      title: Tooltip(
+        message: path,
+        child: _FilePathTitle(path: path, filename: filename),
+      ),
+      subtitle: details == null ? null : Text(details!, maxLines: 1, overflow: TextOverflow.ellipsis),
+      trailing: trailing,
     );
   }
 }

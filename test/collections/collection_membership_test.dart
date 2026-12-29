@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yaabsa/api/list/collection.dart';
+import 'package:backend_abs/api/list/collection.dart';
 import 'package:yaabsa/util/collection_membership.dart';
 
 import 'collection_test_support.dart';

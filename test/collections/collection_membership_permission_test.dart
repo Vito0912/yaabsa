@@ -1,7 +1,12 @@
+import 'package:backend_core/backend_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yaabsa/api/me/permissions.dart';
-import 'package:yaabsa/api/me/user.dart';
+import 'package:backend_abs/api/me/permissions.dart';
+import 'package:backend_abs/api/me/user.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
+import 'package:dio/dio.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
+import 'package:yaabsa/backend/effective_capabilities.dart';
 import 'package:yaabsa/database/settings_manager.dart';
 import 'package:yaabsa/provider/common/collection_provider.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
@@ -41,9 +46,24 @@ void main() {
           ..setAllUsers({
             'user': {SettingKeys.serverManagementCollections: '$enabled'},
           });
+        final capabilities = EffectiveCapabilities(
+          backend: const BackendCapabilities(
+            browse: BrowseCapabilities(supportsCollectionManagement: true),
+          ),
+          permissions: AccountPermissions(canUpdate: canUpdate),
+          device: const AppDeviceCapabilities(
+            isWeb: false,
+            supportsCast: false,
+            supportsCamera: false,
+            supportsShakeActions: false,
+            supportsCustomDownloadLocation: false,
+          ),
+        );
         final container = ProviderContainer(
           overrides: [
+            absApiProvider.overrideWithValue(ABSApi(dio: Dio(), interceptors: const [])),
             currentUserProvider.overrideWith((ref) => Stream.value(user)),
+            effectiveCapabilitiesProvider.overrideWithValue(capabilities),
             settingsCacheProvider.overrideWithValue(cache),
             settingsManagerProvider.overrideWith(_SettingsManager.new),
             userSettingsWatcherProvider.overrideWith(_UserSettingsWatcher.new),

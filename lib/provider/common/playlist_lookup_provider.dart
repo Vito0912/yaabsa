@@ -1,7 +1,9 @@
+import 'package:yaabsa/backend/backend_model_adapters.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:dio/dio.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:yaabsa/api/list/playlist.dart';
-import 'package:yaabsa/api/list/response/library_list_page.dart';
+import 'package:backend_abs/api/list/playlist.dart';
+import 'package:backend_abs/api/list/response/library_list_page.dart';
 import 'package:yaabsa/provider/common/playlist_provider.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/util/playlist_membership.dart';
@@ -26,6 +28,20 @@ AsyncValue<BookPlaylistMemberships> bookPlaylistMemberships(Ref ref, ({String li
 
 @riverpod
 Future<Playlist> playlistById(Ref ref, String libraryId, String id) async {
+  final service = ref.watch(activeBackendProvider)?.playlists;
+  if (service != null) {
+    if (ref.isRefresh) {
+      service.invalidatePlaylist(id);
+    }
+    final playlist = await service.getPlaylist(id, forceRefresh: ref.isRefresh);
+    if (playlist.libraryId != null && playlist.libraryId != libraryId) {
+      throw const FormatException('Playlist belongs to another library.');
+    }
+
+    final entries = await service.getPlaylistEntries(id);
+    return playlist.toLegacyPlaylist(fallbackLibraryId: libraryId, entries: entries);
+  }
+
   final api = ref.watch(absApiProvider);
   if (api == null) {
     throw Exception('API not available.');
@@ -72,6 +88,28 @@ Future<LibraryListPage<Playlist>> fetchPlaylistListPage(
   bool forceServer = false,
   bool requireServer = false,
 }) async {
+  final service = ref.read(activeBackendProvider)?.playlists;
+  if (service != null) {
+    final result = await service.listPlaylists(
+      libraryId,
+      page: page,
+      limit: libraryListPageSize,
+      forceRefresh: forceServer || requireServer,
+    );
+    final playlists = <Playlist>[];
+    for (final playlist in result.items) {
+      final entries = await service.getPlaylistEntries(playlist.id);
+      playlists.add(playlist.toLegacyPlaylist(fallbackLibraryId: libraryId, entries: entries));
+    }
+
+    return LibraryListPage(
+      items: playlists,
+      total: result.totalCount ?? playlists.length,
+      page: page,
+      limit: libraryListPageSize,
+    );
+  }
+
   final api = ref.read(absApiProvider);
   if (api == null) {
     throw Exception('API not available.');

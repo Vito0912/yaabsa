@@ -3,7 +3,8 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
+import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/util/interceptors/cache_interceptor.dart';
 
 class _OfflineAdapter implements HttpClientAdapter {
@@ -36,7 +37,9 @@ class _ForbiddenAdapter implements HttpClientAdapter {
 
 void main() {
   test('detail lookups do not restore cached data after permission denial', () async {
-    final container = ProviderContainer();
+    final container = ProviderContainer(
+      overrides: [currentUserProvider.overrideWith((ref) => Stream.value(null))],
+    );
     addTearDown(container.dispose);
     final dio = Dio(BaseOptions(baseUrl: 'https://test.invalid'))
       ..httpClientAdapter = _ForbiddenAdapter()
@@ -50,7 +53,9 @@ void main() {
   });
 
   test('fresh membership validation cannot fall back to the offline cache', () async {
-    final container = ProviderContainer();
+    final container = ProviderContainer(
+      overrides: [currentUserProvider.overrideWith((ref) => Stream.value(null))],
+    );
     addTearDown(container.dispose);
     final dio = Dio(BaseOptions(baseUrl: 'https://test.invalid'))
       ..httpClientAdapter = _OfflineAdapter()

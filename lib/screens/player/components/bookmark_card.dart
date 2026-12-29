@@ -1,5 +1,6 @@
+import 'package:backend_core/backend_core.dart' show MediaBookmark;
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/me/bookmark.dart';
+import 'package:yaabsa/util/bookmark_labels.dart';
 import 'package:yaabsa/util/extensions.dart';
 import 'package:yaabsa/util/l10n.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
@@ -19,9 +20,9 @@ class BookmarkCard extends StatelessWidget {
     this.isSelected = false,
   });
 
-  final Bookmark bookmark;
+  final MediaBookmark bookmark;
   final bool isBusy;
-  final VoidCallback onSeek;
+  final VoidCallback? onSeek;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final VoidCallback onSelect;
@@ -33,6 +34,7 @@ class BookmarkCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final note = bookmark.title.trim();
+    final labelText = localizedBookmarkLabel(context, bookmark.label);
 
     return Card(
       margin: EdgeInsets.zero,
@@ -59,35 +61,59 @@ class BookmarkCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                decoration: BoxDecoration(
-                  color: colorScheme.secondaryContainer,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Icon(Icons.play_arrow_rounded, size: 17, color: colorScheme.onSecondaryContainer),
-                    const SizedBox(width: 3),
-                    Text(
-                      Duration(seconds: bookmark.time).toHhMmString(),
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(color: colorScheme.onSecondaryContainer),
-                    ),
-                  ],
-                ),
-              ),
+              if (bookmark.timeSeconds > 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: colorScheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(Icons.play_arrow_rounded, size: 17, color: colorScheme.onSecondaryContainer),
+                      const SizedBox(width: 3),
+                      Text(
+                        Duration(seconds: bookmark.timeSeconds.round()).toHhMmString(),
+                        style: Theme.of(context).textTheme.labelLarge
+                            ?.copyWith(color: colorScheme.onSecondaryContainer),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                Icon(Icons.bookmark_outline_rounded, color: colorScheme.onSurfaceVariant),
               const SizedBox(width: 12),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(top: 5, bottom: 4),
-                  child: Text(
-                    note.isEmpty ? context.l10n.untitledBookmark : note,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: note.isEmpty ? colorScheme.onSurfaceVariant : colorScheme.onSurface,
-                      fontStyle: note.isEmpty ? FontStyle.italic : FontStyle.normal,
-                      height: 1.35,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (labelText != null) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: colorScheme.tertiaryContainer,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            labelText,
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(color: colorScheme.onTertiaryContainer, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                      ],
+                      Text(
+                        note.isEmpty ? context.l10n.untitledBookmark : note,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: note.isEmpty ? colorScheme.onSurfaceVariant : colorScheme.onSurface,
+                          fontStyle: note.isEmpty ? FontStyle.italic : FontStyle.normal,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

@@ -107,15 +107,14 @@ class LibraryFolderListEditor extends StatelessWidget {
         const SizedBox(height: 8),
         Row(
           children: [
-            OutlinedButton.icon(
-              onPressed: enabled && onBrowseFolderPressed != null && !isBrowsing
-                  ? () => onBrowseFolderPressed!.call()
-                  : null,
-              icon: isBrowsing
-                  ? const SizedBox(width: 14, height: 14, child: YaabsaCircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.folder_open_rounded),
-              label: Text(context.l10n.browseServerFolders),
-            ),
+            if (onBrowseFolderPressed != null)
+              OutlinedButton.icon(
+                onPressed: enabled && !isBrowsing ? () => onBrowseFolderPressed!.call() : null,
+                icon: isBrowsing
+                    ? const SizedBox(width: 14, height: 14, child: YaabsaCircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.folder_open_rounded),
+                label: Text(context.l10n.browseServerFolders),
+              ),
             const Spacer(),
             FilledButton.icon(
               onPressed: enabled ? onAddFolderPressed : null,

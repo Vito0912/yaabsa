@@ -4,8 +4,8 @@ import 'package:yaabsa/util/lru_cache.dart';
 
 import 'dart:io';
 
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/me/user.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/me/user.dart';
 import 'package:yaabsa/database/auth_secret_store.dart';
 import 'package:yaabsa/models/internal_download.dart';
 import 'package:yaabsa/models/download_availability.dart';
@@ -16,7 +16,7 @@ import 'package:yaabsa/util/download_source_files.dart';
 import 'package:yaabsa/models/internal_media.dart';
 import 'package:yaabsa/models/smart_download.dart';
 import 'package:yaabsa/models/queue_source.dart';
-import 'package:yaabsa/api/json/value_parsers.dart';
+import 'package:backend_http/backend_http.dart';
 import 'package:yaabsa/util/logger.dart';
 import 'package:yaabsa/util/setting_key.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -28,6 +28,7 @@ part 'app_database.g.dart';
 part 'download_asset_updates.dart';
 part 'download_path_migration.dart';
 part 'download_recovery_db.dart';
+part 'external_work_matches_db.dart';
 part 'listening_download_updates.dart';
 part 'smart_download_migration.dart';
 part 'stored_user_auth_updates.dart';
@@ -77,6 +78,8 @@ class ListeningDownloadProgress extends Table {
 @DataClassName('StoredUserEntry')
 class StoredUsers extends Table {
   TextColumn get id => text()();
+  TextColumn get backendType => text().withDefault(const Constant('abs'))();
+  TextColumn get remoteUserId => text().nullable()();
   TextColumn get userDataJson => text()();
 
   @override
@@ -246,6 +249,18 @@ const int _storedDownloadStorageVersion = 2;
 const String _storedDownloadStorageVersionKey = '_storageVersion';
 const String _storedDownloadStorageBaseKey = 'base';
 
+@DataClassName('ExternalWorkMatchEntry')
+class ExternalWorkMatches extends Table {
+  TextColumn get userId => text()();
+  TextColumn get itemId => text()();
+  TextColumn get workId => text().nullable()();
+  TextColumn get status => text()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {userId, itemId};
+}
+
 @DriftDatabase(
   tables: [
     GlobalSettings,
@@ -262,6 +277,7 @@ const String _storedDownloadStorageBaseKey = 'base';
     SmartDownloadSources,
     SmartDownloadClaims,
     PlayerHistory,
+    ExternalWorkMatches,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -280,11 +296,14 @@ class AppDatabase extends _$AppDatabase {
   bool? _storedDownloadFilesAvailable;
 
   @override
-  int get schemaVersion => 27;
+  int get schemaVersion => 29;
 
   Future<void> _addColumnIfMissing(Migrator migrator, TableInfo table, GeneratedColumn column) async {
     final tableName = table.actualTableName.replaceAll('"', '""');
     final columns = await migrator.database.customSelect('PRAGMA table_info("$tableName")').get();
+    if (columns.isEmpty) {
+      return;
+    }
     final columnName = column.$name.toLowerCase();
     final columnExists = columns.any((row) => row.read<String>('name').toLowerCase() == columnName);
     if (!columnExists) {
@@ -389,6 +408,13 @@ class AppDatabase extends _$AppDatabase {
         await _addColumnIfMissing(m, smartDownloadSources, smartDownloadSources.listeningTrigger);
         await _addColumnIfMissing(m, smartDownloadSources, smartDownloadSources.listeningThreshold);
         await migrateLegacySmartDownloadOptions();
+      }
+      if (from < 28) {
+        await _addColumnIfMissing(m, storedUsers, storedUsers.backendType);
+        await _addColumnIfMissing(m, storedUsers, storedUsers.remoteUserId);
+      }
+      if (from < 29) {
+        await m.createTable(externalWorkMatches);
       }
     },
     beforeOpen: (details) async {},
@@ -2315,7 +2341,12 @@ class AppDatabase extends _$AppDatabase {
           final updatedUser = user.copyWith(isActive: shouldBeActive);
           b.replace(
             storedUsers,
-            StoredUsersCompanion(id: Value(updatedUser.id), userDataJson: Value(jsonEncode(updatedUser.toJson()))),
+            StoredUsersCompanion(
+              id: Value(userRow.id),
+              backendType: Value(userRow.backendType),
+              remoteUserId: Value(userRow.remoteUserId),
+              userDataJson: Value(jsonEncode(updatedUser.toJson())),
+            ),
           );
         }
       }
@@ -2355,9 +2386,8 @@ class AppDatabase extends _$AppDatabase {
       );
 
       final sanitized = _sanitizeUserForStorage(user);
-      await into(storedUsers).insert(
-        StoredUsersCompanion(id: Value(sanitized.id), userDataJson: Value(jsonEncode(sanitized.toJson()))),
-        mode: InsertMode.replace,
+      await (update(storedUsers)..where((tbl) => tbl.id.equals(sanitized.id))).write(
+        StoredUsersCompanion(userDataJson: Value(jsonEncode(sanitized.toJson()))),
       );
     }
 

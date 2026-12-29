@@ -4,10 +4,10 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path/path.dart' as p;
-import 'package:yaabsa/api/library_items/audio_file.dart';
-import 'package:yaabsa/api/library_items/episode.dart';
-import 'package:yaabsa/api/library_items/library_file.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/audio_file.dart';
+import 'package:backend_abs/api/library_items/episode.dart';
+import 'package:backend_abs/api/library_items/library_file.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
 import 'package:yaabsa/models/internal_media.dart';
 import 'package:yaabsa/util/file_formats.dart';
 

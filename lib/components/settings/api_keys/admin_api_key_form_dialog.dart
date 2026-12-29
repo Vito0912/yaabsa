@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:yaabsa/ui/components/settings/yaabsa_switch_tile.dart';
 import 'package:flutter/services.dart';
-import 'package:yaabsa/api/admin/admin_api_key.dart';
-import 'package:yaabsa/api/admin/create_admin_api_key_request.dart';
-import 'package:yaabsa/api/admin/session_user_summary.dart';
-import 'package:yaabsa/api/admin/update_admin_api_key_request.dart';
+import 'package:backend_abs/api/admin/admin_api_key.dart';
+import 'package:backend_abs/api/admin/create_admin_api_key_request.dart';
+import 'package:backend_abs/api/admin/session_user_summary.dart';
+import 'package:backend_abs/api/admin/update_admin_api_key_request.dart';
 import 'package:yaabsa/ui/components/inputs/expressive_dropdown.dart';
 import 'package:yaabsa/ui/components/inputs/styled_form_fields.dart';
 import 'package:yaabsa/screens/main/stats/stats_formatters.dart';

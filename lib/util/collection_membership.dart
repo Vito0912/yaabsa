@@ -1,4 +1,4 @@
-import 'package:yaabsa/api/list/collection.dart';
+import 'package:backend_abs/api/list/collection.dart';
 
 enum CollectionMembership { present, absent, unknown }
 

@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:yaabsa/api/json/value_parsers.dart';
+import 'package:backend_http/backend_http.dart';
 import 'package:yaabsa/util/setting_key.dart';
 import 'package:yaabsa/util/l10n.dart';
 

@@ -4,8 +4,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:yaabsa/api/library/request/library_filter.dart';
-import 'package:yaabsa/api/library/stats/library_stats.dart';
+import 'package:backend_abs/api/library/request/library_filter.dart';
+import 'package:backend_abs/api/library/stats/library_stats.dart';
 import 'package:yaabsa/components/settings/admin_library_stats_preview_icons.dart';
 import 'package:yaabsa/components/settings/admin_library_stats_ranked_section.dart';
 import 'package:yaabsa/features/statistics/widgets/statistics_components.dart';
@@ -153,7 +153,7 @@ class _AdminServerLibraryStatsViewState extends ConsumerState<AdminServerLibrary
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final currentUserAsync = ref.watch(currentUserProvider);
-    final selectedLibrary = ref.watch(selectedLibraryProvider);
+    final selectedLibrary = ref.watch(selectedAbsLibraryProvider);
 
     return currentUserAsync.when(
       data: (currentUser) {

@@ -43,4 +43,4 @@ final class AbsSocketClientProvider extends $FunctionalProvider<ABSSocketClient,
   }
 }
 
-String _$absSocketClientHash() => r'b7b347d2058177c8ac4ad766cdbd62c5189bd019';
+String _$absSocketClientHash() => r'b397cdc21b1cc2cf56f2dac3720dbf7166493bc9';

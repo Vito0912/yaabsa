@@ -1,7 +1,7 @@
+import 'package:yaabsa/backend/backend_model_adapters.dart';
 import 'package:yaabsa/util/l10n.dart';
 import 'package:yaabsa/components/common/screen_refresh_indicator.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -14,8 +14,8 @@ import 'package:yaabsa/components/app/library/library_filter_sheet.dart';
 import 'package:yaabsa/components/app/library/library_filter_toolbar.dart';
 import 'package:yaabsa/components/app/library/library_series_sort_sheet.dart';
 import 'package:yaabsa/components/app/series/series_rename_dialog.dart';
-import 'package:yaabsa/api/library/request/library_series_sort.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/library/request/library_series_sort.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/features/settings/model/setting_definition.dart';
 import 'package:yaabsa/features/settings/model/setting_definitions.dart';
 import 'package:yaabsa/provider/common/library_filter_data_provider.dart';
@@ -32,6 +32,7 @@ import 'package:yaabsa/util/library_view_subtitle_preferences.dart';
 import 'package:yaabsa/util/library_view_subtitles.dart';
 import 'package:yaabsa/util/globals.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
+import 'package:yaabsa/components/common/pinned_scroll_header.dart';
 
 const int _seriesPrefetchThreshold = 8;
 const int _seriesApproxScrollPastCount = 24;
@@ -47,13 +48,14 @@ class SeriesView extends HookConsumerWidget {
     final currentUser = ref.watch(currentUserProvider).value;
     ref.watch(userSettingsWatcherProvider);
     final renameSeriesEnabled = watchSettingDefinition(ref, AppSettingDefs.toolsRenameSeries, userId: currentUser?.id);
-    final canRenameSeries = renameSeriesEnabled && (currentUser?.permissions.update ?? false);
+    final capabilities = ref.watch(effectiveCapabilitiesProvider);
+    final canRenameSeries = renameSeriesEnabled && capabilities.canRenameSeries;
 
     if (selectedLibrary == null) {
       return Center(child: Text(context.l10n.errorNoLibrarySelected));
     }
 
-    if (selectedLibrary.mediaType != 'book') {
+    if (selectedLibrary.legacyMediaType != 'book') {
       return Center(child: Text(context.l10n.errorBookLibrariesOnly));
     }
 
@@ -72,7 +74,7 @@ class SeriesView extends HookConsumerWidget {
                 ),
             LibraryViewSubtitleView.series,
           );
-    if (api == null) {
+    if (api == null && ref.watch(activeBackendProvider) == null) {
       return ConnectionIssueView.offline();
     }
 
@@ -96,9 +98,10 @@ class SeriesView extends HookConsumerWidget {
             isScrollControlled: true,
             showDragHandle: true,
             builder: (context) => LibraryFilterSheet(
-              libraryMediaType: selectedLibrary.mediaType,
+              libraryMediaType: selectedLibrary.legacyMediaType,
               activeFilter: state.filter,
               filterData: filterDataAsync.value,
+              browseCapabilities: capabilities.backend.browse,
               includeSpecialFilters: false,
             ),
           );
@@ -118,7 +121,12 @@ class SeriesView extends HookConsumerWidget {
           final result = await showModalBottomSheet<LibrarySeriesSortSelection>(
             context: context,
             showDragHandle: true,
-            builder: (context) => LibrarySeriesSortSheet(activeSort: state.sort, activeSortDesc: state.desc),
+            builder: (context) => LibrarySeriesSortSheet(
+              activeSort: state.sort,
+              activeSortDesc: state.desc,
+              supportedSorts: capabilities.backend.browse.supportedSeriesSorts,
+              supportsSortDirectionToggle: capabilities.backend.browse.supportsSortDirectionToggle,
+            ),
           );
 
           if (!context.mounted || result == null) {
@@ -138,95 +146,109 @@ class SeriesView extends HookConsumerWidget {
               hasNextPage: state.hasNextPage,
             );
 
+            final header = _SeriesToolbar(
+              filterLabel: LibraryFilterToolbar.resolveActiveFilterLabel(
+                context.l10n,
+                state.filter,
+                filterDataAsync.value,
+              ),
+              sortLabel: buildLibrarySeriesSortLabel(activeSort: state.sort, activeDesc: state.desc),
+              isFilterLoading: filterDataAsync.isLoading,
+              isBusy: state.isLoadingNextPage,
+              onFilterPressed: capabilities.backend.browse.supportedFilterGroups.isNotEmpty ? openFilterSheet : null,
+              onSortPressed: capabilities.backend.browse.supportedSeriesSorts.isNotEmpty ? openSortSheet : null,
+            );
+            final isEmpty = seriesItems.isEmpty && !state.hasNextPage && !state.isLoadingNextPage;
+            final bottomInset = MediaQuery.paddingOf(context).bottom;
+
             return Stack(
               children: [
                 Positioned.fill(
-                  child: Column(
-                    children: [
-                      _SeriesToolbar(
-                        filterLabel: LibraryFilterToolbar.resolveActiveFilterLabel(
-                          context.l10n,
-                          state.filter,
-                          filterDataAsync.value,
-                        ),
-                        sortLabel: buildLibrarySeriesSortLabel(activeSort: state.sort, activeDesc: state.desc),
-                        isFilterLoading: filterDataAsync.isLoading,
-                        isBusy: state.isLoadingNextPage,
-                        onFilterPressed: openFilterSheet,
-                        onSortPressed: openSortSheet,
-                      ),
-                      Expanded(
-                        child: seriesItems.isEmpty && !state.hasNextPage && !state.isLoadingNextPage
-                            ? ScreenRefreshIndicator(
-                                onRefresh: () =>
-                                    ref.read(seriesProvider(libraryId).notifier).refresh(withLoading: false),
-                                child: ListView(
-                                  controller: scrollController,
-                                  physics: const AlwaysScrollableScrollPhysics(),
-                                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                                  children: [
-                                    const SizedBox(height: 80),
-                                    Center(child: Text(context.l10n.statusNoSeriesInLibrary)),
-                                  ],
-                                ),
-                              )
-                            : ScreenRefreshIndicator(
-                                onRefresh: () =>
-                                    ref.read(seriesProvider(libraryId).notifier).refresh(withLoading: false),
-                                child: AlignedGridView.count(
-                                  controller: scrollController,
-                                  physics: const AlwaysScrollableScrollPhysics(),
-                                  padding: EdgeInsets.fromLTRB(
-                                    gridLayout.horizontalPadding,
-                                    8,
-                                    gridLayout.horizontalPadding,
-                                    16,
-                                  ),
-                                  crossAxisCount: gridLayout.crossAxisCount,
-                                  mainAxisSpacing: appGridSpacing,
-                                  crossAxisSpacing: appGridSpacing,
-                                  itemCount: estimatedItemCount,
-                                  itemBuilder: (context, index) {
-                                    if (index >= loadedCount - _seriesPrefetchThreshold) {
-                                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                                        ref.read(currentSeriesProvider.notifier).ensureLoadedForIndex(index);
-                                      });
-                                    }
-
-                                    if (index >= loadedCount) return const _SeriesGridPlaceholderTile();
-
-                                    final series = seriesItems[index];
-                                    final baseEntry = MultiBookEntryData.fromSeries(series);
-                                    final seriesEntry = MultiBookEntryData(
-                                      id: baseEntry.id,
-                                      title: baseEntry.title,
-                                      subtitle: subtitleResolver.forSeries(series) ?? const LibraryViewSubtitle.empty(),
-                                      bookItemIds: baseEntry.bookItemIds,
-                                      totalBooks: baseEntry.totalBooks,
-                                    );
-
-                                    return _SeriesProgressEntry(
-                                      api: api,
-                                      entry: seriesEntry,
-                                      compact: constraints.maxWidth < 700,
-                                      onTap: () {
-                                        context.push('/series/${series.id}', extra: seriesEntry);
-                                      },
-                                      onLongPress: canRenameSeries
-                                          ? () => _showSeriesActionsSheet(
-                                              context: context,
-                                              ref: ref,
-                                              libraryId: libraryId,
-                                              seriesId: series.id,
-                                              currentName: series.name,
-                                            )
-                                          : null,
-                                    );
-                                  },
+                  child: ScreenRefreshIndicator(
+                    onRefresh: () => ref.read(seriesProvider(libraryId).notifier).refresh(withLoading: false),
+                    child: CustomScrollView(
+                      controller: scrollController,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      semanticChildCount: isEmpty ? 0 : estimatedItemCount,
+                      slivers: [
+                        PinnedScrollHeader(child: header),
+                        if (isEmpty)
+                          SliverPadding(
+                            padding: EdgeInsets.fromLTRB(16, 12, 16, 16 + bottomInset),
+                            sliver: SliverToBoxAdapter(
+                              child: Column(
+                                children: [
+                                  const SizedBox(height: 80),
+                                  Center(child: Text(context.l10n.statusNoSeriesInLibrary)),
+                                ],
+                              ),
+                            ),
+                          )
+                        else
+                          SliverPadding(
+                            padding: EdgeInsets.fromLTRB(
+                              gridLayout.horizontalPadding,
+                              8,
+                              gridLayout.horizontalPadding,
+                              16 + bottomInset,
+                            ),
+                            sliver: SliverGrid(
+                              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: gridLayout.crossAxisCount,
+                                mainAxisSpacing: appGridSpacing,
+                                crossAxisSpacing: appGridSpacing,
+                                mainAxisExtent: libraryGridTileExtent(
+                                  context: context,
+                                  coverHeight: appGridTileWidth,
+                                  compact: constraints.maxWidth < 700,
+                                  hasSubtitle: true,
                                 ),
                               ),
-                      ),
-                    ],
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) {
+                                  if (index >= loadedCount - _seriesPrefetchThreshold) {
+                                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                                      ref.read(currentSeriesProvider.notifier).ensureLoadedForIndex(index);
+                                    });
+                                  }
+
+                                  if (index >= loadedCount) return const _SeriesGridPlaceholderTile();
+
+                                  final series = seriesItems[index];
+                                  final baseEntry = MultiBookEntryData.fromSeries(series);
+                                  final seriesEntry = MultiBookEntryData(
+                                    id: baseEntry.id,
+                                    title: baseEntry.title,
+                                    subtitle: subtitleResolver.forSeries(series) ?? const LibraryViewSubtitle.empty(),
+                                    bookItemIds: baseEntry.bookItemIds,
+                                    totalBooks: baseEntry.totalBooks,
+                                  );
+
+                                  return _SeriesProgressEntry(
+                                    entry: seriesEntry,
+                                    compact: constraints.maxWidth < 700,
+                                    onTap: () {
+                                      context.push('/series/${Uri.encodeComponent(series.id)}', extra: seriesEntry);
+                                    },
+                                    onLongPress: canRenameSeries
+                                        ? () => _showSeriesActionsSheet(
+                                            context: context,
+                                            ref: ref,
+                                            libraryId: libraryId,
+                                            seriesId: series.id,
+                                            currentName: series.name,
+                                          )
+                                        : null,
+                                  );
+                                },
+                                childCount: estimatedItemCount,
+                                addAutomaticKeepAlives: false,
+                                addRepaintBoundaries: true,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
                 ScrollToTopButton(controller: scrollController),
@@ -260,15 +282,8 @@ class SeriesView extends HookConsumerWidget {
 }
 
 class _SeriesProgressEntry extends ConsumerWidget {
-  const _SeriesProgressEntry({
-    required this.api,
-    required this.entry,
-    required this.compact,
-    required this.onTap,
-    this.onLongPress,
-  });
+  const _SeriesProgressEntry({required this.entry, required this.compact, required this.onTap, this.onLongPress});
 
-  final ABSApi api;
   final MultiBookEntryData entry;
   final bool compact;
   final VoidCallback onTap;
@@ -290,7 +305,6 @@ class _SeriesProgressEntry extends ConsumerWidget {
         : (totalProgress / entry.totalBookCount).clamp(0.0, 1.0);
 
     return MultiBookEntryWidget(
-      api: api,
       entry: entry,
       compact: compact,
       squareCover: true,
@@ -358,48 +372,57 @@ class _SeriesToolbar extends StatelessWidget {
   final String sortLabel;
   final bool isFilterLoading;
   final bool isBusy;
-  final VoidCallback onFilterPressed;
-  final VoidCallback onSortPressed;
+  final VoidCallback? onFilterPressed;
+  final VoidCallback? onSortPressed;
 
   @override
   Widget build(BuildContext context) {
-    final filterButtonLabel = filterLabel == null ? context.l10n.actionFilter : _truncateLabel(filterLabel!);
+    if (onFilterPressed == null && onSortPressed == null) {
+      return const SizedBox.shrink();
+    }
+
+    final colorScheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      padding: const EdgeInsets.fromLTRB(appBarHorizontalPadding, 0, appBarHorizontalPadding, 4),
       child: Align(
         alignment: Alignment.centerRight,
         child: Wrap(
           alignment: WrapAlignment.end,
-          spacing: 8,
+          spacing: appBarControlSpacing,
           runSpacing: 8,
           children: [
-            YaabsaButton.small(
-              onPressed: isBusy ? null : onFilterPressed,
-              variant: YaabsaButtonVariant.outlined,
-              icon: isFilterLoading
-                  ? const SizedBox(width: 16, height: 16, child: YaabsaCircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.filter_alt_rounded),
-              label: Text(filterButtonLabel, overflow: TextOverflow.ellipsis),
-            ),
-            YaabsaSortButton(
-              label: sortLabel,
-              tooltip: context.l10n.actionSortBy(sortLabel),
-              onPressed: onSortPressed,
-              iconOnly: context.isMobile,
-              isLoading: isBusy,
-            ),
+            if (onFilterPressed != null)
+              SizedBox(
+                width: appBarIconSize,
+                child: YaabsaButton.iconSmall(
+                  tooltip: filterLabel ?? context.l10n.actionFilter,
+                  onPressed: isBusy ? null : onFilterPressed,
+                  variant: YaabsaButtonVariant.outlined,
+                  style: ButtonStyle(
+                    backgroundColor: WidgetStatePropertyAll(colorScheme.surfaceContainerLow),
+                    side: WidgetStatePropertyAll(BorderSide(color: colorScheme.outlineVariant)),
+                  ),
+                  icon: isFilterLoading
+                      ? const SizedBox(width: 16, height: 16, child: YaabsaCircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.filter_alt_rounded),
+                ),
+              ),
+            if (onSortPressed != null)
+              SizedBox(
+                width: context.isMobile ? appBarIconSize : null,
+                child: YaabsaSortButton(
+                  label: sortLabel,
+                  tooltip: context.l10n.actionSortBy(sortLabel),
+                  onPressed: onSortPressed!,
+                  iconOnly: context.isMobile,
+                  isLoading: isBusy,
+                  backgroundColor: colorScheme.surfaceContainerLow,
+                ),
+              ),
           ],
         ),
       ),
     );
-  }
-
-  static String _truncateLabel(String label, {int maxLength = 34}) {
-    if (label.length <= maxLength) {
-      return label;
-    }
-
-    return '${label.substring(0, maxLength - 1)}…';
   }
 }
 

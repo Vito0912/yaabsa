@@ -6,7 +6,8 @@ import 'package:flutter/services.dart' show appFlavor;
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:quick_actions/quick_actions.dart';
-import 'package:yaabsa/api/library/library.dart';
+import 'package:backend_core/backend_core.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/provider/common/library_provider.dart';
 import 'package:yaabsa/provider/common/library_shortcuts_provider.dart';
@@ -220,27 +221,26 @@ class LibraryShortcuts {
           return null;
         }
 
-        final api = _container.read(absApiProvider);
-        if (api == null) {
+        final backend = _container.read(activeBackendProvider);
+        if (backend == null) {
           return null;
         }
 
-        List<Library>? libraries;
+        List<MediaLibrary> libraries;
         try {
-          final response = await api.getLibraryApi().getLibraries(
-            cancelToken: request,
-            extra: const {'noCache': true, 'skipCacheOnError': true},
+          libraries = await backend.libraries.listLibraries(
+            forceRefresh: true,
+            cancelled: request.whenCancel.then<void>((_) {}),
           );
-          libraries = response.data?.libraries;
-        } on DioException catch (error) {
-          if (error.response?.statusCode != 403) {
+        } on BackendException catch (error) {
+          if (error.statusCode != 403) {
             rethrow;
           }
           libraries = const [];
         }
 
         await _container.read(cachedUserLibrariesProvider.future);
-        if (libraries == null || !canActivate()) {
+        if (!canActivate() || !identical(backend, _container.read(activeBackendProvider))) {
           return null;
         }
 

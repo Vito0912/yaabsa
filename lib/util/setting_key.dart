@@ -35,6 +35,7 @@ class SettingKeys {
   static const String showLastPlayedMiniPlayerAlways = 'show_last_played_mini_player_always';
   static const String language = 'language';
   static const String sidebarCollapsed = 'sidebar_collapsed';
+  static const String mobileNavigationDrawer = 'mobile_navigation_drawer';
   static const String autoQueue = 'auto_queue';
   static const String autoQueueIncludeSeriesOutsideContext = 'auto_queue_include_series_outside_context';
   static const String queueIntent = 'queue_intent_v2';
@@ -108,6 +109,8 @@ class SettingKeys {
   static const String toolsSplitGenresTags = 'tools_split_genres_tags';
   static const String toolsRenameSeries = 'tools_rename_series';
   static const String toolsDeleteLongListeningSessions = 'tools_delete_long_listening_sessions';
+  static const String externalWorkCompanionMode = 'external_work_companion_mode';
+  static const String externalWorkCompanionBaseUrl = 'external_work_companion_base_url';
   static const String manualMatchLastConfiguration = 'manual_match_last_configuration';
   static const String shakeToResetSleepTimer = 'shake_to_reset_sleep_timer';
   static const String shakeToRewind = 'shake_to_rewind';
@@ -244,6 +247,7 @@ final defaultSettings = {
   SettingKeys.keepScreenOn: _defaultEnableOnDesktop,
   SettingKeys.language: 'system',
   SettingKeys.sidebarCollapsed: false,
+  SettingKeys.mobileNavigationDrawer: false,
   SettingKeys.autoQueue: true,
   SettingKeys.autoQueueIncludeSeriesOutsideContext: false,
   SettingKeys.queueIntent: null,
@@ -317,6 +321,8 @@ final defaultSettings = {
   SettingKeys.toolsSplitGenresTags: false,
   SettingKeys.toolsRenameSeries: false,
   SettingKeys.toolsDeleteLongListeningSessions: false,
+  SettingKeys.externalWorkCompanionMode: 'off',
+  SettingKeys.externalWorkCompanionBaseUrl: 'https://meta.audiosilo.app',
   SettingKeys.manualMatchLastConfiguration: '',
   SettingKeys.shakeToResetSleepTimer: true,
   SettingKeys.shakeToRewind: false,

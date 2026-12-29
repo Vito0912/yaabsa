@@ -1,3 +1,5 @@
+import 'package:backend_core/backend_core.dart' show MediaKind;
+
 import 'dart:async';
 
 import 'package:yaabsa/components/common/library_item_issue_indicator.dart';
@@ -5,9 +7,11 @@ import 'package:yaabsa/components/common/library_item_issue_indicator.dart';
 import 'package:yaabsa/components/common/screen_refresh_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
 import 'package:yaabsa/components/app/item/editor/library_item_edit_overlay.dart';
 import 'package:yaabsa/components/app/item/editor/open_library_item_editor_dialog.dart';
+import 'package:yaabsa/backend/backend_model_adapters.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/components/common/connection_issue_view.dart';
 import 'package:yaabsa/provider/common/library_item_provider.dart';
 import 'package:yaabsa/provider/common/library_item_sync.dart';
@@ -36,14 +40,38 @@ class _LibraryItemViewState extends ConsumerState<LibraryItemView> {
     final api = ref.read(absApiProvider);
     final itemId = widget.itemId;
     try {
-      if (api == null) throw StateError('API unavailable for item refresh');
+      if (api == null) {
+        final backend = ref.read(activeBackendProvider);
+        if (backend == null) {
+          throw StateError('API unavailable for item refresh');
+        }
+
+        final mediaItem = await backend.libraries.getItemDetails(itemId, forceRefresh: true);
+        if (!mounted || widget.itemId != itemId || !identical(ref.read(activeBackendProvider), backend)) {
+          return;
+        }
+
+        await processLibraryItemUpdate(
+          container: ProviderScope.containerOf(context, listen: false),
+          item: mediaItem.toLegacyLibraryItem(),
+          source: 'screen refresh',
+        );
+        return;
+      }
+
       final response = await api.getLibraryItemApi().getLibraryItem(
         itemId: itemId,
         extra: const <String, dynamic>{'doNotCache': true},
       );
-      if (!mounted || widget.itemId != itemId || !identical(ref.read(absApiProvider), api)) return;
+      if (!mounted || widget.itemId != itemId || !identical(ref.read(absApiProvider), api)) {
+        return;
+      }
+
       final item = response.data;
-      if (item == null) throw StateError('Item refresh returned no data');
+      if (item == null) {
+        throw StateError('Item refresh returned no data');
+      }
+
       await processLibraryItemUpdate(
         container: ProviderScope.containerOf(context, listen: false),
         item: item,
@@ -69,10 +97,15 @@ class _LibraryItemViewState extends ConsumerState<LibraryItemView> {
   @override
   Widget build(BuildContext context) {
     final itemAsync = ref.watch(libraryItemProvider(widget.itemId, episodeId: widget.initialEpisodeId));
-    final canDownload = ref.watch(currentUserProvider).value?.permissions.download ?? false;
+    final canDownload = ref.watch(effectiveCapabilitiesProvider).canDownload;
     return itemAsync.when(
       data: (item) {
-        final isPodcast = item.mediaType == 'podcast' || item.media?.podcastMedia != null;
+        final backend = ref.watch(activeBackendProvider);
+        final mediaItem = item.toMediaItem(
+          backendType: backend?.typeId.value ?? '',
+          cover: item.hasCover ? backend?.resolveItemCover(item.id, coverToken: item.updatedAt?.toString()) : null,
+        );
+        final isPodcast = mediaItem.kind == MediaKind.podcast;
         _scheduleInitialEditor(item, isPodcast: isPodcast);
         return ScreenRefreshIndicator(
           onRefresh: _refreshItem,
@@ -90,7 +123,11 @@ class _LibraryItemViewState extends ConsumerState<LibraryItemView> {
                         canDownload: canDownload && !item.hasIssue,
                         initialEpisodeId: widget.initialEpisodeId,
                       )
-                    : LibraryItemBookView(item: item, canDownload: canDownload && !item.hasIssue),
+                    : LibraryItemBookView(
+                        item: item,
+                        mediaItem: mediaItem,
+                        canDownload: canDownload && !mediaItem.hasIssue,
+                      ),
               ),
             ],
           ),
@@ -118,7 +155,10 @@ class _LibraryItemViewState extends ConsumerState<LibraryItemView> {
   }
 
   void _scheduleInitialEditor(LibraryItem item, {required bool isPodcast}) {
-    if (_didOpenInitialEditor || isPodcast || widget.initialEditorTab != 'encoder') {
+    if (_didOpenInitialEditor ||
+        isPodcast ||
+        widget.initialEditorTab != 'encoder' ||
+        !ref.read(effectiveCapabilitiesProvider).canEditMetadata) {
       return;
     }
 

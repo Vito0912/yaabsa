@@ -1,4 +1,42 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:material_ui/material_ui.dart';
+
+class _SharedShimmerClock extends ValueNotifier<double> {
+  _SharedShimmerClock._() : super(0);
+
+  static final _SharedShimmerClock instance = _SharedShimmerClock._();
+  static const int _cycleDurationMs = 950;
+
+  Ticker? _ticker;
+  int _listeners = 0;
+
+  void attach() {
+    _listeners++;
+    if (_listeners == 1) {
+      _ticker ??= Ticker(_onTick);
+      if (!_ticker!.isActive) {
+        _ticker!.start();
+      }
+    }
+  }
+
+  void detach() {
+    if (_listeners == 0) {
+      return;
+    }
+    _listeners--;
+    if (_listeners == 0) {
+      _ticker?.stop();
+      _ticker?.dispose();
+      _ticker = null;
+    }
+  }
+
+  void _onTick(Duration elapsed) {
+    value = (elapsed.inMilliseconds % _cycleDurationMs) / _cycleDurationMs;
+  }
+}
 
 class CoverLoadingPlaceholder extends StatefulWidget {
   const CoverLoadingPlaceholder({super.key, this.borderRadius = 14});
@@ -9,18 +47,16 @@ class CoverLoadingPlaceholder extends StatefulWidget {
   State<CoverLoadingPlaceholder> createState() => _CoverLoadingPlaceholderState();
 }
 
-class _CoverLoadingPlaceholderState extends State<CoverLoadingPlaceholder> with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
+class _CoverLoadingPlaceholderState extends State<CoverLoadingPlaceholder> {
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 950))..repeat();
+    _SharedShimmerClock.instance.attach();
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _SharedShimmerClock.instance.detach();
     super.dispose();
   }
 
@@ -49,7 +85,7 @@ class _CoverLoadingPlaceholderState extends State<CoverLoadingPlaceholder> with 
           ),
           child: CustomPaint(
             painter: _CoverShimmerPainter(
-              animation: _controller,
+              animation: _SharedShimmerClock.instance,
               backgroundGradient: backgroundGradient,
               shimmerGradient: shimmerGradient,
             ),
@@ -65,7 +101,7 @@ class _CoverShimmerPainter extends CustomPainter {
   _CoverShimmerPainter({required this.animation, required this.backgroundGradient, required this.shimmerGradient})
     : super(repaint: animation);
 
-  final Animation<double> animation;
+  final ValueListenable<double> animation;
   final LinearGradient backgroundGradient;
   final LinearGradient shimmerGradient;
 

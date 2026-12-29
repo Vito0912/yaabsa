@@ -37,7 +37,7 @@ final class AppDeepLinksProvider extends $NotifierProvider<AppDeepLinks, void> {
   }
 }
 
-String _$appDeepLinksHash() => r'1c22033f18bed2ab9c7d344862d463bfc79e5539';
+String _$appDeepLinksHash() => r'2b3a999e2ff2759a3f587c69f368334e259964da';
 
 abstract class _$AppDeepLinks extends $Notifier<void> {
   void build();

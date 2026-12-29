@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library_items/episode.dart';
-import 'package:yaabsa/api/me/media_progress.dart';
+import 'package:backend_abs/api/library_items/episode.dart';
+import 'package:backend_abs/api/me/media_progress.dart';
 import 'package:yaabsa/components/app/item/item_more_actions_button.dart';
 import 'package:yaabsa/screens/item/podcast/podcast_episode_utils.dart';
 import 'package:yaabsa/util/globals.dart';

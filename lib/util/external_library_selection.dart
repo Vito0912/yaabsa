@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yaabsa/api/library/library.dart';
+import 'package:backend_core/backend_core.dart';
 import 'package:yaabsa/provider/common/library_provider.dart';
 
 Future<bool> selectLibraryForExternalNavigation({
   required ProviderContainer container,
   required String userId,
-  required Library library,
+  required MediaLibrary library,
   required bool Function() isCurrent,
   Future<void>? cancellation,
   Duration budget = const Duration(seconds: 10),

@@ -738,7 +738,7 @@
   "@shelfContinueReading": {
     "description": "Label for a shelf or automatic download source of books with unfinished reading progress"
   },
-  "shelfPinned": "Pinned",
+  "shelfPinned": "Favourites",
   "@shelfPinned": {
     "description": "Label for a shelf of media pinned by the user"
   },
@@ -3251,9 +3251,26 @@
   "@statusCopied": {
     "description": "Status shown after text has been copied"
   },
+  "statusServerUnreachable": "Server unreachable",
+  "@statusServerUnreachable": {
+    "description": "Connection status tooltip on the account switcher"
+  },
+  "statusServerReachable": "Server reachable",
+  "@statusServerReachable": {
+    "description": "Connection status tooltip on the account switcher"
+  },
   "statusCheckingServer": "Checking server…",
   "@statusCheckingServer": {
     "description": "Status shown while checking the server address"
+  },
+  "serverVersionRequired": "Requires {version}",
+  "@serverVersionRequired": {
+    "description": "Status shown on sign-in when the detected server version is older than the minimum supported version",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
   },
   "statusSigningIn": "Signing in…",
   "@statusSigningIn": {
@@ -3279,11 +3296,143 @@
   "@authSignInWear": {
     "description": "Heading shown when signing in to pair a watch"
   },
-  "authSignInServer": "Sign in to your Audiobookshelf server",
+  "authSignInServer": "Sign in to your server",
   "@authSignInServer": {
     "description": "Heading shown when signing in to a server"
   },
-  "authServerAddressHint": "https://your-audiobookshelf.example",
+  "authSignInNamedServer": "Sign in to your {serverName} server",
+  "@authSignInNamedServer": {
+    "description": "Heading shown when signing in to a specific recognized or selected server type",
+    "placeholders": {
+      "serverName": {
+        "type": "String",
+        "description": "Display name of the selected or detected server backend",
+        "example": "AudioSilo"
+      }
+    }
+  },
+  "authServerTypeAuto": "Auto",
+  "@authServerTypeAuto": {
+    "description": "Option to automatically detect the server backend type"
+  },
+  "pairingDialogTitle": "Pair a device",
+  "@pairingDialogTitle": {
+    "description": "Title and tooltip for the device pairing QR code dialog"
+  },
+  "pairingTokenExpired": "Expired",
+  "@pairingTokenExpired": {
+    "description": "Status label shown when a pairing QR token has expired"
+  },
+  "pairingScanInstructions": "Scan this QR code on the other device to sign in",
+  "@pairingScanInstructions": {
+    "description": "Short instruction under the pairing QR code explaining how to use it"
+  },
+  "pairingCopyToken": "Copy token",
+  "@pairingCopyToken": {
+    "description": "Action button label to copy a pairing token to the clipboard"
+  },
+  "pairingTokenCopied": "Pairing token copied",
+  "@pairingTokenCopied": {
+    "description": "Confirmation snackbar shown after copying a pairing token"
+  },
+  "authPairingCodeTitle": "Pairing code",
+  "@authPairingCodeTitle": {
+    "description": "Section title for entering a pairing or invite code on the sign-in screen"
+  },
+  "authPairingCodeLabel": "Invite or recovery code",
+  "@authPairingCodeLabel": {
+    "description": "Field label for an invite or recovery pairing code"
+  },
+  "authPairWithCode": "Pair with code",
+  "@authPairWithCode": {
+    "description": "Button label to sign in using an entered pairing code"
+  },
+  "authScanQr": "Scan QR",
+  "@authScanQr": {
+    "description": "Button label to open the camera QR scanner for pairing"
+  },
+  "authScanPairingQrTitle": "Scan pairing QR code",
+  "@authScanPairingQrTitle": {
+    "description": "Title of the camera dialog used to scan a pairing QR code"
+  },
+  "authPairingFailed": "Pairing failed: {error}",
+  "@authPairingFailed": {
+    "description": "Error message shown when pairing with a code or QR payload fails",
+    "placeholders": {
+      "error": {
+        "type": "String",
+        "description": "Error detail returned by the pairing attempt",
+        "example": "Invalid token"
+      }
+    }
+  },
+  "shelfComingUpInSeries": "Coming up in your series",
+  "@shelfComingUpInSeries": {
+    "description": "Home shelf title showing upcoming releases in the user's series"
+  },
+  "bookmarkLabelSectionTitle": "Label",
+  "@bookmarkLabelSectionTitle": {
+    "description": "Section title above bookmark label chips in the bookmark editor dialog"
+  },
+  "bookmarkLabelQuote": "Quote",
+  "@bookmarkLabelQuote": {
+    "description": "Bookmark label for a memorable quote"
+  },
+  "bookmarkLabelFavourite": "Favourite",
+  "@bookmarkLabelFavourite": {
+    "description": "Bookmark label for a favourite moment"
+  },
+  "bookmarkLabelRelisten": "Relisten",
+  "@bookmarkLabelRelisten": {
+    "description": "Bookmark label for a passage to listen to again"
+  },
+  "bookmarkLabelFunny": "Funny",
+  "@bookmarkLabelFunny": {
+    "description": "Bookmark label for a funny moment"
+  },
+  "bookmarkLabelQuestion": "Question",
+  "@bookmarkLabelQuestion": {
+    "description": "Bookmark label for a question or something to look up"
+  },
+  "bookmarkLabelFellAsleep": "Fell asleep",
+  "@bookmarkLabelFellAsleep": {
+    "description": "Bookmark label automatically applied by the sleep timer"
+  },
+  "navFolders": "Folders",
+  "@navFolders": {
+    "description": "Navigation label for the filesystem folders view"
+  },
+  "folderEmpty": "This folder is empty",
+  "@folderEmpty": {
+    "description": "Empty state shown when a browsed folder has no subfolders or items"
+  },
+  "folderRoot": "Root",
+  "@folderRoot": {
+    "description": "Breadcrumb label for the root directory of a library filesystem view"
+  },
+  "authorStatFinishedCount": "{count, plural, =1{1 finished} other{{count} finished}}",
+  "@authorStatFinishedCount": {
+    "description": "Number of finished items by an author",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "Count of finished items",
+        "example": "3"
+      }
+    }
+  },
+  "authorStatListenedDuration": "{duration} listened",
+  "@authorStatListenedDuration": {
+    "description": "Total listened duration for an author's items",
+    "placeholders": {
+      "duration": {
+        "type": "String",
+        "description": "Formatted listening duration",
+        "example": "12h 30m"
+      }
+    }
+  },
+  "authServerAddressHint": "https://your-server.example",
   "@authServerAddressHint": {
     "description": "Example address shown in the server address field"
   },
@@ -4903,11 +5052,11 @@
   "@actionAddToCollection": {
     "description": "Label for adding a book to a collection"
   },
-  "actionPinToShelf": "Pin to shelf",
+  "actionPinToShelf": "Add to favourites",
   "@actionPinToShelf": {
     "description": "Label for pinning an item to the home shelf"
   },
-  "actionUnpinFromShelf": "Unpin from shelf",
+  "actionUnpinFromShelf": "Remove from favourites",
   "@actionUnpinFromShelf": {
     "description": "Label for removing an item from the pinned home shelf"
   },
@@ -5063,7 +5212,7 @@
   "@errorDeleteDownload": {
     "description": "Error shown when a downloaded item cannot be removed"
   },
-  "errorUpdatePinned": "Could not update the pinned shelf",
+  "errorUpdatePinned": "Could not update favourites",
   "@errorUpdatePinned": {
     "description": "Error shown when an item cannot be pinned or unpinned"
   },
@@ -9605,6 +9754,10 @@
   "@errorUpdateBackupSettings": {
     "description": "Error shown when server backup settings cannot be updated"
   },
+  "statusBackupRequested": "Backup requested",
+  "@statusBackupRequested": {
+    "description": "Shown when the server accepts a background backup request."
+  },
   "statusBackupCreated": "Backup created successfully",
   "@statusBackupCreated": {
     "description": "Status shown after a server backup is created"
@@ -9651,6 +9804,10 @@
         "example": "Nov 20, 2026, 1:30 PM"
       }
     }
+  },
+  "statusBackupRestoreRequested": "Restore requested. The server will apply the backup on its next start.",
+  "@statusBackupRestoreRequested": {
+    "description": "Shown when a backup restore is queued for the next server start."
   },
   "statusBackupRestoreStarted": "Backup restore started. Reload the app after the server finishes applying it",
   "@statusBackupRestoreStarted": {
@@ -10393,6 +10550,10 @@
   "@operationUpdateServerLogLevel": {
     "description": "Operation name used when reporting an error while changing the server log level"
   },
+  "messageServerLogStreamUnavailable": "Live log streaming is not available on this server",
+  "@messageServerLogStreamUnavailable": {
+    "description": "Note shown in server logs when the server only supports changing the log level"
+  },
   "fieldSearchLogs": "Search logs",
   "@fieldSearchLogs": {
     "description": "Label for the field that filters the server log list"
@@ -10409,7 +10570,7 @@
   "@statusNoLogsMatchSearch": {
     "description": "Empty state shown when no server log entries match the current search"
   },
-  "logLevelName": "{level, select, trace{Trace} debug{Debug} info{Information} warn{Warning} error{Error} other{Unknown}}",
+  "logLevelName": "{level, select, trace{Trace} debug{Debug} info{Information} warn{Warning} error{Error} fatal{Fatal} other{Unknown}}",
   "@logLevelName": {
     "description": "Localized name of a server log severity level",
     "placeholders": {
@@ -12332,7 +12493,7 @@
   "@errorMarkSelectedItemsUnfinishedFailed": {
     "description": "Fallback error shown when marking selected items as unfinished fails"
   },
-  "errorUpdatePinnedShelfFailed": "Could not update Pinned: {error}",
+  "errorUpdatePinnedShelfFailed": "Could not update Favourites: {error}",
   "@errorUpdatePinnedShelfFailed": {
     "description": "Error shown when updating the pinned shelf fails",
     "placeholders": {
@@ -13215,15 +13376,15 @@
   "@actionSetFinished": {
     "description": "Label for a button that marks an item as finished while editing its progress"
   },
-  "statusPinnedShelfAdded": "Added to the pinned shelf",
+  "statusPinnedShelfAdded": "Added to favourites",
   "@statusPinnedShelfAdded": {
     "description": "Status shown after an item is added to the pinned shelf"
   },
-  "statusPinnedShelfRemoved": "Removed from the pinned shelf",
+  "statusPinnedShelfRemoved": "Removed from favourites",
   "@statusPinnedShelfRemoved": {
     "description": "Status shown after an item is removed from the pinned shelf"
   },
-  "errorUndoPinnedShelfChangeFailed": "Could not undo the pinned shelf change: {error}",
+  "errorUndoPinnedShelfChangeFailed": "Could not undo the favourites change: {error}",
   "@errorUndoPinnedShelfChangeFailed": {
     "description": "Error shown when reversing a change to the pinned shelf fails",
     "placeholders": {
@@ -14797,5 +14958,1355 @@
   "settingPlayerDragOnlySeekingDescription": "Drag the timeline to change the playback position",
   "@settingPlayerDragOnlySeekingDescription": {
     "description": "Description of the player setting that disables seeking by tapping the timeline"
+  },
+  "workCompanionTitle": "Companion",
+  "@workCompanionTitle": {
+    "description": "Title for the work companion view showing characters, recaps, and other editions"
+  },
+  "workCompanionCharactersTab": "Characters",
+  "@workCompanionCharactersTab": {
+    "description": "Tab label for character details in the work companion view"
+  },
+  "workCompanionRecapsTab": "Recaps",
+  "@workCompanionRecapsTab": {
+    "description": "Tab label for spoiler-aware recaps in the work companion view"
+  },
+  "workCompanionEditionsTab": "Other editions",
+  "@workCompanionEditionsTab": {
+    "description": "Tab label for alternate recordings and editions in the work companion view"
+  },
+  "workCompanionHideSpoilers": "Hide spoilers",
+  "@workCompanionHideSpoilers": {
+    "description": "Toggle or button label to hide spoiler content beyond the current chapter in the work companion view"
+  },
+  "workCompanionShowSpoilers": "Show spoilers",
+  "@workCompanionShowSpoilers": {
+    "description": "Toggle or button label to reveal all content including spoilers in the work companion view"
+  },
+  "workCompanionRevealChapter": "Introduced in chapter {chapter}",
+  "@workCompanionRevealChapter": {
+    "description": "Label indicating the chapter number where a character is introduced",
+    "placeholders": {
+      "chapter": {
+        "type": "int",
+        "description": "One-based chapter number where the character first appears",
+        "example": "3"
+      }
+    }
+  },
+  "workCompanionThroughChapter": "Through chapter {chapter}",
+  "@workCompanionThroughChapter": {
+    "description": "Label indicating a recap covers the story up through a specific chapter",
+    "placeholders": {
+      "chapter": {
+        "type": "int",
+        "description": "One-based chapter number covered by the recap",
+        "example": "5"
+      }
+    }
+  },
+  "workCompanionInShort": "In short",
+  "@workCompanionInShort": {
+    "description": "Section heading for a brief summary in a work companion recap"
+  },
+  "workCompanionEnding": "Ending",
+  "@workCompanionEnding": {
+    "description": "Section heading for the ending summary in a work companion recap"
+  },
+  "workCompanionRevealEnding": "Reveal ending spoiler",
+  "@workCompanionRevealEnding": {
+    "description": "Button label to explicitly reveal the ending spoiler section of a recap"
+  },
+  "workCompanionPreviousBooks": "Previous in series",
+  "@workCompanionPreviousBooks": {
+    "description": "Section heading for recaps of earlier books in the same series"
+  },
+  "workCompanionCommunityDescription": "Community summary",
+  "@workCompanionCommunityDescription": {
+    "description": "Section heading for a community-contributed summary of the work"
+  },
+  "workCompanionNoCharacters": "No character details available",
+  "@workCompanionNoCharacters": {
+    "description": "Empty state message when no character details are available in the work companion view"
+  },
+  "workCompanionNoRecaps": "No recaps available",
+  "@workCompanionNoRecaps": {
+    "description": "Empty state message when no recaps are available in the work companion view"
+  },
+  "itemRatingTitle": "Your rating",
+  "@itemRatingTitle": {
+    "description": "Heading for the user rating control on an item detail screen"
+  },
+  "itemRatingNoteLabel": "Review note",
+  "@itemRatingNoteLabel": {
+    "description": "Input field label for an optional review note attached to an item rating"
+  },
+  "itemRatingClear": "Clear rating",
+  "@itemRatingClear": {
+    "description": "Action label to remove the user's rating from an item"
+  },
+  "itemRatingSaved": "Rating saved",
+  "@itemRatingSaved": {
+    "description": "Snackbar confirmation shown after saving an item rating"
+  },
+  "itemRatingCleared": "Rating cleared",
+  "@itemRatingCleared": {
+    "description": "Snackbar confirmation shown after clearing an item rating"
+  },
+  "itemFavouriteAdd": "Add to favourites",
+  "@itemFavouriteAdd": {
+    "description": "Action label to mark an item as a favourite"
+  },
+  "itemFavouriteRemove": "Remove from favourites",
+  "@itemFavouriteRemove": {
+    "description": "Action label to remove an item from favourites"
+  },
+  "shelfFavourites": "Favourites",
+  "@shelfFavourites": {
+    "description": "Shelf heading for items the user has marked as favourites"
+  },
+  "playQueueTitle": "Up next",
+  "@playQueueTitle": {
+    "description": "Title for the server-synced up next play queue view"
+  },
+  "playQueueEmpty": "Your up next queue is empty",
+  "@playQueueEmpty": {
+    "description": "Empty state message when the up next play queue has no items"
+  },
+  "playQueueAdd": "Add to up next",
+  "@playQueueAdd": {
+    "description": "Action label to append an item to the up next play queue"
+  },
+  "playQueueRemove": "Remove from up next",
+  "@playQueueRemove": {
+    "description": "Action label to remove an item from the up next play queue"
+  },
+  "playQueueAdded": "Added to up next",
+  "@playQueueAdded": {
+    "description": "Snackbar confirmation shown after adding an item to the up next play queue"
+  },
+  "nextItemHeading": "Up next",
+  "@nextItemHeading": {
+    "description": "Heading for the recommended next item section on an item screen"
+  },
+  "nextItemInSeries": "Next in series",
+  "@nextItemInSeries": {
+    "description": "Label indicating the recommended item is the next entry in the same series"
+  },
+  "nextItemInFolder": "Next in folder",
+  "@nextItemInFolder": {
+    "description": "Label indicating the recommended item is the next entry in the same folder"
+  },
+  "nextItemOpen": "Open next",
+  "@nextItemOpen": {
+    "description": "Button label to open the recommended next item"
+  },
+  "statsListeningGoalTitle": "Yearly goal",
+  "@statsListeningGoalTitle": {
+    "description": "Heading for the yearly book listening goal card in statistics"
+  },
+  "statsListeningGoalProgress": "{finished} of {target} books in {year}",
+  "@statsListeningGoalProgress": {
+    "description": "Progress summary text showing finished books compared to the yearly target",
+    "placeholders": {
+      "finished": {
+        "type": "int",
+        "description": "Number of books finished so far in the given year",
+        "example": "8"
+      },
+      "target": {
+        "type": "int",
+        "description": "Target number of books to finish in the given year",
+        "example": "24"
+      },
+      "year": {
+        "type": "String",
+        "description": "Four-digit calendar year for the listening goal",
+        "example": "2026"
+      }
+    }
+  },
+  "statsListeningGoalSet": "Set yearly goal",
+  "@statsListeningGoalSet": {
+    "description": "Button label to configure a new yearly book goal"
+  },
+  "statsListeningGoalEdit": "Edit goal",
+  "@statsListeningGoalEdit": {
+    "description": "Button label to modify an existing yearly book goal"
+  },
+  "statsListeningGoalClear": "Clear goal",
+  "@statsListeningGoalClear": {
+    "description": "Action label to remove the yearly book goal"
+  },
+  "statsListeningGoalFieldLabel": "Books per year",
+  "@statsListeningGoalFieldLabel": {
+    "description": "Input field label for the target number of books per year"
+  },
+  "statsListeningGoalEmpty": "Set a book goal for {year}",
+  "@statsListeningGoalEmpty": {
+    "description": "Empty state prompt encouraging the user to set a listening goal for the given year",
+    "placeholders": {
+      "year": {
+        "type": "String",
+        "description": "Four-digit calendar year for the listening goal",
+        "example": "2026"
+      }
+    }
+  },
+  "upcomingReleasesTitle": "Upcoming releases",
+  "@upcomingReleasesTitle": {
+    "description": "Title for the upcoming releases view listing future books in followed series or authors"
+  },
+  "upcomingCalendarFeedTitle": "Calendar feed",
+  "@upcomingCalendarFeedTitle": {
+    "description": "Heading for the subscribable calendar feed section in upcoming releases"
+  },
+  "upcomingCalendarFeedEnable": "Create calendar link",
+  "@upcomingCalendarFeedEnable": {
+    "description": "Button label to generate a subscribable calendar feed URL for upcoming releases"
+  },
+  "upcomingCalendarFeedRevoke": "Disable calendar link",
+  "@upcomingCalendarFeedRevoke": {
+    "description": "Button label to revoke the active calendar feed URL for upcoming releases"
+  },
+  "upcomingCalendarFeedCopied": "Calendar link copied",
+  "@upcomingCalendarFeedCopied": {
+    "description": "Snackbar confirmation shown after copying the calendar feed URL"
+  },
+  "upcomingCalendarFeedActive": "Calendar link active",
+  "@upcomingCalendarFeedActive": {
+    "description": "Status label indicating an upcoming releases calendar feed URL is currently active"
+  },
+  "upcomingReleaseDateUnknown": "Release date TBA",
+  "@upcomingReleaseDateUnknown": {
+    "description": "Placeholder text shown when an upcoming release does not yet have a confirmed date"
+  },
+  "settingsConnectedDevices": "Connected devices",
+  "@settingsConnectedDevices": {
+    "description": "Settings destination label for managing active account sessions and devices"
+  },
+  "connectedDeviceCurrent": "This device",
+  "@connectedDeviceCurrent": {
+    "description": "Badge label identifying the device currently running the app in the connected devices list"
+  },
+  "connectedDeviceRevoke": "Sign out device",
+  "@connectedDeviceRevoke": {
+    "description": "Action label to revoke a connected device session"
+  },
+  "connectedDeviceRevokeConfirm": "Sign out {deviceName}?",
+  "@connectedDeviceRevokeConfirm": {
+    "description": "Confirmation prompt shown before signing out a connected device",
+    "placeholders": {
+      "deviceName": {
+        "type": "String",
+        "description": "Display name of the device being signed out",
+        "example": "Pixel 9"
+      }
+    }
+  },
+  "connectedDeviceRevokeAlsoMembers": "Also sign out household members on this device",
+  "@connectedDeviceRevokeAlsoMembers": {
+    "description": "Checkbox label in the device sign-out dialog to also revoke paired household member sessions"
+  },
+  "connectedDevicesEmpty": "No connected devices",
+  "@connectedDevicesEmpty": {
+    "description": "Empty state message when no connected devices are returned for the account"
+  },
+  "settingsAccountTokens": "Access tokens and recovery",
+  "@settingsAccountTokens": {
+    "description": "Settings destination label for personal API keys, e-reader sync tokens, and recovery codes"
+  },
+  "personalApiTokensTitle": "Personal API keys",
+  "@personalApiTokensTitle": {
+    "description": "Section heading for personal API keys in account token settings"
+  },
+  "personalApiTokenLabelField": "Key label",
+  "@personalApiTokenLabelField": {
+    "description": "Input field label for naming a new personal API key"
+  },
+  "personalApiTokenRevoke": "Revoke key",
+  "@personalApiTokenRevoke": {
+    "description": "Action label to revoke a personal API key"
+  },
+  "personalApiTokenCreatedNotice": "Copy this key now. It will not be shown again.",
+  "@personalApiTokenCreatedNotice": {
+    "description": "Notice explaining that a newly created personal API key is only shown once"
+  },
+  "readerSyncTokensTitle": "E-reader sync tokens",
+  "@readerSyncTokensTitle": {
+    "description": "Section heading for e-reader synchronization tokens in account token settings"
+  },
+  "readerSyncTokenCreate": "Create e-reader token",
+  "@readerSyncTokenCreate": {
+    "description": "Button label to create a new e-reader synchronization token"
+  },
+  "readerSyncTokenRevoke": "Revoke token",
+  "@readerSyncTokenRevoke": {
+    "description": "Action label to revoke an e-reader synchronization token"
+  },
+  "readerSyncKosyncUrl": "KOReader sync URL",
+  "@readerSyncKosyncUrl": {
+    "description": "Label for the KOReader synchronization endpoint URL"
+  },
+  "readerSyncOpdsUrl": "OPDS catalog URL",
+  "@readerSyncOpdsUrl": {
+    "description": "Label for the OPDS catalog endpoint URL"
+  },
+  "recoveryCodeTitle": "Recovery code",
+  "@recoveryCodeTitle": {
+    "description": "Section heading for the account recovery code in account token settings"
+  },
+  "recoveryCodeGenerate": "Generate recovery code",
+  "@recoveryCodeGenerate": {
+    "description": "Button label to generate a new account recovery code"
+  },
+  "recoveryCodeClear": "Remove recovery code",
+  "@recoveryCodeClear": {
+    "description": "Action label to remove the existing account recovery code"
+  },
+  "recoveryCodeCreatedNotice": "Save this recovery code in a safe place. It will not be shown again.",
+  "@recoveryCodeCreatedNotice": {
+    "description": "Notice explaining that a newly generated recovery code is only shown once"
+  },
+  "tokenCopied": "Copied to clipboard",
+  "@tokenCopied": {
+    "description": "Snackbar confirmation shown after copying a token, key, URL, or recovery code"
+  },
+  "settingsHousehold": "Household",
+  "@settingsHousehold": {
+    "description": "Settings destination label for household sharing and member management"
+  },
+  "householdShareListeningTitle": "Share what I am listening to",
+  "@householdShareListeningTitle": {
+    "description": "Toggle title allowing the user to share current listening activity with household members"
+  },
+  "householdShareListeningDesc": "Other household members who opt in can see your current book",
+  "@householdShareListeningDesc": {
+    "description": "Short description explaining who can see shared household listening activity"
+  },
+  "householdListeningNowTitle": "Listening in your household",
+  "@householdListeningNowTitle": {
+    "description": "Heading for the section showing what other household members are listening to"
+  },
+  "householdListeningEmpty": "No recent household listening activity",
+  "@householdListeningEmpty": {
+    "description": "Empty state message when no household members have recent listening activity"
+  },
+  "householdMembersTitle": "Household members",
+  "@householdMembersTitle": {
+    "description": "Section heading for the list of household member profiles"
+  },
+  "householdMemberAdd": "Add member",
+  "@householdMemberAdd": {
+    "description": "Button label to add a new household member profile"
+  },
+  "householdMemberKindKid": "Kid",
+  "@householdMemberKindKid": {
+    "description": "Profile type label for a child household member"
+  },
+  "householdMemberKindAdult": "Adult",
+  "@householdMemberKindAdult": {
+    "description": "Profile type label for an adult household member"
+  },
+  "householdMemberAccessAll": "All libraries",
+  "@householdMemberAccessAll": {
+    "description": "Access level option granting a household member access to all libraries"
+  },
+  "householdMemberAccessCollections": "Shared collections only",
+  "@householdMemberAccessCollections": {
+    "description": "Access level option limiting a household member to shared collections"
+  },
+  "householdMemberPairDevice": "Pair device",
+  "@householdMemberPairDevice": {
+    "description": "Action label to pair a device for a household member profile"
+  },
+  "householdMemberDeleteConfirm": "Remove {name} from household?",
+  "@householdMemberDeleteConfirm": {
+    "description": "Confirmation prompt shown before removing a household member profile",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "Display name of the household member being removed",
+        "example": "Maya"
+      }
+    }
+  },
+  "bookmarkLabelNone": "No label",
+  "@bookmarkLabelNone": {
+    "description": "Option label to clear or omit a bookmark label in the bookmark label picker"
+  },
+  "workCommunityContentLicense": "Community content license",
+  "@workCommunityContentLicense": {
+    "description": "Book information row showing the license of the community description, characters and recaps"
+  },
+  "workDescriptionLicense": "Description license",
+  "@workDescriptionLicense": {
+    "description": "Book information row showing the license of the displayed description"
+  },
+  "workMetadataRepository": "Metadata repository",
+  "@workMetadataRepository": {
+    "description": "Link to the repository where the book metadata is maintained"
+  },
+  "workExternalLinkTitle": "Open external link?",
+  "@workExternalLinkTitle": {
+    "description": "Title of the confirmation before opening a book metadata link"
+  },
+  "workExternalLinkWarning": "This link opens {host}. yaabsa does not control the content on that site.",
+  "@workExternalLinkWarning": {
+    "description": "Warning shown before opening an external book metadata link",
+    "placeholders": {
+      "host": {
+        "type": "String",
+        "example": "github.com"
+      }
+    }
+  },
+  "workExternalLinkFailed": "Could not open the link",
+  "@workExternalLinkFailed": {
+    "description": "Snackbar when opening a book metadata link fails"
+  },
+  "workCompanionWholeBookSummary": "Whole-book summary",
+  "@workCompanionWholeBookSummary": {
+    "description": "Expandable heading for a recap that can reveal the ending"
+  },
+  "itemRatingValue": "{rating} out of 5",
+  "@itemRatingValue": {
+    "description": "Summary of the user’s rating for a book on a scale of one to five",
+    "placeholders": {
+      "rating": {
+        "type": "int",
+        "example": "4"
+      }
+    }
+  },
+  "actionSend": "Send",
+  "@actionSend": {
+    "description": "Action label to send an item or message"
+  },
+  "actionAlignReadAloud": "Align read-aloud",
+  "@actionAlignReadAloud": {
+    "description": "Menu action to start read-aloud alignment processing for a hybrid book"
+  },
+  "actionSendToEreader": "Send to e-reader",
+  "@actionSendToEreader": {
+    "description": "Menu action to send an ebook to a configured e-reader device"
+  },
+  "ereaderEmailOptionalLabel": "E-reader email (optional)",
+  "@ereaderEmailOptionalLabel": {
+    "description": "Label for optional e-reader email input field"
+  },
+  "ereaderEmailOptionalHint": "Leave empty to use server default",
+  "@ereaderEmailOptionalHint": {
+    "description": "Hint text for optional e-reader email input field"
+  },
+  "ereaderSendSuccess": "Sent {count} ebook(s) to e-reader",
+  "@ereaderSendSuccess": {
+    "description": "Snackbar shown after sending ebooks to an e-reader",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "serverBackupsTitle": "Server backups",
+  "@serverBackupsTitle": {
+    "description": "Title and tooltip for the server backups dialog"
+  },
+  "serverBackupsEmpty": "No backups found",
+  "@serverBackupsEmpty": {
+    "description": "Empty state text when no server backups exist"
+  },
+  "serverBackupsCreate": "Create backup",
+  "@serverBackupsCreate": {
+    "description": "Button label to create a new server backup"
+  },
+  "serverBackupsRestore": "Restore backup",
+  "@serverBackupsRestore": {
+    "description": "Tooltip for restoring a server backup"
+  },
+  "serverBackupsDelete": "Delete backup",
+  "@serverBackupsDelete": {
+    "description": "Tooltip for deleting a server backup"
+  },
+  "serverBackupsRestored": "Restored backup {name}",
+  "@serverBackupsRestored": {
+    "description": "Snackbar shown after restoring a server backup",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "backup-2026.db"
+      }
+    }
+  },
+  "readAloudAlignmentStarted": "Read-aloud alignment started",
+  "@readAloudAlignmentStarted": {
+    "description": "Snackbar shown when read-aloud alignment starts"
+  },
+  "readAloudAlignmentFailed": "Alignment failed: {error}",
+  "@readAloudAlignmentFailed": {
+    "description": "Snackbar shown when starting read-aloud alignment fails",
+    "placeholders": {
+      "error": {
+        "type": "String",
+        "example": "Missing audio file"
+      }
+    }
+  },
+  "dynamicShelvesTitle": "Custom dynamic shelves",
+  "@dynamicShelvesTitle": {
+    "description": "Section heading for server-backed custom dynamic shelves"
+  },
+  "dynamicShelvesEmpty": "No custom shelves found",
+  "@dynamicShelvesEmpty": {
+    "description": "Empty state text when no custom dynamic shelves exist"
+  },
+  "dynamicShelvesCreate": "Create shelf",
+  "@dynamicShelvesCreate": {
+    "description": "Button and dialog title to create a custom dynamic shelf"
+  },
+  "dynamicShelvesEdit": "Edit shelf",
+  "@dynamicShelvesEdit": {
+    "description": "Tooltip and dialog title to edit a custom dynamic shelf"
+  },
+  "dynamicShelvesNameLabel": "Shelf name",
+  "@dynamicShelvesNameLabel": {
+    "description": "Label for custom dynamic shelf name input"
+  },
+  "dynamicShelvesDescriptionLabel": "Description (optional)",
+  "@dynamicShelvesDescriptionLabel": {
+    "description": "Label for optional custom dynamic shelf description input"
+  },
+  "facetTranslators": "Translators",
+  "@facetTranslators": {
+    "description": "Library filter sheet – Translators"
+  },
+  "facetYears": "Publication years",
+  "@facetYears": {
+    "description": "Library filter sheet – Publication years"
+  },
+  "facetRatings": "My ratings",
+  "@facetRatings": {
+    "description": "Library filter sheet – My ratings"
+  },
+  "facetFormats": "Formats",
+  "@facetFormats": {
+    "description": "Library filter sheet – Formats"
+  },
+  "facetIdentifiers": "Identifier types",
+  "@facetIdentifiers": {
+    "description": "Library filter sheet – Identifier types"
+  },
+  "facetGrades": "Alignment grades",
+  "@facetGrades": {
+    "description": "Library filter sheet – Alignment grades"
+  },
+  "facetMissing": "No value",
+  "@facetMissing": {
+    "description": "Library filter sheet – No value"
+  },
+  "facetShelves": "My shelves",
+  "@facetShelves": {
+    "description": "Library filter sheet – My shelves"
+  },
+  "facetSave": "Save as shelf",
+  "@facetSave": {
+    "description": "Library filter sheet – Save as shelf"
+  },
+  "facetFailure": "Couldn’t load filters",
+  "@facetFailure": {
+    "description": "Library filter sheet – Couldn’t load filters"
+  },
+  "facetSaveFailure": "Couldn’t save shelf",
+  "@facetSaveFailure": {
+    "description": "Library filter sheet – Couldn’t save shelf"
+  },
+  "facetEbook": "Ebook",
+  "@facetEbook": {
+    "description": "Library filter sheet – Ebook"
+  },
+  "facetAudio": "Audiobook",
+  "@facetAudio": {
+    "description": "Library filter sheet – Audiobook"
+  },
+  "facetSynced": "Readaloud",
+  "@facetSynced": {
+    "description": "Library filter sheet – Readaloud"
+  },
+  "facetOnlyEbook": "Ebook only",
+  "@facetOnlyEbook": {
+    "description": "Library filter sheet – Ebook only"
+  },
+  "facetOnlyAudio": "Audiobook only",
+  "@facetOnlyAudio": {
+    "description": "Library filter sheet – Audiobook only"
+  },
+  "facetOnlySynced": "Readaloud only",
+  "@facetOnlySynced": {
+    "description": "Library filter sheet – Readaloud only"
+  },
+  "facetNoSynced": "Missing readaloud",
+  "@facetNoSynced": {
+    "description": "Library filter sheet – Missing readaloud"
+  },
+  "facetMissingFiles": "Missing files",
+  "@facetMissingFiles": {
+    "description": "Library filter sheet – Missing files"
+  },
+  "facetNoMedia": "No media",
+  "@facetNoMedia": {
+    "description": "Library filter sheet – No media"
+  },
+  "bookUploadInvalid": "Use unique file names, supported audio files and at most one EPUB",
+  "@bookUploadInvalid": {
+    "description": "Book upload panel: Use unique file names, supported audio files and at most one EPUB"
+  },
+  "toolsAdvanced": "Advanced rules",
+  "@toolsAdvanced": {
+    "description": "Library tools label for Advanced rules"
+  },
+  "toolsCondition": "Condition",
+  "@toolsCondition": {
+    "description": "Library tools label for Condition"
+  },
+  "toolsGroup": "Group",
+  "@toolsGroup": {
+    "description": "Library tools label for Group"
+  },
+  "toolsAll": "Match all",
+  "@toolsAll": {
+    "description": "Library tools label for Match all"
+  },
+  "toolsAny": "Match any",
+  "@toolsAny": {
+    "description": "Library tools label for Match any"
+  },
+  "toolsNot": "Exclude",
+  "@toolsNot": {
+    "description": "Library tools label for Exclude"
+  },
+  "toolsPreview": "Preview",
+  "@toolsPreview": {
+    "description": "Library tools label for Preview"
+  },
+  "toolsMatches": "Matches",
+  "@toolsMatches": {
+    "description": "Library tools label for Matches"
+  },
+  "toolsLimit": "Book limit",
+  "@toolsLimit": {
+    "description": "Library tools label for Book limit"
+  },
+  "toolsDescending": "Descending",
+  "@toolsDescending": {
+    "description": "Library tools label for Descending"
+  },
+  "toolsField": "Field",
+  "@toolsField": {
+    "description": "Library tools label for Field"
+  },
+  "toolsComparison": "Comparison",
+  "@toolsComparison": {
+    "description": "Library tools label for Comparison"
+  },
+  "toolsValue": "Value",
+  "@toolsValue": {
+    "description": "Library tools label for Value"
+  },
+  "toolsUpper": "Upper bound",
+  "@toolsUpper": {
+    "description": "Library tools label for Upper bound"
+  },
+  "toolsInvalid": "Check the values and try again",
+  "@toolsInvalid": {
+    "description": "Library tools label for Check the values and try again"
+  },
+  "toolsUnsupported": "This shelf uses rules that cannot be edited here",
+  "@toolsUnsupported": {
+    "description": "Library tools label for This shelf uses rules that cannot be edited here"
+  },
+  "toolsAllAssets": "All formats",
+  "@toolsAllAssets": {
+    "description": "Library tools label for All formats"
+  },
+  "toolsIcon": "Icon name",
+  "@toolsIcon": {
+    "description": "Library tools label for Icon name"
+  },
+  "toolsColor": "Color (hex)",
+  "@toolsColor": {
+    "description": "Library tools label for Color (hex)"
+  },
+  "toolsOverall": "Overall rating",
+  "@toolsOverall": {
+    "description": "Library tools label for Overall rating"
+  },
+  "toolsAxes": "Rating dimensions",
+  "@toolsAxes": {
+    "description": "Library tools label for Rating dimensions"
+  },
+  "toolsAverage": "Average",
+  "@toolsAverage": {
+    "description": "Library tools label for Average"
+  },
+  "toolsAxis": "Dimension",
+  "@toolsAxis": {
+    "description": "Library tools label for Dimension"
+  },
+  "toolsOff": "Unrated",
+  "@toolsOff": {
+    "description": "Library tools label for Unrated"
+  },
+  "toolsSelect": "Select values",
+  "@toolsSelect": {
+    "description": "Library tools label for Select values"
+  },
+  "toolsLines": "One value per line",
+  "@toolsLines": {
+    "description": "Library tools label for One value per line"
+  },
+  "toolsDate": "Date (YYYY-MM-DD)",
+  "@toolsDate": {
+    "description": "Library tools label for Date (YYYY-MM-DD)"
+  },
+  "toolsFailed": "Operation failed",
+  "@toolsFailed": {
+    "description": "Library tools label for Operation failed"
+  },
+  "toolsReport": "Alignment report",
+  "@toolsReport": {
+    "description": "Library tools label for Alignment report"
+  },
+  "toolsNoReport": "No alignment report available",
+  "@toolsNoReport": {
+    "description": "Library tools label for No alignment report available"
+  },
+  "toolsPrevious": "Previous report",
+  "@toolsPrevious": {
+    "description": "Library tools label for Previous report"
+  },
+  "toolsUnmatched": "Unmatched sentences",
+  "@toolsUnmatched": {
+    "description": "Library tools label for Unmatched sentences"
+  },
+  "toolsMissingTracks": "Unaligned tracks",
+  "@toolsMissingTracks": {
+    "description": "Library tools label for Unaligned tracks"
+  },
+  "toolsScore": "Score",
+  "@toolsScore": {
+    "description": "Library tools label for Score"
+  },
+  "toolsMetadata": "Edit book metadata",
+  "@toolsMetadata": {
+    "description": "Library tools label for Edit book metadata"
+  },
+  "toolsServer": "Server operations",
+  "@toolsServer": {
+    "description": "Library tools label for Server operations"
+  },
+  "toolsImports": "Import from server",
+  "@toolsImports": {
+    "description": "Library tools label for Import from server"
+  },
+  "toolsPaths": "Absolute file paths, one per line",
+  "@toolsPaths": {
+    "description": "Library tools label for Absolute file paths, one per line"
+  },
+  "toolsMode": "Import mode",
+  "@toolsMode": {
+    "description": "Library tools label for Import mode"
+  },
+  "toolsReference": "Reference in place",
+  "@toolsReference": {
+    "description": "Library tools label for Reference in place"
+  },
+  "toolsCopy": "Copy into library",
+  "@toolsCopy": {
+    "description": "Library tools label for Copy into library"
+  },
+  "toolsMove": "Move into library",
+  "@toolsMove": {
+    "description": "Library tools label for Move into library"
+  },
+  "toolsHardlink": "Create hard links",
+  "@toolsHardlink": {
+    "description": "Library tools label for Create hard links"
+  },
+  "toolsWatch": "Watch folder",
+  "@toolsWatch": {
+    "description": "Library tools label for Watch folder"
+  },
+  "toolsIgnore": "Ignore folder",
+  "@toolsIgnore": {
+    "description": "Library tools label for Ignore folder"
+  },
+  "toolsRules": "Automatic import rules",
+  "@toolsRules": {
+    "description": "Library tools label for Automatic import rules"
+  },
+  "toolsPath": "Server folder",
+  "@toolsPath": {
+    "description": "Library tools label for Server folder"
+  },
+  "toolsConfirm": "Confirm changes",
+  "@toolsConfirm": {
+    "description": "Library tools label for Confirm changes"
+  },
+  "toolsMoveWarning": "Moving files removes them from their original location. Other applications may lose access.",
+  "@toolsMoveWarning": {
+    "description": "Library tools label for Moving files removes them from their original location. Other applications may lose access."
+  },
+  "toolsEpub": "EPUB 2 conversion",
+  "@toolsEpub": {
+    "description": "Library tools label for EPUB 2 conversion"
+  },
+  "toolsReplace": "Replace original file",
+  "@toolsReplace": {
+    "description": "Library tools label for Replace original file"
+  },
+  "toolsSkip": "Skip conversion",
+  "@toolsSkip": {
+    "description": "Library tools label for Skip conversion"
+  },
+  "toolsBackup": "Back up and convert",
+  "@toolsBackup": {
+    "description": "Library tools label for Back up and convert"
+  },
+  "toolsAlongside": "Convert alongside original",
+  "@toolsAlongside": {
+    "description": "Library tools label for Convert alongside original"
+  },
+  "toolsJobs": "Processing jobs",
+  "@toolsJobs": {
+    "description": "Library tools label for Processing jobs"
+  },
+  "toolsPause": "Pause",
+  "@toolsPause": {
+    "description": "Library tools label for Pause"
+  },
+  "toolsEmpty": "Is empty",
+  "@toolsEmpty": {
+    "description": "Library tools label for Is empty"
+  },
+  "toolsUploaded": "Book imported",
+  "@toolsUploaded": {
+    "description": "Library tools label for Book imported"
+  },
+  "toolsVerifying": "Verifying files…",
+  "@toolsVerifying": {
+    "description": "Library tools label for Verifying files…"
+  },
+  "toolsReorder": "Move up",
+  "@toolsReorder": {
+    "description": "Library tools label for Move up"
+  },
+  "toolsApplyHelp": "Changes apply to matching books when the shelf is opened.",
+  "@toolsApplyHelp": {
+    "description": "Library tools label for Changes apply to matching books when the shelf is opened."
+  },
+  "toolsTitle": "Title",
+  "@toolsTitle": {
+    "description": "Library tools label for Title"
+  },
+  "toolsSubtitle": "Subtitle",
+  "@toolsSubtitle": {
+    "description": "Library tools label for Subtitle"
+  },
+  "toolsDescription": "Description",
+  "@toolsDescription": {
+    "description": "Library tools label for Description"
+  },
+  "toolsLanguage": "Language",
+  "@toolsLanguage": {
+    "description": "Library tools label for Language"
+  },
+  "toolsReview": "Review",
+  "@toolsReview": {
+    "description": "Library tools label for Review"
+  },
+  "toolsPageCount": "Pages",
+  "@toolsPageCount": {
+    "description": "Library tools label for Pages"
+  },
+  "toolsDuration": "Duration (seconds)",
+  "@toolsDuration": {
+    "description": "Library tools label for Duration (seconds)"
+  },
+  "toolsPublicationDate": "Publication date",
+  "@toolsPublicationDate": {
+    "description": "Library tools label for Publication date"
+  },
+  "toolsReleaseDate": "Release date",
+  "@toolsReleaseDate": {
+    "description": "Library tools label for Release date"
+  },
+  "toolsAdded": "Date added",
+  "@toolsAdded": {
+    "description": "Library tools label for Date added"
+  },
+  "toolsModified": "Last modified",
+  "@toolsModified": {
+    "description": "Library tools label for Last modified"
+  },
+  "toolsFileSize": "Size (bytes)",
+  "@toolsFileSize": {
+    "description": "Library tools label for Size (bytes)"
+  },
+  "toolsFormat": "Format",
+  "@toolsFormat": {
+    "description": "Library tools label for Format"
+  },
+  "toolsTags": "Tags",
+  "@toolsTags": {
+    "description": "Library tools label for Tags"
+  },
+  "toolsCollections": "Collections",
+  "@toolsCollections": {
+    "description": "Library tools label for Collections"
+  },
+  "toolsSeries": "Series",
+  "@toolsSeries": {
+    "description": "Library tools label for Series"
+  },
+  "toolsSeriesPosition": "Series position",
+  "@toolsSeriesPosition": {
+    "description": "Library tools label for Series position"
+  },
+  "toolsAuthor": "Author",
+  "@toolsAuthor": {
+    "description": "Library tools label for Author"
+  },
+  "toolsNarrator": "Narrator",
+  "@toolsNarrator": {
+    "description": "Library tools label for Narrator"
+  },
+  "toolsTranslator": "Translator",
+  "@toolsTranslator": {
+    "description": "Library tools label for Translator"
+  },
+  "toolsIdentifiers": "Identifier",
+  "@toolsIdentifiers": {
+    "description": "Library tools label for Identifier"
+  },
+  "toolsStatus": "Status",
+  "@toolsStatus": {
+    "description": "Library tools label for Status"
+  },
+  "toolsRating": "Rating",
+  "@toolsRating": {
+    "description": "Library tools label for Rating"
+  },
+  "toolsProgress": "Progress (0–1)",
+  "@toolsProgress": {
+    "description": "Library tools label for Progress (0–1)"
+  },
+  "toolsLastRead": "Last read",
+  "@toolsLastRead": {
+    "description": "Library tools label for Last read"
+  },
+  "toolsAlignmentGrade": "Alignment grade",
+  "@toolsAlignmentGrade": {
+    "description": "Library tools label for Alignment grade"
+  },
+  "toolsConfidence": "Confidence (%)",
+  "@toolsConfidence": {
+    "description": "Library tools label for Confidence (%)"
+  },
+  "toolsSentenceCoverage": "Sentence coverage (%)",
+  "@toolsSentenceCoverage": {
+    "description": "Library tools label for Sentence coverage (%)"
+  },
+  "toolsAudioCoverage": "Audio coverage (%)",
+  "@toolsAudioCoverage": {
+    "description": "Library tools label for Audio coverage (%)"
+  },
+  "toolsAlignedAt": "Alignment date",
+  "@toolsAlignedAt": {
+    "description": "Library tools label for Alignment date"
+  },
+  "toolsEquals": "Is",
+  "@toolsEquals": {
+    "description": "Library tools label for Is"
+  },
+  "toolsDiffers": "Is not",
+  "@toolsDiffers": {
+    "description": "Library tools label for Is not"
+  },
+  "toolsContains": "Contains",
+  "@toolsContains": {
+    "description": "Library tools label for Contains"
+  },
+  "toolsExcludesText": "Does not contain",
+  "@toolsExcludesText": {
+    "description": "Library tools label for Does not contain"
+  },
+  "toolsStartsWith": "Starts with",
+  "@toolsStartsWith": {
+    "description": "Library tools label for Starts with"
+  },
+  "toolsEndsWith": "Ends with",
+  "@toolsEndsWith": {
+    "description": "Library tools label for Ends with"
+  },
+  "toolsGreater": "Greater than",
+  "@toolsGreater": {
+    "description": "Library tools label for Greater than"
+  },
+  "toolsAtLeast": "At least",
+  "@toolsAtLeast": {
+    "description": "Library tools label for At least"
+  },
+  "toolsLess": "Less than",
+  "@toolsLess": {
+    "description": "Library tools label for Less than"
+  },
+  "toolsAtMost": "At most",
+  "@toolsAtMost": {
+    "description": "Library tools label for At most"
+  },
+  "toolsBetween": "Between",
+  "@toolsBetween": {
+    "description": "Library tools label for Between"
+  },
+  "toolsBefore": "Before",
+  "@toolsBefore": {
+    "description": "Library tools label for Before"
+  },
+  "toolsAfter": "After",
+  "@toolsAfter": {
+    "description": "Library tools label for After"
+  },
+  "toolsIncludes": "Includes any",
+  "@toolsIncludes": {
+    "description": "Library tools label for Includes any"
+  },
+  "toolsIncludesAll": "Includes all",
+  "@toolsIncludesAll": {
+    "description": "Library tools label for Includes all"
+  },
+  "toolsExcludes": "Excludes",
+  "@toolsExcludes": {
+    "description": "Library tools label for Excludes"
+  },
+  "toolsPresent": "Has a value",
+  "@toolsPresent": {
+    "description": "Library tools label for Has a value"
+  },
+  "toolsAnyOf": "Is any of",
+  "@toolsAnyOf": {
+    "description": "Library tools label for Is any of"
+  },
+  "toolsNoneOf": "Is none of",
+  "@toolsNoneOf": {
+    "description": "Library tools label for Is none of"
+  },
+  "toolsScan": "Scan library",
+  "@toolsScan": {
+    "description": "Library tools label for Scan library"
+  },
+  "toolsStopScan": "Cancel library scan",
+  "@toolsStopScan": {
+    "description": "Library tools label for Cancel library scan"
+  },
+  "toolsLogs": "Server log level",
+  "@toolsLogs": {
+    "description": "Library tools label for Server log level"
+  },
+  "toolsNoEntries": "No entries",
+  "@toolsNoEntries": {
+    "description": "Library tools label for No entries"
+  },
+  "toolsQueued": "Queued",
+  "@toolsQueued": {
+    "description": "Library tools label for Queued"
+  },
+  "toolsRunning": "Running",
+  "@toolsRunning": {
+    "description": "Library tools label for Running"
+  },
+  "toolsDone": "Completed",
+  "@toolsDone": {
+    "description": "Library tools label for Completed"
+  },
+  "toolsPaused": "Paused",
+  "@toolsPaused": {
+    "description": "Library tools label for Paused"
+  },
+  "toolsError": "Failed",
+  "@toolsError": {
+    "description": "Library tools label for Failed"
+  },
+  "toolsCanceled": "Canceled",
+  "@toolsCanceled": {
+    "description": "Library tools label for Canceled"
+  },
+  "toolsManual": "Manually added books",
+  "@toolsManual": {
+    "description": "Library tools label for Manually added books"
+  },
+  "toolsConfirmRule": "This rule can affect all files in this folder and its subfolders.",
+  "@toolsConfirmRule": {
+    "description": "Library tools label for This rule can affect all files in this folder and its subfolders."
+  },
+  "toolsClearRules": "Remove filter rules",
+  "@toolsClearRules": {
+    "description": "Library tools label for Remove filter rules"
+  },
+  "toolsKeep": "Keep server default",
+  "@toolsKeep": {
+    "description": "Library tools label for Keep server default"
+  },
+  "fieldReadingStatus": "Reading status",
+  "@fieldReadingStatus": {
+    "description": "Label for an item's reading status"
+  },
+  "fieldNewReadingStatus": "New status name",
+  "@fieldNewReadingStatus": {
+    "description": "Label for the text field when creating a new reading status"
+  },
+  "actionCreateReadingStatus": "Create status",
+  "@actionCreateReadingStatus": {
+    "description": "Button label to create a new custom reading status"
+  },
+  "statusNoStatusesAvailable": "No reading statuses available",
+  "@statusNoStatusesAvailable": {
+    "description": "Message shown when the server returns no reading statuses"
+  },
+  "operationLoadReadingStatuses": "Loading reading statuses",
+  "@operationLoadReadingStatuses": {
+    "description": "Operation label used when loading reading statuses fails"
+  },
+  "operationUpdateReadingStatus": "Updating reading status",
+  "@operationUpdateReadingStatus": {
+    "description": "Operation label used when changing an item's reading status fails"
+  },
+  "operationCreateReadingStatus": "Creating reading status",
+  "@operationCreateReadingStatus": {
+    "description": "Operation label used when creating a reading status fails"
+  },
+  "statsInProgress": "In progress",
+  "@statsInProgress": {
+    "description": "Label for the count of books currently in progress"
+  },
+  "statsFinishedThisYear": "Finished this year",
+  "@statsFinishedThisYear": {
+    "description": "Label for the count of books finished in the current year"
+  },
+  "statusNoStatsAvailable": "No statistics available",
+  "@statusNoStatsAvailable": {
+    "description": "Message shown when the server returns no library statistics"
+  },
+  "operationLoadLibraryStats": "Loading library statistics",
+  "@operationLoadLibraryStats": {
+    "description": "Operation label used when loading library statistics fails"
+  },
+  "serverInvitesTitle": "Invites",
+  "@serverInvitesTitle": {
+    "description": "Section title for server invitations"
+  },
+  "serverStorageImageCache": "Image cache",
+  "@serverStorageImageCache": {
+    "description": "Label for server image cache storage usage"
+  },
+  "serverStorageStaleUploads": "Stale uploads",
+  "@serverStorageStaleUploads": {
+    "description": "Label for stale server upload storage usage"
+  },
+  "serverPathAnchor": "Anchor path",
+  "@serverPathAnchor": {
+    "description": "Label for the server anchor path"
+  },
+  "serverPathDataDir": "Current data directory",
+  "@serverPathDataDir": {
+    "description": "Label for the server current data directory path"
+  },
+  "serverPathRewriteFrom": "From path",
+  "@serverPathRewriteFrom": {
+    "description": "Label for the source prefix in server path rewriting"
+  },
+  "serverPathRewriteTo": "To path",
+  "@serverPathRewriteTo": {
+    "description": "Label for the destination prefix in server path rewriting"
+  },
+  "accountRatingsEmpty": "No ratings yet",
+  "@accountRatingsEmpty": {
+    "description": "Empty state shown when the user has not rated any books yet"
+  },
+  "actionMergeItems": "Merge items",
+  "@actionMergeItems": {
+    "description": "Action label to merge multiple selected library items"
+  },
+  "headingMergeItems": "Merge {count} items",
+  "@headingMergeItems": {
+    "description": "Dialog heading when merging selected library items",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statusItemsMerged": "Items merged",
+  "@statusItemsMerged": {
+    "description": "Confirmation message after merging duplicate items"
+  },
+  "toolsBatchTranscode": "Transcode all books",
+  "@toolsBatchTranscode": {
+    "description": "Action label to enqueue batch transcoding on the server"
+  },
+  "toolsBatchTranscodeResult": "Enqueued: {enqueued} · Skipped: {skipped}",
+  "@toolsBatchTranscodeResult": {
+    "description": "Summary of a batch transcode request",
+    "placeholders": {
+      "enqueued": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "bookAlignment": "Read-aloud alignment",
+  "@bookAlignment": {
+    "description": "Tab title in the item editor dialog and overflow menu action label for starting, restarting, cancelling, and reviewing read-aloud audio-to-text alignment on a book."
+  },
+  "alignmentDecisions": "Review alignment decisions",
+  "@alignmentDecisions": {
+    "description": "Action tile label in the Alignment tab that opens a dialog allowing users with processing permissions to review and include or exclude chapters and audio ranges during read-aloud alignment."
+  },
+  "copyBookInternal": "Copy to internal storage",
+  "@copyBookInternal": {
+    "description": "Action button label in the expandable Library files section on a book page. Copies externally referenced book files into the server's managed internal storage directory."
+  },
+  "upgradeBookEpub": "Upgrade to EPUB 3",
+  "@upgradeBookEpub": {
+    "description": "Action button label in the expandable Library files section on a book page. Upgrades an older EPUB 2 ebook asset to the EPUB 3 format on the server."
+  },
+  "bookTranscoded": "Transcoded audio",
+  "@bookTranscoded": {
+    "description": "Subheading inside the expandable Library files section listing transcoded audio files generated by the server for the current book."
+  },
+  "bookFileMissing": "File unavailable",
+  "@bookFileMissing": {
+    "description": "Status detail label shown next to a transcoded audio file row when the server reports that the file is not currently present on disk."
+  },
+  "cancelBookAlignment": "Cancel alignment",
+  "@cancelBookAlignment": {
+    "description": "Button label inside the Alignment tab of the item editor dialog that cancels an in-progress read-aloud alignment job for the current book."
+  },
+  "layoutServerHome": "Server home and navigation",
+  "@layoutServerHome": {
+    "description": "Section heading in Library settings for managing home page and navigation sections that sync directly with the connected server."
+  },
+  "layoutStart": "Getting started",
+  "@layoutStart": {
+    "description": "Display title for the server-synced Getting started home page section (corresponds to the server section kind getStarted)."
+  },
+  "layoutHero": "Featured books",
+  "@layoutHero": {
+    "description": "Display title for the server-synced Featured books / hero home page section (corresponds to the server section kind hero)."
+  },
+  "layoutStats": "Reading statistics",
+  "@layoutStats": {
+    "description": "Display title for the server-synced Reading statistics home page section (corresponds to the server section kind stats)."
+  },
+  "layoutReading": "Currently reading",
+  "@layoutReading": {
+    "description": "Display title for the server-synced Currently reading home page section (corresponds to the server section kind currentlyReading)."
+  },
+  "layoutAdd": "Add section button",
+  "@layoutAdd": {
+    "description": "Display title for the server-synced Add section button entry on the home page (corresponds to the server section kind addSection)."
+  },
+  "settingMobileNavigationDrawer": "Side menu navigation on mobile",
+  "@settingMobileNavigationDrawer": {
+    "description": "Toggle title in Navigation settings on mobile devices. When enabled, the app replaces the bottom navigation bar with a burger menu button that opens a side drawer containing primary tabs and custom shelves."
+  },
+  "settingMobileNavigationDrawerDescription": "Use a side menu with custom shelves instead of the bottom navigation bar",
+  "@settingMobileNavigationDrawerDescription": {
+    "description": "Subtitle describing the Side menu navigation on mobile toggle in Navigation settings."
+  },
+  "actionMoveUp": "Move up",
+  "@actionMoveUp": {
+    "description": "Tooltip and accessibility label for the upward arrow button that moves a visible home page or navigation section one position earlier in the list."
+  },
+  "actionMoveDown": "Move down",
+  "@actionMoveDown": {
+    "description": "Tooltip and accessibility label for the downward arrow button that moves a visible home page or navigation section one position later in the list."
+  },
+  "settingExternalCompanionMode": "Companion metadata (AudioSilo Meta)",
+  "@settingExternalCompanionMode": {
+    "description": "Choice setting title in Library settings for accounts whose server does not provide native companion metadata. Controls whether yaabsa queries the public AudioSilo Meta API or a custom mirror for character guides and story recaps."
+  },
+  "settingExternalCompanionModeOff": "Off",
+  "@settingExternalCompanionModeOff": {
+    "description": "Option label in the Companion metadata mode dialog that disables external metadata lookups completely."
+  },
+  "settingExternalCompanionModeOnDetailOpen": "Load on detail open",
+  "@settingExternalCompanionModeOnDetailOpen": {
+    "description": "Option label in the Companion metadata mode dialog. When selected, yaabsa looks up companion metadata automatically when opening a book details screen."
+  },
+  "settingExternalCompanionModeOnExpand": "Load when expanded",
+  "@settingExternalCompanionModeOnExpand": {
+    "description": "Option label in the Companion metadata mode dialog. When selected, yaabsa always displays a collapsed Companion card on book details and only queries the API after the user expands it."
+  },
+  "settingExternalCompanionBaseUrl": "Companion metadata server URL",
+  "@settingExternalCompanionBaseUrl": {
+    "description": "Setting title and dialog heading in Library settings for configuring the base URL of the AudioSilo Meta API or a self-hosted mirror."
+  },
+  "settingExternalCompanionBaseUrlDescription": "Use a custom audiosilo-meta mirror URL",
+  "@settingExternalCompanionBaseUrlDescription": {
+    "description": "Subtitle under the Companion metadata server URL setting in Library settings."
+  },
+  "externalCompanionInvalidUrl": "Enter a valid http or https URL",
+  "@externalCompanionInvalidUrl": {
+    "description": "Validation error shown in the Companion metadata server URL dialog when the entered URL is empty or invalid."
+  },
+  "workCompanionSearchTitle": "Match companion metadata",
+  "@workCompanionSearchTitle": {
+    "description": "Title of the dialog where users manually search the AudioSilo Meta catalogue and pick the matching work for a book."
+  },
+  "workCompanionChangeMatch": "Change companion match",
+  "@workCompanionChangeMatch": {
+    "description": "Tooltip and overflow menu label on book details for opening the manual companion metadata match dialog."
+  },
+  "workCompanionNotThisBook": "Not this book",
+  "@workCompanionNotThisBook": {
+    "description": "Button label and tooltip inside the Companion section and match dialog that dismisses the current match and stops automatic matching for this book."
+  },
+  "workCompanionDismissedMessage": "Companion match dismissed for this book",
+  "@workCompanionDismissedMessage": {
+    "description": "Snackbar confirmation shown after a user dismisses a companion metadata match on book details."
+  },
+  "workCompanionNoMatchFound": "No companion metadata found for this book",
+  "@workCompanionNoMatchFound": {
+    "description": "Empty state text shown inside the expanded Companion card when no match was found or a previous match was dismissed."
+  },
+  "workCompanionSearchManually": "Search manually",
+  "@workCompanionSearchManually": {
+    "description": "Button label shown inside the empty Companion card that opens the manual search dialog."
+  },
+  "workCompanionSearchNoResults": "No matching works found",
+  "@workCompanionSearchNoResults": {
+    "description": "Empty state message shown in the manual companion match dialog when a search returns no results."
+  },
+  "workCompanionSearchError": "Could not search companion metadata",
+  "@workCompanionSearchError": {
+    "description": "Error message shown in the manual companion match dialog when the request to the metadata service fails."
+  },
+  "settingExternalCompanionPrivacyTitle": "Enable companion metadata?",
+  "@settingExternalCompanionPrivacyTitle": {
+    "description": "Title of the privacy confirmation dialog shown when switching external companion metadata from Off to an enabled mode in Library settings."
+  },
+  "settingExternalCompanionPrivacyMessage": "When enabled, yaabsa sends book titles and identifiers to {host}. The provider of {host} could track your activity and see which books you have depending on when and what books you open.",
+  "@settingExternalCompanionPrivacyMessage": {
+    "description": "Warning text inside the privacy confirmation dialog explaining that enabling external companion metadata sends book lookup requests to the configured metadata provider.",
+    "placeholders": {
+      "host": {
+        "type": "String",
+        "example": "meta.audiosilo.app",
+        "description": "Hostname of the configured external companion metadata server."
+      }
+    }
   }
 }

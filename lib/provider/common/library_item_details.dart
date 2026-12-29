@@ -1,6 +1,16 @@
 part of 'library_item_provider.dart';
 
 @riverpod
+Future<MediaItem?> backendItemDetails(Ref ref, String itemId) async {
+  final backend = ref.watch(activeBackendProvider);
+  if (backend == null) {
+    return null;
+  }
+
+  return backend.libraries.getItemDetails(itemId);
+}
+
+@riverpod
 Future<LibraryItem> libraryItem(Ref ref, String itemId, {String? episodeId}) async {
   final absApi = ref.watch(absApiProvider);
   final db = ref.read(appDatabaseProvider);
@@ -45,7 +55,17 @@ Future<LibraryItem> libraryItem(Ref ref, String itemId, {String? episodeId}) asy
   }
 
   if (absApi == null || absApi.user == null) {
-    throw Exception('User not authenticated or API not available.');
+    final backend = ref.watch(activeBackendProvider);
+    final activeUserId = ref.watch(currentUserProvider).value?.id;
+    if (backend == null || activeUserId == null) {
+      throw Exception('User not authenticated or API not available.');
+    }
+
+    final mediaItem = await backend.libraries.getItemDetails(itemId);
+    final adapted = mediaItem.toLegacyLibraryItem();
+    _liveLibraryItemSnapshotById[itemId] = adapted;
+    _removedLibraryItemIds.remove(itemId);
+    return adapted;
   }
 
   final download = await db.getStoredDownload(itemId, absApi.user!.id, episodeId: episodeId, allowIncomplete: true);

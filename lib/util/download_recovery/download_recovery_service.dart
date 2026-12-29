@@ -2,16 +2,17 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:background_downloader/background_downloader.dart';
+import 'package:backend_core/backend_core.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
-import 'package:yaabsa/api/library_items/episode.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/me/user.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
-import 'package:yaabsa/api/routes/interceptors/bearer_auth_interceptor.dart';
-import 'package:yaabsa/api/routes/interceptors/o_auth_interceptor.dart';
+import 'package:backend_abs/api/library_items/episode.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/me/user.dart';
+import 'package:yaabsa/backend/account_record.dart';
+import 'package:yaabsa/backend/backend_model_adapters.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/models/internal_download.dart';
 import 'package:yaabsa/models/internal_media.dart';
@@ -25,6 +26,7 @@ import 'package:yaabsa/util/interceptors/auth_refresh_interceptor.dart';
 import 'package:yaabsa/util/logger.dart';
 import 'package:yaabsa/util/network/dio_factory.dart';
 import 'package:yaabsa/util/setting_key.dart';
+import 'package:yaabsa/provider/core/user_providers.dart' show handleBackendAuthFailed;
 
 class DownloadRecoveryService {
   bool canScanServer(DownloadRecoveryCandidate candidate) {
@@ -42,7 +44,7 @@ class DownloadRecoveryService {
       container: container,
       report: report,
       candidateKey: candidateKey,
-      fetchItem: (owner, itemId) => _fetchItemForOwner(container: container, owner: owner, itemId: itemId),
+      fetchItem: (owner, itemId) => _fetchItemForOwner(db: db, container: container, owner: owner, itemId: itemId),
     );
   }
 
@@ -74,7 +76,13 @@ class DownloadRecoveryService {
     var resolved = _resolveSnapshotsFromSidecars(candidate.files);
     var item = resolved.item;
     var episode = resolved.episode;
-    item ??= await _fetchItemForOwner(container: container, owner: owner, itemId: itemId);
+    item ??= await _fetchItemForOwner(
+      db: db,
+      container: container,
+      owner: owner,
+      itemId: itemId,
+      backendTypeHint: candidate.files.map((file) => file.sidecar?.resolvedBackendType).whereType<String>().firstOrNull,
+    );
     if (item != null && candidate.episodeId != null) {
       episode ??= _findEpisode(item, candidate.episodeId!);
     }
@@ -345,6 +353,12 @@ class DownloadRecoveryService {
           item = LibraryItem.fromJson(sidecar.itemSnapshot!);
         } catch (_) {}
       }
+      if (item == null && sidecar.mediaItemSnapshot != null) {
+        try {
+          final mediaItem = MediaItem.fromJson(sidecar.mediaItemSnapshot!);
+          item = mediaItem.toLegacyLibraryItem();
+        } catch (_) {}
+      }
       if (episode == null && sidecar.episodeSnapshot != null) {
         try {
           episode = Episode.fromJson(sidecar.episodeSnapshot!);
@@ -355,9 +369,11 @@ class DownloadRecoveryService {
   }
 
   Future<LibraryItem?> _fetchItemForOwner({
+    required AppDatabase db,
     required ProviderContainer container,
     required User owner,
     required String itemId,
+    String? backendTypeHint,
   }) async {
     final token = owner.preferredAuthToken;
     final server = owner.server;
@@ -365,44 +381,54 @@ class DownloadRecoveryService {
       return null;
     }
 
-    final bearer = BearerAuthInterceptor();
-    final oauth = OAuthInterceptor();
-    final api = ABSApi(
-      dio: createNativeDio(
-        options: BaseOptions(
-          baseUrl: server.url,
-          connectTimeout: const Duration(seconds: 5),
-          receiveTimeout: const Duration(seconds: 15),
-          headers: server.headers,
-        ),
+    final resolvedBackendType = backendTypeHint ?? await db.getStoredUserBackendType(owner.id);
+    final backendTypeId = BackendTypeId(resolvedBackendType);
+    final registry = container.read(backendRegistryProvider);
+    final descriptor = registry.descriptorFor(backendTypeId);
+    final dio = createNativeDio(
+      options: BaseOptions(
+        baseUrl: server.url,
+        connectTimeout: const Duration(seconds: 5),
+        receiveTimeout: const Duration(seconds: 15),
+        headers: server.headers,
       ),
-      interceptors: [
-        bearer,
-        oauth,
-        AuthRefreshInterceptor(
-          container,
-          ownerUserId: owner.id,
-          expectedServerUrl: server.externalUrl,
-          bearerAuthInterceptor: bearer,
-          oAuthInterceptor: oauth,
-        ),
-      ],
-      basePathOverride: server.url,
-      user: owner,
-    )..setBearerAuth('BearerAuth', token);
+    );
+    MediaBackend? createdBackend;
+    dio.interceptors.add(
+      AuthRefreshInterceptor(
+        container,
+        ownerUserId: owner.id,
+        expectedServerUrl: server.externalUrl,
+        supportsSessionRefresh: descriptor?.defaultCapabilities.auth.supportsSessionRefresh ?? false,
+        onAuthFailed: handleBackendAuthFailed,
+        onTokenRefreshed: (newToken) {
+          createdBackend?.updateAuthToken(newToken);
+        },
+      ),
+    );
+    final account = LocalAccountRecord(
+      localAccountId: owner.id,
+      backendType: backendTypeId,
+      remoteUserId: owner.id,
+      username: owner.username,
+      server: server,
+      permissions: const AccountPermissions(),
+    );
+    final backend = registry.createBackend(account: account, dio: dio, authToken: token);
+    createdBackend = backend;
 
     try {
-      final response = await api.getLibraryItemApi().getLibraryItem(itemId: itemId);
-      return response.data;
+      final mediaItem = await backend.libraries.getItemDetails(itemId);
+      return mediaItem.toLegacyLibraryItem();
     } catch (error) {
       logger(
-        'Could not fetch item $itemId for recovery (owner=${owner.id}): $error',
+        'Could not fetch item $itemId for recovery (owner=${owner.id}, backend=$resolvedBackendType): $error',
         tag: 'DownloadRecovery',
         level: InfoLevel.warning,
       );
       return null;
     } finally {
-      api.dio.close(force: true);
+      await backend.dispose();
     }
   }
 

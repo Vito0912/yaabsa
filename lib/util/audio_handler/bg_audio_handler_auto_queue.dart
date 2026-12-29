@@ -51,75 +51,54 @@ extension _BGAudioHandlerAutoQueueExtension on BGAudioHandler {
       return null;
     }
 
-    final api = _ref.read(absApiProvider);
-    if (api == null) {
+    return _seriesContextForIds(libraryId: libraryId, seriesId: seriesId, itemId: item.id);
+  }
+
+  Future<_AutoQueueRequestContext?> _seriesContextForIds({
+    required String libraryId,
+    required String seriesId,
+    required String itemId,
+  }) async {
+    final backend = _ref.read(activeBackendProvider);
+    final catalog = backend?.catalogEntities;
+    if (catalog == null) {
       return null;
     }
 
     try {
-      var initialPage = 0;
-      var seededCandidates = const <_AutoQueueItemCandidate>[];
-      final details = (await api.getLibraryApi().getSeriesById(seriesId)).data;
-      if (details != null) {
-        final orderedIds = <String>[];
-        final displayItemById = <String, LibraryItem>{};
-        final seen = <String>{};
-
-        for (final book in details.books ?? const <LibraryItem>[]) {
-          if (book.id.isEmpty) {
-            continue;
-          }
-          if (book.libraryId != null && book.libraryId != libraryId) {
-            continue;
-          }
-          if (seen.add(book.id)) {
-            orderedIds.add(book.id);
-            displayItemById[book.id] = book;
-          }
-        }
-
-        for (final id in details.libraryItemIds ?? const <String>[]) {
-          if (id.isEmpty) {
-            continue;
-          }
-          if (seen.add(id)) {
-            orderedIds.add(id);
-          }
-        }
-
-        final itemIndex = orderedIds.indexOf(item.id);
-        if (itemIndex >= 0) {
-          initialPage = itemIndex ~/ _autoQueuePageSize;
-        }
-
-        seededCandidates = orderedIds
-            .map((id) {
-              final queueItem = QueueItem(itemId: id);
-              final sourceItem = displayItemById[id];
-              return _AutoQueueItemCandidate(
-                queueItem: queueItem,
-                referenceKey: _queueItemReferenceKey(itemId: queueItem.itemId, episodeId: queueItem.episodeId),
-                displayInfo: sourceItem == null ? QueueDisplayInfo.empty : _displayInfoFromLibraryItem(sourceItem),
-              );
-            })
-            .toList(growable: false);
+      final books = await catalog.getSeriesItems(libraryId, seriesId);
+      if (!identical(backend, _ref.read(activeBackendProvider))) {
+        return null;
       }
 
+      final seen = <String>{};
+      final candidates = <_AutoQueueItemCandidate>[];
+      for (final book in books) {
+        if (book.libraryId != libraryId || book.id.isEmpty || !book.hasAudio || !seen.add(book.id)) {
+          continue;
+        }
+        candidates.add(
+          _AutoQueueItemCandidate(
+            queueItem: QueueItem(itemId: book.id),
+            referenceKey: _queueItemReferenceKey(itemId: book.id, episodeId: null),
+            displayInfo: QueueDisplayInfo(title: book.title, subtitle: book.subtitle, author: book.creatorDisplay),
+          ),
+        );
+      }
+
+      final index = candidates.indexWhere((candidate) => candidate.queueItem.itemId == itemId);
+      if (index < 0) {
+        return null;
+      }
       final context = _AutoQueueRequestContext.series(
         libraryId: libraryId,
         seriesId: seriesId,
-        initialPage: initialPage,
+        initialPage: index ~/ _autoQueuePageSize,
       );
-      if (seededCandidates.isNotEmpty) {
-        context.cachedCandidates = seededCandidates;
-      }
+      context.cachedCandidates = candidates;
       return context;
-    } catch (e) {
-      logger(
-        'Failed to build fallback series auto-queue context for ${item.id}: $e',
-        tag: 'AudioHandler',
-        level: InfoLevel.warning,
-      );
+    } catch (error) {
+      logger('Failed to load series for $itemId: $error', tag: 'AudioHandler', level: InfoLevel.warning);
       return null;
     }
   }
@@ -228,7 +207,9 @@ extension _BGAudioHandlerAutoQueueExtension on BGAudioHandler {
 
     try {
       var locatedStart = await _locateAutoQueueStart(context, currentItemReferenceKey);
-      if (locatedStart == null && context.sourceType == _AutoQueueSourceType.series) {
+      if (locatedStart == null &&
+          context.cachedCandidates == null &&
+          context.sourceType == _AutoQueueSourceType.series) {
         locatedStart = await _locateSeriesAutoQueueStartFromSeriesDetails(context, currentItemReferenceKey);
       }
       if (!_isAutoQueueStillValid(generation, currentItemReferenceKey)) {
@@ -518,6 +499,11 @@ extension _BGAudioHandlerAutoQueueExtension on BGAudioHandler {
   }
 
   Future<_AutoQueuePageResult> _fetchAutoQueuePage(_AutoQueueRequestContext context, int page) async {
+    final cached = context.cachedCandidates;
+    if (cached != null) {
+      return _sliceAutoQueuePage(items: cached, page: page, pageSize: context.pageSize);
+    }
+
     final sourceRepository = _ref.read(queueSourceRepositoryProvider);
     final source = switch (context.sourceType) {
       _AutoQueueSourceType.series => MediaSourceDescriptor(
@@ -574,10 +560,6 @@ extension _BGAudioHandlerAutoQueueExtension on BGAudioHandler {
 
     switch (context.sourceType) {
       case _AutoQueueSourceType.series:
-        if (context.cachedCandidates != null) {
-          return _sliceAutoQueuePage(items: context.cachedCandidates!, page: page, pageSize: context.pageSize);
-        }
-
         final request = LibraryItemsRequest(
           limit: context.pageSize,
           page: page,

@@ -88,14 +88,14 @@ void main() {
     notifier.applyServerUpdate(server.collections[0]);
     await tester.pumpAndSettle();
     expect(tester.widget<CheckboxListTile>(tile('Updated Alpha')).value, isTrue);
-    expect(find.text('This list changed. Review the updates before saving.'), findsOneWidget);
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save changes')).onPressed, isNull);
+    expect(find.text('This list changed. Review the updates before saving'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save')).onPressed, isNull);
     expect(server.requests.where((request) => request.method == 'POST'), isEmpty);
 
     await tester.tap(find.text('Review updates'));
     await tester.pumpAndSettle();
     expect(tester.widget<CheckboxListTile>(tile('Updated Alpha')).value, isTrue);
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save changes')).onPressed, isNotNull);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save')).onPressed, isNotNull);
     expect(tester.widget<CheckboxListTile>(tile('Updated Beta')).value, isTrue);
   });
 
@@ -153,7 +153,7 @@ void main() {
         ),
       );
       expect(find.text('No collections'), i == 2 ? findsOneWidget : findsNothing);
-      if (i == 0) expect(find.text('Loading collections…'), findsOneWidget);
+      if (i == 0) expect(find.text('Loading content'), findsOneWidget);
       if (i == 1 || i == 4) expect(find.text('Could not load collections. Retry'), findsOneWidget);
       if (i == 3) expect(find.text('Some collections could not be checked. Retry'), findsOneWidget);
     }
@@ -274,16 +274,16 @@ void main() {
     await tester.tap(tile('Alpha'));
     await tester.tap(tile('Beta'));
     await tester.pump();
-    await tester.tap(find.text('Save changes'));
+    await tester.tap(find.text('Save'));
     await tester.pump();
     expect(tester.widget<TextButton>(find.widgetWithText(TextButton, 'Cancel')).onPressed, isNull);
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Saving…')).onPressed, isNull);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Saving')).onPressed, isNull);
     gate.complete();
     await tester.pumpAndSettle();
     expect(find.byType(BookCollectionMembershipDialog), findsNothing);
     expect(find.text('Alpha'), findsNothing);
     expect(find.text('Beta'), findsOneWidget);
-    expect(find.text('Collections updated.'), findsOneWidget);
+    expect(find.text('Collections updated'), findsOneWidget);
   });
 
   testWidgets('sole-book removal is allowed while unknown and permission-restricted entries are disabled', (
@@ -325,7 +325,7 @@ void main() {
     await tester.tap(tile('Alpha'));
     await tester.pump();
     server.collections[0] = collection('Alpha', books: [testBook], revision: 2);
-    await tester.tap(find.text('Save changes'));
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Collections changed'), findsOneWidget);
     expect(tester.widget<CheckboxListTile>(tile('Alpha')).value, isTrue);

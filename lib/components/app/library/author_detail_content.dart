@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:go_router/go_router.dart';
-import 'package:yaabsa/api/library/author_details.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/library/author_details.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
 import 'package:yaabsa/components/app/library/library_grid_layout_builder.dart';
 import 'package:yaabsa/components/common/library_item_widget.dart';
 import 'package:yaabsa/util/l10n.dart';
@@ -14,7 +14,7 @@ class AuthorDetailContent extends ConsumerWidget {
   const AuthorDetailContent({super.key, required this.author, required this.api});
 
   final AuthorDetails author;
-  final ABSApi api;
+  final ABSApi? api;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -25,7 +25,12 @@ class AuthorDetailContent extends ConsumerWidget {
     return LibraryGridLayoutBuilder(
       builder: (context, gridLayout, _, _) {
         return ListView(
-          padding: EdgeInsets.fromLTRB(gridLayout.horizontalPadding, 8, gridLayout.horizontalPadding, 16),
+          padding: EdgeInsets.fromLTRB(
+            gridLayout.horizontalPadding,
+            8,
+            gridLayout.horizontalPadding,
+            16 + MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
             if (seriesGroups.isNotEmpty)
               _SectionHeader(title: l10n.fieldSeries, subtitle: l10n.seriesCount(seriesGroups.length)),
@@ -54,7 +59,7 @@ class _AuthorSeriesGroupSection extends StatelessWidget {
   const _AuthorSeriesGroupSection({required this.series, required this.api});
 
   final AuthorSeriesGroup series;
-  final ABSApi api;
+  final ABSApi? api;
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +81,10 @@ class _AuthorSeriesGroupSection extends StatelessWidget {
             const SizedBox(width: 8),
             Text(context.l10n.bookCount(itemCount), style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(width: 8),
-            TextButton(onPressed: () => context.push('/series/${series.id}'), child: Text(context.l10n.actionOpen)),
+            TextButton(
+              onPressed: () => context.push('/series/${Uri.encodeComponent(series.id)}'),
+              child: Text(context.l10n.actionOpen),
+            ),
           ],
         ),
         const SizedBox(height: 8),
@@ -90,7 +98,7 @@ class _LibraryItemHorizontalList extends StatelessWidget {
   const _LibraryItemHorizontalList({required this.items, required this.api, this.keyPrefix});
 
   final List<LibraryItem> items;
-  final ABSApi api;
+  final ABSApi? api;
   final String? keyPrefix;
 
   @override
@@ -124,7 +132,7 @@ class _LibraryItemGrid extends StatelessWidget {
   const _LibraryItemGrid({required this.items, required this.api, required this.crossAxisCount});
 
   final List<LibraryItem> items;
-  final ABSApi api;
+  final ABSApi? api;
   final int crossAxisCount;
 
   @override

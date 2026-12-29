@@ -1,7 +1,9 @@
+import 'package:backend_core/backend_core.dart' show MediaItem, CatalogEntitySummary;
+import 'package:yaabsa/backend/backend_model_adapters.dart';
 import 'package:intl/intl.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/library_items/series.dart';
-import 'package:yaabsa/api/library/library_author.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/series.dart';
+import 'package:backend_abs/api/library/library_author.dart';
 import 'package:yaabsa/util/byte_format.dart';
 import 'package:yaabsa/util/item_formatters.dart';
 import 'package:yaabsa/util/library_view_subtitle_preferences.dart';
@@ -70,6 +72,14 @@ class LibraryViewSubtitleResolver {
   }) : _fields = _resolveFields(preferences: preferences, view: view, activeSort: activeSort);
 
   final List<LibraryViewSubtitleField> _fields;
+
+  LibraryViewSubtitle? forMediaItem(MediaItem item) => forLibraryItem(item.toLegacyLibraryItem());
+
+  LibraryViewSubtitle? forSeriesEntity(CatalogEntitySummary series) => forSeries(series.toLegacySeries());
+
+  LibraryViewSubtitle? forAuthorEntity(CatalogEntitySummary author) {
+    return forAuthor(author.toLegacyAuthor(libraryId: ''));
+  }
 
   LibraryViewSubtitle? forLibraryItem(LibraryItem item) {
     if (_fields.isEmpty) {

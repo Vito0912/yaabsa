@@ -189,4 +189,16 @@ class AccountSettingDefs {
     scope: SettingScope.account,
     defaultValue: false,
   );
+
+  static const externalWorkCompanionMode = SettingDefinition<String>(
+    key: SettingKeys.externalWorkCompanionMode,
+    scope: SettingScope.account,
+    defaultValue: 'off',
+  );
+
+  static const externalWorkCompanionBaseUrl = SettingDefinition<String>(
+    key: SettingKeys.externalWorkCompanionBaseUrl,
+    scope: SettingScope.account,
+    defaultValue: 'https://meta.audiosilo.app',
+  );
 }

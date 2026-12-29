@@ -1,17 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
 ThemeData buildWearTheme(ThemeData base) {
-  final colors = base.colorScheme.copyWith(
-    surfaceContainerLow: const Color(0xFF1D1E20),
-    surfaceContainer: const Color(0xFF242528),
-    surfaceContainerHigh: const Color(0xFF2D2F32),
-    surfaceContainerHighest: const Color(0xFF36383C),
-  );
+  final dark = base.brightness == Brightness.dark;
+  final colors = dark
+      ? base.colorScheme.copyWith(
+          surfaceContainerLow: const Color(0xFF1D1E20),
+          surfaceContainer: const Color(0xFF242528),
+          surfaceContainerHigh: const Color(0xFF2D2F32),
+          surfaceContainerHighest: const Color(0xFF36383C),
+        )
+      : base.colorScheme;
   final buttonStyle = FilledButton.styleFrom(
     minimumSize: const Size.fromHeight(52),
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     shape: const StadiumBorder(),
-    textStyle: const TextStyle(fontSize: 14, height: 1.2, fontWeight: FontWeight.w600),
+    textStyle: base.textTheme.labelLarge?.copyWith(fontSize: 14, height: 1.2, fontWeight: FontWeight.w600),
   );
   const inputBorder = OutlineInputBorder(
     borderRadius: BorderRadius.all(Radius.circular(22)),
@@ -20,13 +23,13 @@ ThemeData buildWearTheme(ThemeData base) {
 
   return base.copyWith(
     colorScheme: colors,
-    scaffoldBackgroundColor: Colors.black,
+    scaffoldBackgroundColor: dark ? Colors.black : colors.surface,
     filledButtonTheme: FilledButtonThemeData(style: buttonStyle),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         minimumSize: const Size(48, 48),
         foregroundColor: colors.primary,
-        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        textStyle: base.textTheme.labelLarge?.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
       ),
     ),
     inputDecorationTheme: InputDecorationThemeData(

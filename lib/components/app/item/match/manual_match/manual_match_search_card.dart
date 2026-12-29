@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yaabsa/api/search/search_provider_option.dart';
+import 'package:backend_abs/api/search/search_provider_option.dart';
 import 'package:yaabsa/components/app/item/match/manual_match/manual_match_provider_dropdown.dart';
 import 'package:yaabsa/ui/components/inputs/styled_form_fields.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
@@ -12,18 +12,18 @@ class ManualMatchSearchCard extends StatelessWidget {
     required this.titleController,
     required this.authorController,
     required this.searching,
-    required this.providersAsync,
-    required this.selectedProviderValues,
-    required this.onProviderSelectionChanged,
+    this.providersAsync,
+    this.selectedProviderValues = const {},
+    this.onProviderSelectionChanged,
     required this.onSearch,
   });
 
   final TextEditingController titleController;
   final TextEditingController authorController;
   final bool searching;
-  final AsyncValue<List<SearchProviderOption>> providersAsync;
+  final AsyncValue<List<SearchProviderOption>>? providersAsync;
   final Set<String> selectedProviderValues;
-  final ValueChanged<Set<String>> onProviderSelectionChanged;
+  final ValueChanged<Set<String>>? onProviderSelectionChanged;
   final VoidCallback onSearch;
 
   @override
@@ -34,7 +34,7 @@ class ManualMatchSearchCard extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final providerField = _buildProviderField(context);
+            final providerField = providersAsync == null ? null : _buildProviderField(context);
             final titleField = StyledTextField(
               controller: titleController,
               label: context.l10n.fieldTitle,
@@ -59,8 +59,7 @@ class ManualMatchSearchCard extends StatelessWidget {
             if (constraints.maxWidth >= 980) {
               return Row(
                 children: [
-                  SizedBox(width: 220, child: providerField),
-                  const SizedBox(width: 10),
+                  if (providerField != null) ...[SizedBox(width: 220, child: providerField), const SizedBox(width: 10)],
                   Expanded(flex: 3, child: titleField),
                   const SizedBox(width: 10),
                   Expanded(flex: 2, child: authorField),
@@ -75,8 +74,10 @@ class ManualMatchSearchCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      SizedBox(width: 220, child: providerField),
-                      const SizedBox(width: 10),
+                      if (providerField != null) ...[
+                        SizedBox(width: 220, child: providerField),
+                        const SizedBox(width: 10),
+                      ],
                       Expanded(child: titleField),
                       const SizedBox(width: 10),
                       searchButton,
@@ -90,8 +91,7 @@ class ManualMatchSearchCard extends StatelessWidget {
 
             return Column(
               children: [
-                providerField,
-                const SizedBox(height: 10),
+                if (providerField != null) ...[providerField, const SizedBox(height: 10)],
                 titleField,
                 const SizedBox(height: 10),
                 authorField,
@@ -106,7 +106,7 @@ class ManualMatchSearchCard extends StatelessWidget {
   }
 
   Widget _buildProviderField(BuildContext context) {
-    return providersAsync.when(
+    return providersAsync!.when(
       loading: () => InputDecorator(
         decoration: yaabsaFieldDecoration(context, label: context.l10n.fieldMetadataProviders),
         child: Row(
@@ -132,7 +132,7 @@ class ManualMatchSearchCard extends StatelessWidget {
         return ManualMatchProviderDropdown(
           providers: providers,
           selectedProviderValues: selectedProviderValues,
-          onSelectionChanged: onProviderSelectionChanged,
+          onSelectionChanged: onProviderSelectionChanged!,
           enabled: !searching,
         );
       },

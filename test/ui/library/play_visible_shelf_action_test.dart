@@ -1,12 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library_items/book_media.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/library_items/media.dart';
-import 'package:yaabsa/api/library_items/media_metadata.dart';
-import 'package:yaabsa/api/me/media_item_type.dart';
-import 'package:yaabsa/api/me/media_progress.dart';
+import 'package:backend_abs/api/library_items/book_media.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/media.dart';
+import 'package:backend_abs/api/library_items/media_metadata.dart';
+import 'package:backend_abs/api/me/media_item_type.dart';
+import 'package:backend_abs/api/me/media_progress.dart';
 import 'package:yaabsa/features/library/widgets/play_visible_shelf_action.dart';
 import 'package:yaabsa/provider/common/media_progress_provider.dart';
 import 'package:yaabsa/util/l10n.dart';
@@ -61,7 +61,7 @@ void main() {
       ),
     );
 
-    final action = find.byTooltip('Queue all items in this shelf');
+    final action = find.byTooltip('Queue all items');
     expect(action, findsOneWidget);
 
     await tester.tap(action);
@@ -88,7 +88,7 @@ void main() {
       ),
     );
 
-    expect(find.byTooltip('Queue all items in this shelf'), findsNothing);
+    expect(find.byTooltip('Queue all items'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

@@ -1,7 +1,5 @@
 import 'package:yaabsa/components/common/screen_refresh_indicator.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
 import 'package:yaabsa/components/common/list_management_header.dart';
 import 'package:yaabsa/components/common/multi_book_entry_widget.dart';
 import 'package:yaabsa/components/common/scroll_to_top_button.dart';
@@ -9,6 +7,7 @@ import 'package:yaabsa/util/layout_sizes.dart';
 import 'package:yaabsa/components/common/paged_list_footer.dart';
 import 'package:yaabsa/ui/components/feedback/feedback_panel.dart';
 import 'package:yaabsa/util/l10n.dart';
+import 'package:yaabsa/components/common/pinned_scroll_header.dart';
 
 class ManagedMultiBookCardConfig {
   const ManagedMultiBookCardConfig({required this.entry, required this.onTap, this.onLongPress});
@@ -25,7 +24,6 @@ class ManagedMultiBookView extends StatelessWidget {
     required this.emptyMessage,
     required this.emptyIcon,
     required this.scrollController,
-    required this.api,
     required this.cards,
     required this.onRefresh,
     this.onCreate,
@@ -43,7 +41,6 @@ class ManagedMultiBookView extends StatelessWidget {
   final IconData emptyIcon;
   final VoidCallback? onCreate;
   final ScrollController scrollController;
-  final ABSApi api;
   final List<ManagedMultiBookCardConfig> cards;
   final Future<void> Function() onRefresh;
   final bool hasNextPage;
@@ -58,81 +55,118 @@ class ManagedMultiBookView extends StatelessWidget {
       builder: (context, constraints) {
         final gridLayout = appCenteredGridLayout(constraints.maxWidth, tileWidth: appGridTileWidth * 1.5);
 
-        return Column(
+        final header = Column(
           children: [
             ListManagementHeader(
               onCreate: onCreate,
               createLabel: createLabel,
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              padding: const EdgeInsets.fromLTRB(appBarHorizontalPadding, 0, appBarHorizontalPadding, 8),
             ),
-            if (refreshError != null) TextButton(onPressed: onRefresh, child: Text(context.l10n.errorRefreshLists)),
-            Expanded(
-              child: cards.isEmpty && !hasNextPage
-                  ? _ManagedMultiBookEmptyState(
-                      title: emptyTitle,
-                      message: emptyMessage,
-                      icon: emptyIcon,
-                      onCreate: onCreate,
-                      createLabel: createLabel,
-                    )
-                  : Stack(
-                      children: [
-                        Positioned.fill(
-                          child: ScreenRefreshIndicator(
-                            onRefresh: onRefresh,
-                            child: NotificationListener<ScrollNotification>(
-                              onNotification: (notification) {
-                                if (notification.depth == 0 &&
-                                    notification.metrics.extentAfter < 240 &&
-                                    hasNextPage &&
-                                    !isLoadingNextPage &&
-                                    nextPageError == null) {
-                                  onLoadMore?.call();
-                                }
-                                return false;
-                              },
-                              child: AlignedGridView.count(
-                                controller: scrollController,
-                                physics: const AlwaysScrollableScrollPhysics(),
-                                padding: EdgeInsets.fromLTRB(
-                                  gridLayout.horizontalPadding,
-                                  4,
-                                  gridLayout.horizontalPadding,
-                                  16,
-                                ),
-                                crossAxisCount: gridLayout.crossAxisCount,
-                                mainAxisSpacing: appGridSpacing,
-                                crossAxisSpacing: appGridSpacing,
-                                itemCount: cards.length + (hasNextPage ? 1 : 0),
-                                itemBuilder: (context, index) {
-                                  if (index == cards.length) {
-                                    return PagedListFooter(
-                                      loading: isLoadingNextPage,
-                                      error: nextPageError,
-                                      onLoadMore: () => onLoadMore?.call(),
-                                    );
-                                  }
-                                  final card = cards[index];
-                                  return MultiBookEntryWidget(
-                                    api: api,
-                                    entry: card.entry,
-                                    compact: constraints.maxWidth < 700,
-                                    squareCover: true,
-                                    coverHeight: appGridTileWidth,
-                                    showSubtitle: true,
-                                    maxBooksToShow: defaultMultiBookPreviewLimit,
-                                    onTap: card.onTap,
-                                    onLongPress: card.onLongPress,
-                                  );
-                                },
-                              ),
+            if (refreshError != null)
+              FilledButton.tonal(onPressed: onRefresh, child: Text(context.l10n.errorRefreshLists)),
+          ],
+        );
+
+        if (cards.isEmpty && !hasNextPage) {
+          return Column(
+            children: [
+              header,
+              Expanded(
+                child: _ManagedMultiBookEmptyState(
+                  title: emptyTitle,
+                  message: emptyMessage,
+                  icon: emptyIcon,
+                  onCreate: onCreate,
+                  createLabel: createLabel,
+                ),
+              ),
+            ],
+          );
+        }
+
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: ScreenRefreshIndicator(
+                onRefresh: onRefresh,
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: (notification) {
+                    if (notification.depth == 0 &&
+                        notification.metrics.extentAfter < 240 &&
+                        hasNextPage &&
+                        !isLoadingNextPage &&
+                        nextPageError == null) {
+                      onLoadMore?.call();
+                    }
+                    return false;
+                  },
+                  child: CustomScrollView(
+                    controller: scrollController,
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    semanticChildCount: cards.length + (hasNextPage ? 1 : 0),
+                    slivers: [
+                      PinnedScrollHeader(child: header),
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(
+                          gridLayout.horizontalPadding,
+                          4,
+                          gridLayout.horizontalPadding,
+                          hasNextPage ? 8 : 16 + MediaQuery.paddingOf(context).bottom,
+                        ),
+                        sliver: SliverGrid(
+                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: gridLayout.crossAxisCount,
+                            mainAxisSpacing: appGridSpacing,
+                            crossAxisSpacing: appGridSpacing,
+                            mainAxisExtent: libraryGridTileExtent(
+                              context: context,
+                              coverHeight: appGridTileWidth,
+                              compact: constraints.maxWidth < 700,
+                              hasSubtitle: true,
+                            ),
+                          ),
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              final card = cards[index];
+                              return MultiBookEntryWidget(
+                                entry: card.entry,
+                                compact: constraints.maxWidth < 700,
+                                squareCover: true,
+                                coverHeight: appGridTileWidth,
+                                showSubtitle: true,
+                                maxBooksToShow: defaultMultiBookPreviewLimit,
+                                onTap: card.onTap,
+                                onLongPress: card.onLongPress,
+                              );
+                            },
+                            childCount: cards.length,
+                            addAutomaticKeepAlives: false,
+                            addRepaintBoundaries: true,
+                          ),
+                        ),
+                      ),
+                      if (hasNextPage)
+                        SliverPadding(
+                          padding: EdgeInsets.fromLTRB(
+                            gridLayout.horizontalPadding,
+                            0,
+                            gridLayout.horizontalPadding,
+                            16 + MediaQuery.paddingOf(context).bottom,
+                          ),
+                          sliver: SliverToBoxAdapter(
+                            child: PagedListFooter(
+                              loading: isLoadingNextPage,
+                              error: nextPageError,
+                              onLoadMore: () => onLoadMore?.call(),
                             ),
                           ),
                         ),
-                        ScrollToTopButton(controller: scrollController),
-                      ],
-                    ),
+                    ],
+                  ),
+                ),
+              ),
             ),
+            ScrollToTopButton(controller: scrollController),
           ],
         );
       },

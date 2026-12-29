@@ -2,9 +2,10 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/list/collection.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/list/collection.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/provider/common/collection_provider.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 
@@ -51,7 +52,7 @@ class CollectionTestServer {
                 };
               }
               if (request.path.startsWith('/api/collections/')) {
-                final id = request.path.split('/')[3];
+                final id = Uri.decodeComponent(request.uri.pathSegments[2]);
                 final status = readStatusById[id];
                 if (status != null) {
                   throw DioException(
@@ -120,6 +121,7 @@ class CollectionTestServer {
     retry: (_, _) => null,
     overrides: [
       absApiProvider.overrideWithValue(api),
+      activeBackendProvider.overrideWithValue(null),
       collectionMembershipEditingAllowedProvider.overrideWithValue(allowed),
     ],
   );

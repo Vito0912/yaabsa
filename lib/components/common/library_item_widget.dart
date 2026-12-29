@@ -1,16 +1,22 @@
+import 'package:backend_core/backend_core.dart' show MediaItem, MediaKind;
+import 'package:yaabsa/backend/backend_model_adapters.dart';
+
 import 'dart:async';
 
 import 'package:yaabsa/features/library/widgets/library_item_card.dart';
 import 'package:yaabsa/components/app/item/editor/open_library_item_editor_dialog.dart';
 import 'package:yaabsa/components/app/library/library_item_context_menu.dart';
 import 'package:yaabsa/components/app/item/item_progress_actions.dart';
+import 'package:yaabsa/components/common/library_item_api_cover_widget.dart';
 import 'package:yaabsa/components/common/library_item_issue_indicator.dart';
 import 'package:flutter/foundation.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/library_items/episode.dart';
-import 'package:yaabsa/api/me/media_progress.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/episode.dart';
+import 'package:backend_abs/api/me/media_progress.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/components/common/additional_information_text.dart';
+import 'package:yaabsa/components/common/backend_cover_image.dart';
 import 'package:yaabsa/components/common/library_item_overlay_play_button.dart';
 import 'package:yaabsa/components/app/downloads/item_download_indicator.dart';
 import 'package:yaabsa/util/audio_handler/bg_audio_handler.dart';
@@ -31,6 +37,7 @@ class LibraryItemWidget extends ConsumerStatefulWidget {
     this.libraryItem,
     this.api, {
     super.key,
+    this.mediaItem,
     this.sequenceBadge,
     this.subtitle,
     this.showProgress = false,
@@ -47,12 +54,14 @@ class LibraryItemWidget extends ConsumerStatefulWidget {
     this.onPlay,
     this.canEdit = false,
     this.onEdit,
+    this.onRemoveFromQueue,
     this.onContextMenu,
     this.episodeIdToReveal,
   });
 
   final LibraryItem libraryItem;
-  final ABSApi api;
+  final MediaItem? mediaItem;
+  final ABSApi? api;
   final String? sequenceBadge;
   final LibraryViewSubtitle? subtitle;
   final bool showProgress;
@@ -69,6 +78,7 @@ class LibraryItemWidget extends ConsumerStatefulWidget {
   final VoidCallback? onPlay;
   final bool canEdit;
   final VoidCallback? onEdit;
+  final VoidCallback? onRemoveFromQueue;
   final ValueChanged<Offset>? onContextMenu;
   final String? episodeIdToReveal;
 
@@ -77,7 +87,13 @@ class LibraryItemWidget extends ConsumerStatefulWidget {
 }
 
 class _LibraryItemWidgetState extends ConsumerState<LibraryItemWidget> {
-  bool _isHovered = false;
+  final ValueNotifier<bool> _hoveredNotifier = ValueNotifier<bool>(false);
+
+  @override
+  void dispose() {
+    _hoveredNotifier.dispose();
+    super.dispose();
+  }
 
   bool get _isDesktopPlatform {
     if (kIsWeb) {
@@ -91,19 +107,49 @@ class _LibraryItemWidgetState extends ConsumerState<LibraryItemWidget> {
 
   bool get _isSelectableCard => isBulkSelectableLibraryItem(widget.libraryItem);
 
-  bool get _showHoverSelectionDot {
-    return _isDesktopPlatform &&
-        widget.enableHoverSelection &&
-        _isHovered &&
-        !widget.selectionMode &&
-        _isSelectableCard;
+  bool _showHoverSelectionDotFor(bool isHovered) {
+    return _isDesktopPlatform && widget.enableHoverSelection && isHovered && !widget.selectionMode && _isSelectableCard;
   }
 
   @override
   Widget build(BuildContext context) {
+    final backend = ref.watch(activeBackendProvider);
+    final capabilities = ref.watch(effectiveCapabilitiesProvider);
+    final legacyItem = widget.libraryItem;
+    final item =
+        widget.mediaItem ??
+        legacyItem.toMediaItem(
+          backendType: backend?.typeId.value ?? '',
+          cover: legacyItem.hasCover
+              ? backend?.resolveItemCover(legacyItem.id, coverToken: legacyItem.updatedAt?.toString())
+              : null,
+        );
+    final sourceUri = legacyItem.hasCover
+        ? widget.api?.getLibraryItemApi().getResolvedCoverUri(legacyItem.id, item: legacyItem)
+        : null;
+    final isLocalCover =
+        sourceUri?.scheme == 'file' || sourceUri?.scheme == 'content' || sourceUri?.scheme == 'urlbookmark';
+    final Widget mediaCover;
+    if (item.cover != null || isLocalCover || widget.api == null) {
+      mediaCover = BackendCoverImage(
+        cover: item.cover,
+        localCoverPath: isLocalCover ? sourceUri.toString() : null,
+        requestWidth: widget.coverCacheSize,
+        requestHeight: widget.coverCacheSize,
+        borderRadius: 0,
+      );
+    } else {
+      mediaCover = widget.api!.getLibraryItemApi().getLibraryItemCover(
+        legacyItem.id,
+        item: legacyItem,
+        cacheWidth: widget.coverCacheSize?.toDouble(),
+        cacheHeight: widget.coverCacheSize?.toDouble(),
+      );
+    }
+
     final playbackStateHandler = widget.playbackStateHandler ?? audioHandler;
     final shelfEpisode = _podcastShelfEpisode();
-    final isPodcastItem = widget.libraryItem.mediaType == 'podcast';
+    final isPodcastItem = item.kind == MediaKind.podcast;
     final itemProgress = widget.showProgress && !isPodcastItem
         ? ref.watch(mediaProgressByKeyProvider(widget.libraryItem.id))
         : null;
@@ -129,14 +175,14 @@ class _LibraryItemWidgetState extends ConsumerState<LibraryItemWidget> {
     final showProgressRing = widget.showProgress && progressValue > 0;
 
     final colorScheme = Theme.of(context).colorScheme;
-    final showSelectionDot = (widget.selectionMode || _showHoverSelectionDot) && _isSelectableCard;
     final selectionOverlayAlpha = widget.isSelected ? 0.15 : 0.5;
-    final downloadBadgeTop = showSelectionDot ? 34.0 : 4.0;
     final canShowEditControls =
-        widget.canEdit && widget.onEdit != null && !widget.selectionMode && !isCollapsedSeriesCard;
-    final showDesktopHoverEdit = canShowEditControls && _isDesktopPlatform && _isHovered;
+        capabilities.canEditMetadata &&
+        widget.canEdit &&
+        widget.onEdit != null &&
+        !widget.selectionMode &&
+        !isCollapsedSeriesCard;
     const topRightPrimaryTop = 4.0;
-    final desktopEditLeft = showSelectionDot ? 38.0 : 4.0;
 
     void handleCardTap() {
       if (widget.selectionMode && _isSelectableCard) {
@@ -188,6 +234,25 @@ class _LibraryItemWidgetState extends ConsumerState<LibraryItemWidget> {
       widget.onToggleSelection?.call();
     }
 
+    final downloadBadges = ItemDownloadBadges(
+      itemId: widget.libraryItem.id,
+      episodeId: shelfEpisode?.id,
+      sequenceBadge: showSequenceBadge
+          ? Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(100),
+                color: colorScheme.primaryContainer.withValues(alpha: 0.92),
+                border: Border.all(color: colorScheme.primary.withValues(alpha: 0.42)),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              child: Text(
+                sequenceBadgeLabel!,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(color: colorScheme.onPrimaryContainer),
+              ),
+            )
+          : null,
+    );
+
     final cover = _LibraryItemPlaybackStateBuilder(
       itemId: widget.libraryItem.id,
       episodeId: shelfEpisode?.id,
@@ -209,9 +274,7 @@ class _LibraryItemWidgetState extends ConsumerState<LibraryItemWidget> {
             ? colorScheme.primary.withValues(alpha: isPlayingCurrentItem ? 1.0 : 0.75)
             : colorScheme.primary;
 
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic,
+        return Container(
           padding: EdgeInsets.all(activeCoverInset),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
@@ -222,23 +285,8 @@ class _LibraryItemWidgetState extends ConsumerState<LibraryItemWidget> {
               ClipRRect(
                 borderRadius: coverRadius,
                 child: widget.squareCover
-                    ? AspectRatio(
-                        aspectRatio: 1,
-                        child: widget.api.getLibraryItemApi().getLibraryItemCover(
-                          widget.libraryItem.id,
-                          item: widget.libraryItem,
-                          cacheWidth: widget.coverCacheSize?.toDouble(),
-                          cacheHeight: widget.coverCacheSize?.toDouble(),
-                        ),
-                      )
-                    : SizedBox(
-                        width: double.infinity,
-                        height: 200,
-                        child: widget.api.getLibraryItemApi().getLibraryItemCover(
-                          widget.libraryItem.id,
-                          item: widget.libraryItem,
-                        ),
-                      ),
+                    ? AspectRatio(aspectRatio: 1, child: mediaCover)
+                    : SizedBox(width: double.infinity, height: 200, child: mediaCover),
               ),
               if (widget.selectionMode && _isSelectableCard)
                 Positioned.fill(
@@ -249,52 +297,103 @@ class _LibraryItemWidgetState extends ConsumerState<LibraryItemWidget> {
                     ),
                   ),
                 ),
-              if (showSelectionDot)
-                Positioned(
-                  top: 4,
-                  left: 4,
-                  child: MouseRegion(
-                    cursor: SystemMouseCursors.click,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: handleSelectionDotTap,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(100),
-                          color: widget.isSelected ? colorScheme.primary : colorScheme.surface.withValues(alpha: 0.85),
-                          border: Border.all(color: widget.isSelected ? colorScheme.primary : colorScheme.outline),
-                        ),
-                        padding: const EdgeInsets.all(6),
-                        child: Icon(
-                          widget.isSelected ? Icons.check : Icons.circle_outlined,
-                          size: 14,
-                          color: widget.isSelected ? colorScheme.onPrimary : colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              Positioned(
-                top: downloadBadgeTop,
-                left: 4,
-                child: ItemDownloadBadges(
-                  itemId: widget.libraryItem.id,
-                  episodeId: shelfEpisode?.id,
-                  sequenceBadge: showSequenceBadge
-                      ? Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(100),
-                            color: colorScheme.primaryContainer.withValues(alpha: 0.92),
-                            border: Border.all(color: colorScheme.primary.withValues(alpha: 0.42)),
+              Positioned.fill(
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: _hoveredNotifier,
+                  child: downloadBadges,
+                  builder: (context, isHovered, badgesChild) {
+                    final showSelectionDot =
+                        (widget.selectionMode || _showHoverSelectionDotFor(isHovered)) && _isSelectableCard;
+                    final showDesktopHoverEdit = canShowEditControls && _isDesktopPlatform && isHovered;
+                    final showDesktopHoverRemoveFromQueue =
+                        widget.onRemoveFromQueue != null && _isDesktopPlatform && isHovered && !widget.selectionMode;
+                    final downloadBadgeTop =
+                        (showSelectionDot || showDesktopHoverEdit || showDesktopHoverRemoveFromQueue) ? 34.0 : 4.0;
+                    final desktopEditLeft = showSelectionDot ? 38.0 : 4.0;
+                    final desktopRemoveLeft = showDesktopHoverEdit
+                        ? desktopEditLeft + 34.0
+                        : (showSelectionDot ? 38.0 : 4.0);
+
+                    return Stack(
+                      children: [
+                        if (showSelectionDot)
+                          Positioned(
+                            top: 4,
+                            left: 4,
+                            child: MouseRegion(
+                              cursor: SystemMouseCursors.click,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: handleSelectionDotTap,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(100),
+                                    color: widget.isSelected
+                                        ? colorScheme.primary
+                                        : colorScheme.surface.withValues(alpha: 0.85),
+                                    border: Border.all(
+                                      color: widget.isSelected ? colorScheme.primary : colorScheme.outline,
+                                    ),
+                                  ),
+                                  padding: const EdgeInsets.all(6),
+                                  child: Icon(
+                                    widget.isSelected ? Icons.check : Icons.circle_outlined,
+                                    size: 14,
+                                    color: widget.isSelected ? colorScheme.onPrimary : colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          child: Text(
-                            sequenceBadgeLabel!,
-                            style: Theme.of(context).textTheme.labelSmall
-                                ?.copyWith(color: colorScheme.onPrimaryContainer),
+                        Positioned(top: downloadBadgeTop, left: 4, child: badgesChild!),
+                        if (showDesktopHoverEdit)
+                          Positioned(
+                            top: 4,
+                            left: desktopEditLeft,
+                            child: MouseRegion(
+                              cursor: SystemMouseCursors.click,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: widget.onEdit,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(100),
+                                    color: colorScheme.surface.withValues(alpha: 0.85),
+                                    border: Border.all(color: colorScheme.outline),
+                                  ),
+                                  padding: const EdgeInsets.all(6),
+                                  child: Icon(Icons.edit_rounded, size: 14, color: colorScheme.onSurfaceVariant),
+                                ),
+                              ),
+                            ),
                           ),
-                        )
-                      : null,
+                        if (showDesktopHoverRemoveFromQueue)
+                          Positioned(
+                            top: 4,
+                            left: desktopRemoveLeft,
+                            child: Tooltip(
+                              message: context.l10n.actionRemoveFromQueue,
+                              child: MouseRegion(
+                                cursor: SystemMouseCursors.click,
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: widget.onRemoveFromQueue,
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(100),
+                                      color: colorScheme.surface.withValues(alpha: 0.85),
+                                      border: Border.all(color: colorScheme.outline),
+                                    ),
+                                    padding: const EdgeInsets.all(6),
+                                    child: Icon(Icons.close_rounded, size: 14, color: colorScheme.onSurfaceVariant),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
                 ),
               ),
               Positioned(
@@ -346,27 +445,6 @@ class _LibraryItemWidgetState extends ConsumerState<LibraryItemWidget> {
               ),
               if (widget.libraryItem.hasIssue)
                 Positioned(right: 4, bottom: 4, child: LibraryItemIssueIndicator(item: widget.libraryItem)),
-              if (showDesktopHoverEdit)
-                Positioned(
-                  top: 4,
-                  left: desktopEditLeft,
-                  child: MouseRegion(
-                    cursor: SystemMouseCursors.click,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: widget.onEdit,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(100),
-                          color: colorScheme.surface.withValues(alpha: 0.85),
-                          border: Border.all(color: colorScheme.outline),
-                        ),
-                        padding: const EdgeInsets.all(6),
-                        child: Icon(Icons.edit_rounded, size: 14, color: colorScheme.onSurfaceVariant),
-                      ),
-                    ),
-                  ),
-                ),
             ],
           ),
         );
@@ -395,7 +473,7 @@ class _LibraryItemWidgetState extends ConsumerState<LibraryItemWidget> {
       onContextMenu: _isDesktopPlatform
           ? widget.onContextMenu ?? (position) => unawaited(_showContextMenu(position))
           : null,
-      onHoverChanged: _isDesktopPlatform ? (hovered) => setState(() => _isHovered = hovered) : null,
+      onHoverChanged: _isDesktopPlatform ? (hovered) => _hoveredNotifier.value = hovered : null,
     );
   }
 
@@ -490,7 +568,7 @@ class _LibraryItemWidgetState extends ConsumerState<LibraryItemWidget> {
   }
 }
 
-class _LibraryItemPlaybackStateBuilder extends StatelessWidget {
+class _LibraryItemPlaybackStateBuilder extends StatefulWidget {
   const _LibraryItemPlaybackStateBuilder({
     required this.itemId,
     required this.episodeId,
@@ -504,18 +582,73 @@ class _LibraryItemPlaybackStateBuilder extends StatelessWidget {
   final Widget Function(BuildContext context, bool isCurrentItem, bool isPlayingCurrentItem) builder;
 
   @override
-  Widget build(BuildContext context) {
-    return StreamBuilder<PlayerState>(
-      stream: audioHandler.playerControlStateStream,
-      initialData: audioHandler.playerControlState,
-      builder: (context, snapshot) {
-        final currentMediaItem = audioHandler.currentMediaItem;
-        final isCurrentItem =
-            currentMediaItem?.itemId == itemId && (episodeId == null || currentMediaItem?.episodeId == episodeId);
-        final isPlayingCurrentItem = isCurrentItem && (snapshot.data?.playing ?? false);
+  State<_LibraryItemPlaybackStateBuilder> createState() => _LibraryItemPlaybackStateBuilderState();
+}
 
-        return builder(context, isCurrentItem, isPlayingCurrentItem);
-      },
-    );
+class _LibraryItemPlaybackStateBuilderState extends State<_LibraryItemPlaybackStateBuilder> {
+  StreamSubscription<PlayerState>? _subscription;
+  late bool _isCurrentItem;
+  late bool _isPlayingCurrentItem;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncState(widget.audioHandler.playerControlState);
+    _subscribe();
+  }
+
+  @override
+  void didUpdateWidget(covariant _LibraryItemPlaybackStateBuilder oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final handlerChanged = !identical(oldWidget.audioHandler, widget.audioHandler);
+    final itemChanged = oldWidget.itemId != widget.itemId || oldWidget.episodeId != widget.episodeId;
+    if (handlerChanged) {
+      unawaited(_subscription?.cancel());
+      _subscribe();
+    }
+    if (handlerChanged || itemChanged) {
+      _syncState(widget.audioHandler.playerControlState);
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(_subscription?.cancel());
+    super.dispose();
+  }
+
+  void _subscribe() {
+    _subscription = widget.audioHandler.playerControlStateStream.listen((state) {
+      if (!mounted) {
+        return;
+      }
+
+      final nextIsCurrent = _computeIsCurrentItem();
+      final nextIsPlaying = nextIsCurrent && state.playing;
+      if (nextIsCurrent == _isCurrentItem && nextIsPlaying == _isPlayingCurrentItem) {
+        return;
+      }
+
+      setState(() {
+        _isCurrentItem = nextIsCurrent;
+        _isPlayingCurrentItem = nextIsPlaying;
+      });
+    });
+  }
+
+  bool _computeIsCurrentItem() {
+    final currentMediaItem = widget.audioHandler.currentMediaItem;
+    return currentMediaItem?.itemId == widget.itemId &&
+        (widget.episodeId == null || currentMediaItem?.episodeId == widget.episodeId);
+  }
+
+  void _syncState(PlayerState state) {
+    _isCurrentItem = _computeIsCurrentItem();
+    _isPlayingCurrentItem = _isCurrentItem && state.playing;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return widget.builder(context, _isCurrentItem, _isPlayingCurrentItem);
   }
 }

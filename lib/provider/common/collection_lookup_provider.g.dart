@@ -43,7 +43,7 @@ final class CollectionMembershipEditingAllowedProvider extends $FunctionalProvid
   }
 }
 
-String _$collectionMembershipEditingAllowedHash() => r'91e577af02083701826c5d45e27e4509c3a94bc2';
+String _$collectionMembershipEditingAllowedHash() => r'f76120c90e7bc9c2ad65599d24c1cd9116e68934';
 
 @ProviderFor(bookCollectionMemberships)
 final bookCollectionMembershipsProvider = BookCollectionMembershipsFamily._();
@@ -172,7 +172,7 @@ final class CollectionByIdProvider extends $FunctionalProvider<AsyncValue<Collec
   }
 }
 
-String _$collectionByIdHash() => r'04ac0724ba4a00b609b999077966a42d8a25e2c5';
+String _$collectionByIdHash() => r'cc23f48ccc77005d7609f8008d95c106627d1001';
 
 final class CollectionByIdFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<Collection>, (String, String)> {

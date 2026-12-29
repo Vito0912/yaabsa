@@ -39,6 +39,8 @@ class AppSettingDefs {
   static const toolsSplitGenresTags = AccountSettingDefs.toolsSplitGenresTags;
   static const toolsRenameSeries = AccountSettingDefs.toolsRenameSeries;
   static const toolsDeleteLongListeningSessions = AccountSettingDefs.toolsDeleteLongListeningSessions;
+  static const externalWorkCompanionMode = AccountSettingDefs.externalWorkCompanionMode;
+  static const externalWorkCompanionBaseUrl = AccountSettingDefs.externalWorkCompanionBaseUrl;
 
   static const playerShowRemainingTime = PlayerSettingDefs.playerShowRemainingTime;
   static const playerScaleRemainingTime = PlayerSettingDefs.playerScaleRemainingTime;
@@ -126,6 +128,7 @@ class AppSettingDefs {
   static const readerStartSession = AppSystemSettingDefs.readerStartSession;
 
   static const language = AppSystemSettingDefs.language;
+  static const mobileNavigationDrawer = AppSystemSettingDefs.mobileNavigationDrawer;
   static const caching = AppSystemSettingDefs.caching;
   static const boostLoading = AppSystemSettingDefs.boostLoading;
   static const checkForAppUpdates = AppSystemSettingDefs.checkForAppUpdates;

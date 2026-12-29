@@ -1,6 +1,9 @@
+import 'package:yaabsa/backend/backend_model_adapters.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
+import 'package:yaabsa/backend/effective_capabilities.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yaabsa/components/settings/settings_editor_header.dart';
+import 'package:yaabsa/components/settings/reorderable_shelf_list.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/database/settings_manager.dart';
 import 'package:yaabsa/provider/common/library_provider.dart';
@@ -40,7 +43,7 @@ class _PersonalizedShelfSectionsEditorState extends ConsumerState<PersonalizedSh
       if (clearPinnedLibraries) {
         final libraries = await ref.read(userLibrariesProvider.future);
         final libraryIds = libraries
-            .where((library) => HomeLibraryMediaType.fromLibraryMediaType(library.mediaType) == widget.mediaType)
+            .where((library) => HomeLibraryMediaType.fromLibraryMediaType(library.legacyMediaType) == widget.mediaType)
             .map((library) => library.id);
         await ref.read(pinnedShelfControllerProvider.notifier).clearLibraries(libraryIds);
       }
@@ -82,16 +85,11 @@ class _PersonalizedShelfSectionsEditorState extends ConsumerState<PersonalizedSh
   }
 
   Future<void> _handleReorder(PersonalizedShelfPreferences preferences, int oldIndex, int newIndex) async {
-    var targetIndex = newIndex;
-    if (targetIndex > oldIndex) {
-      targetIndex -= 1;
-    }
-
-    if (targetIndex == oldIndex) {
+    if (newIndex == oldIndex) {
       return;
     }
 
-    final nextPreferences = preferences.reordered(oldIndex, targetIndex);
+    final nextPreferences = preferences.reordered(oldIndex, newIndex);
     await _persistPreferences(nextPreferences);
   }
 
@@ -106,29 +104,6 @@ class _PersonalizedShelfSectionsEditorState extends ConsumerState<PersonalizedSh
     );
   }
 
-  BorderRadius _getBorderRadius(int index, int total) {
-    if (total == 1) {
-      return BorderRadius.circular(24);
-    }
-    if (index == 0) {
-      return const BorderRadius.only(
-        topLeft: Radius.circular(24),
-        topRight: Radius.circular(24),
-        bottomLeft: Radius.circular(4),
-        bottomRight: Radius.circular(4),
-      );
-    }
-    if (index == total - 1) {
-      return const BorderRadius.only(
-        topLeft: Radius.circular(4),
-        topRight: Radius.circular(4),
-        bottomLeft: Radius.circular(24),
-        bottomRight: Radius.circular(24),
-      );
-    }
-    return BorderRadius.circular(4);
-  }
-
   @override
   Widget build(BuildContext context) {
     final title = context.l10n.headingPersonalizedShelfPreferences(widget.mediaType.name);
@@ -141,103 +116,52 @@ class _PersonalizedShelfSectionsEditorState extends ConsumerState<PersonalizedSh
           defaultValue: PersonalizedShelfPreferencesCodec.defaultEncodedFor(widget.mediaType),
         );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SettingsEditorHeader(title: title, topPadding: 20, onReset: _isSaving ? null : _resetToDefaults),
-        StreamBuilder<UserSettingEntry?>(
-          stream: appDatabase.watchUserSetting(widget.userId, _settingKey),
-          builder: (context, snapshot) {
-            final rawValue = snapshot.data?.value ?? fallbackRawValue;
-            final preferences = PersonalizedShelfPreferencesCodec.decode(rawValue, widget.mediaType);
-            final total = preferences.orderedSectionIds.length;
+    return StreamBuilder<UserSettingEntry?>(
+      stream: appDatabase.watchUserSetting(widget.userId, _settingKey),
+      builder: (context, snapshot) {
+        final rawValue = snapshot.data?.value ?? fallbackRawValue;
+        final preferences = PersonalizedShelfPreferencesCodec.decode(rawValue, widget.mediaType);
+        final capabilities = ref.watch(effectiveCapabilitiesProvider);
+        final supportedIds = preferences.orderedSectionIds
+            .where((id) => _isSectionSupported(id, capabilities))
+            .toList(growable: false);
 
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: ReorderableListView.builder(
-                shrinkWrap: true,
-                buildDefaultDragHandles: false,
-                physics: const NeverScrollableScrollPhysics(),
-                onReorderItem: _isSaving
-                    ? (_, _) {}
-                    : (oldIndex, newIndex) => _handleReorder(preferences, oldIndex, newIndex),
-                itemCount: total,
-                itemBuilder: (context, index) {
-                  final sectionId = preferences.orderedSectionIds[index];
-                  final section = PersonalizedShelfSection.fromId(sectionId);
-                  final isVisible = !preferences.hiddenSectionIds.contains(sectionId);
-
-                  return Padding(
-                    key: ValueKey('${widget.mediaType.name}:$sectionId'),
-                    padding: EdgeInsets.only(bottom: index == total - 1 ? 0 : 2),
-                    child: ClipRRect(
-                      borderRadius: _getBorderRadius(index, total),
-                      child: Container(
-                        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                        child: _PersonalizedShelfSectionRow(
-                          sectionLabel: section?.label ?? sectionId,
-                          sectionIcon: section?.icon ?? Icons.view_carousel_outlined,
-                          isVisible: isVisible,
-                          isSaving: _isSaving,
-                          onVisibilityChanged: (nextValue) =>
-                              _handleVisibilityToggle(preferences, sectionId, nextValue),
-                          reorderIndex: index,
-                        ),
-                      ),
-                    ),
-                  );
-                },
+        return ReorderableShelfList(
+          title: title,
+          keyPrefix: widget.mediaType.name,
+          isBusy: _isSaving,
+          onReset: _isSaving ? null : _resetToDefaults,
+          items: [
+            for (final sectionId in supportedIds)
+              ReorderableShelfItem(
+                id: sectionId,
+                label: PersonalizedShelfSection.fromId(sectionId)?.label ?? sectionId,
+                icon: PersonalizedShelfSection.fromId(sectionId)?.icon ?? Icons.view_carousel_outlined,
+                isVisible: !preferences.hiddenSectionIds.contains(sectionId),
               ),
-            );
-          },
-        ),
-      ],
+          ],
+          onReorder: (oldIndex, newIndex) => _handleReorder(preferences, oldIndex, newIndex),
+          onVisibilityChanged: (sectionId, nextValue) => _handleVisibilityToggle(preferences, sectionId, nextValue),
+        );
+      },
     );
   }
 }
 
-class _PersonalizedShelfSectionRow extends StatelessWidget {
-  const _PersonalizedShelfSectionRow({
-    required this.sectionLabel,
-    required this.sectionIcon,
-    required this.isVisible,
-    required this.isSaving,
-    required this.onVisibilityChanged,
-    required this.reorderIndex,
-  });
-
-  final String sectionLabel;
-  final IconData sectionIcon;
-  final bool isVisible;
-  final bool isSaving;
-  final ValueChanged<bool> onVisibilityChanged;
-  final int reorderIndex;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-      child: Row(
-        children: [
-          Icon(sectionIcon, size: 22, color: colorScheme.primary),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Text(
-              sectionLabel,
-              style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w500, color: colorScheme.onSurface),
-            ),
-          ),
-          Switch.adaptive(value: isVisible, onChanged: isSaving ? null : onVisibilityChanged),
-          const SizedBox(width: 16),
-          ReorderableDragStartListener(
-            index: reorderIndex,
-            child: Icon(Icons.drag_handle_rounded, color: colorScheme.onSurfaceVariant.withValues(alpha: 0.6)),
-          ),
-        ],
-      ),
-    );
+bool _isSectionSupported(String sectionId, EffectiveCapabilities capabilities) {
+  final section = PersonalizedShelfSection.fromId(sectionId);
+  if (section == null) {
+    return true;
   }
+
+  return switch (section) {
+    PersonalizedShelfSection.continueSeries || PersonalizedShelfSection.recentSeries => capabilities.canShowSeries,
+    PersonalizedShelfSection.newestAuthors => capabilities.canShowAuthors,
+    PersonalizedShelfSection.newestEpisodes => capabilities.canShowLatestEpisodes,
+    PersonalizedShelfSection.discover => capabilities.canShowPersonalizedShelves,
+    PersonalizedShelfSection.continueListening || PersonalizedShelfSection.listenAgain => capabilities.canUseAudiobooks,
+    PersonalizedShelfSection.continueReading => capabilities.canUseEbooks,
+    PersonalizedShelfSection.downloads => capabilities.canDownload,
+    PersonalizedShelfSection.pinned || PersonalizedShelfSection.recentlyAdded => true,
+  };
 }

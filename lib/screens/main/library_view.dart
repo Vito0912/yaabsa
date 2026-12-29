@@ -1,8 +1,11 @@
+import 'package:yaabsa/backend/backend_model_adapters.dart';
+import 'package:backend_core/backend_core.dart' show BackendFeature, BackendLibraryFacetsService, MediaItem;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/util/l10n.dart';
-import 'package:yaabsa/api/library_items/episode.dart';
+import 'package:backend_abs/api/library_items/episode.dart';
 import 'package:yaabsa/components/app/item/editor/library_item_edit_overlay.dart';
 import 'package:yaabsa/components/app/library/library_filter_toolbar.dart';
 import 'package:yaabsa/components/app/library/library_item_context_menu.dart';
@@ -24,6 +27,7 @@ import 'package:yaabsa/util/server_management_preferences.dart';
 import 'package:yaabsa/util/setting_key.dart';
 import 'package:yaabsa/util/library_view_subtitle_preferences.dart';
 import 'package:yaabsa/util/library_view_subtitles.dart';
+import 'package:yaabsa/components/common/pinned_scroll_header.dart';
 
 class LibraryView extends HookConsumerWidget {
   const LibraryView({
@@ -66,15 +70,22 @@ class LibraryView extends HookConsumerWidget {
     final filterDataAsync = ref.watch(libraryFilterDataProvider(libraryId));
 
     final api = ref.watch(absApiProvider);
-    if (api == null) {
+    final backend = ref.watch(activeBackendProvider);
+    if (api == null && backend == null) {
       return ConnectionIssueView.offline();
+    }
+
+    final capabilities = ref.watch(effectiveCapabilitiesProvider);
+    if (!capabilities.mediaGate(selectedLibrary.primaryKind).isAllowed) {
+      return Center(child: Text(context.l10n.errorBookLibrariesOnly));
     }
 
     final primaryQuery = usePrimaryQuery ? ref.watch(primaryLibraryItemsQueryProvider)?.itemsProvider : null;
     final collapseSeriesEnabled =
         primaryQuery == null &&
         initialFilter != 'issues' &&
-        selectedLibrary.mediaType == 'book' &&
+        selectedLibrary.legacyMediaType == 'book' &&
+        capabilities.canShowSeries &&
         watchUserSetting<bool>(ref, currentUser?.id, SettingKeys.collapseSeries);
     final itemsProvider =
         primaryQuery ??
@@ -84,29 +95,62 @@ class LibraryView extends HookConsumerWidget {
           initialCollapseSeries: collapseSeriesEnabled ? 1 : 0,
         );
     final libraryItemsStateAsync = ref.watch(itemsProvider);
+    final loadedItems = libraryItemsStateAsync.asData?.value.items;
+    final backendTypeId = backend?.typeId.value ?? '';
+    final mediaItemCacheRef = useRef<Map<String, ({int? updatedAt, MediaItem mediaItem})>>(
+      <String, ({int? updatedAt, MediaItem mediaItem})>{},
+    );
+    final mediaItemCacheScopeRef = useRef<Object?>(null);
+    final cacheScope = (libraryId, backendTypeId, backend);
+    if (mediaItemCacheScopeRef.value != cacheScope) {
+      mediaItemCacheScopeRef.value = cacheScope;
+      mediaItemCacheRef.value = <String, ({int? updatedAt, MediaItem mediaItem})>{};
+    }
+
+    final mediaItems = <String, MediaItem>{};
+    if (loadedItems != null) {
+      final cache = mediaItemCacheRef.value;
+      for (final item in loadedItems) {
+        final cached = cache[item.id];
+        if (cached != null && cached.updatedAt == item.updatedAt) {
+          mediaItems[item.id] = cached.mediaItem;
+        } else {
+          final converted = item.toMediaItem(
+            backendType: backendTypeId,
+            cover: item.hasCover ? backend?.resolveItemCover(item.id, coverToken: item.updatedAt?.toString()) : null,
+          );
+          cache[item.id] = (updatedAt: item.updatedAt, mediaItem: converted);
+          mediaItems[item.id] = converted;
+        }
+      }
+    }
 
     final content = libraryItemsStateAsync.when(
       skipLoadingOnRefresh: true,
       skipLoadingOnReload: true,
       data: (state) {
         final items = state.items;
-        final canManageBooks = selectedLibrary.mediaType == 'book';
-        final hasUpdatePermission = currentUser?.permissions.update ?? false;
-        final hasDeletePermission = currentUser?.permissions.delete ?? false;
-        final canEditItems = hasUpdatePermission && managementPreferences.editItemsEnabled;
+        final canManageBooks = selectedLibrary.legacyMediaType == 'book';
+        final canEditItems = capabilities.canEditMetadata && managementPreferences.editItemsEnabled;
         final canQuickMatchItems =
-            canManageBooks && canEditItems && managementPreferences.allowMatchesQuickMatchesEnabled;
+            canManageBooks &&
+            canEditItems &&
+            capabilities.featureGate(BackendFeature.metadataMatch).isAllowed &&
+            managementPreferences.allowMatchesQuickMatchesEnabled;
         final subtitleResolver = LibraryViewSubtitleResolver(
           preferences: subtitlePreferences,
           view: LibraryViewSubtitleView.library,
           activeSort: state.sort,
         );
-        final editableItemIds = items
-            .where((item) => item.collapsedSeries == null)
-            .map((item) => item.id)
-            .toList(growable: false);
-
-        if (editingItemId.value != null && !editableItemIds.contains(editingItemId.value)) {
+        final canSelect =
+            capabilities.canDownload ||
+            capabilities.backend.playback.supportsProgressSync ||
+            canQuickMatchItems ||
+            capabilities.canDeleteItems ||
+            capabilities.backend.browse.supportsPlaylistManagement ||
+            capabilities.backend.browse.supportsCollectionManagement;
+        if (editingItemId.value != null &&
+            !items.any((item) => item.id == editingItemId.value && item.collapsedSeries == null)) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             editingItemId.value = null;
           });
@@ -117,144 +161,168 @@ class LibraryView extends HookConsumerWidget {
           libraryId: libraryId,
           visibleItems: items,
           enableShiftRange: true,
-          canAddToPlaylist: canManageBooks && currentUser != null,
-          canAddToCollection: canManageBooks && hasUpdatePermission && managementPreferences.collectionsEnabled,
+          canAddToPlaylist: canManageBooks && capabilities.canShowPlaylists && currentUser != null,
+          canAddToCollection:
+              canManageBooks &&
+              capabilities.canShowCollections &&
+              capabilities.canEditMetadata &&
+              managementPreferences.collectionsEnabled,
           canQuickMatchItems: canQuickMatchItems,
-          canDeleteItems: canManageBooks && hasDeletePermission && managementPreferences.deleteItemsEnabled,
+          canDeleteItems: canManageBooks && capabilities.canDeleteItems && managementPreferences.deleteItemsEnabled,
           currentUserId: currentUser?.id,
           onAfterDelete: () => ref.read(itemsProvider.notifier).refresh(),
           builder: (context, selection) {
+            final bottomInset = MediaQuery.paddingOf(context).bottom;
+
+            final catalog = backend?.catalogEntities;
+            final header = LibraryFilterToolbar(
+              facetService:
+                  capabilities.backend.browse.supportedFacets.isNotEmpty && catalog is BackendLibraryFacetsService
+                  ? catalog as BackendLibraryFacetsService
+                  : null,
+              browseCapabilities: capabilities.backend.browse,
+              libraryMediaType: selectedLibrary.legacyMediaType,
+              activeFilter: state.filter,
+              activeSort: state.sort,
+              activeSortDesc: state.desc,
+              filterDataAsync: filterDataAsync,
+              onFilterSelected: (filterQuery) => ref.read(itemsProvider.notifier).setFilter(filterQuery),
+              onSortSelected: (sortSelection) =>
+                  ref.read(itemsProvider.notifier).setSort(sortSelection.sort, newDesc: sortSelection.desc),
+              onClearFilter: () => ref.read(itemsProvider.notifier).clearFilter(),
+              title: toolbarTitle,
+              onBack: onToolbarBack,
+            );
+
+            final scrollHeader = toolbarTitle == null ? header : null;
+            final scrollContent = items.isEmpty && !state.hasNextPage && !state.isLoadingNextPage
+                ? CustomScrollView(
+                    controller: scrollController,
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      if (scrollHeader != null) PinnedScrollHeader(child: scrollHeader),
+                      SliverPadding(
+                        padding: EdgeInsets.only(bottom: bottomInset),
+                        sliver: SliverToBoxAdapter(
+                          child: SizedBox(
+                            height: 200,
+                            child: Center(
+                              child: Text(
+                                state.filter == 'issues'
+                                    ? context.l10n.statusNoMissingOrIncompleteItems
+                                    : context.l10n.statusNoItemsInLibrary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : LibraryItemsGrid(
+                    scrollController: scrollController,
+                    bottomInset: bottomInset,
+                    header: scrollHeader,
+                    items: items,
+                    mediaItemsById: mediaItems,
+                    totalItems: state.totalItems,
+                    hasNextPage: state.hasNextPage,
+                    api: api,
+                    subtitleBuilder: (item) => subtitleResolver.forMediaItem(mediaItems[item.id]!),
+                    onPlayItem: (item, _) async {
+                      if (item.mediaType == 'podcast' || item.media?.podcastMedia != null) {
+                        try {
+                          final resolvedItem =
+                              (await api?.getLibraryItemApi().getLibraryItem(itemId: item.id))?.data ?? item;
+                          final episodes = (resolvedItem.media?.podcastMedia?.episodes ?? const <Episode>[])
+                              .where((episode) => episode.audioFile != null)
+                              .toList(growable: false);
+                          final episode = episodes.firstOrNull;
+                          if (episode == null) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context)
+                                  .showSnackBar(SnackBar(content: Text(context.l10n.statusPodcastNoPlayableEpisodes)));
+                            }
+                            return;
+                          }
+
+                          await audioHandler.playPodcastEpisode(
+                            resolvedItem,
+                            episode,
+                            episodeIndex: 0,
+                            orderedEpisodes: episodes,
+                          );
+                        } catch (error) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context)
+                                .showSnackBar(SnackBar(content: Text(context.l10n.errorMediaCannotPlay)));
+                          }
+                        }
+                        return;
+                      }
+
+                      audioHandler.playLibraryItem(item, sort: state.sort, desc: state.desc, filter: state.filter);
+                    },
+                    onEnsureLoadedForIndex: (index) {
+                      ref.read(itemsProvider.notifier).ensureLoadedForIndex(index);
+                    },
+                    selectionMode: selection.selectionMode,
+                    selectedItemIds: selection.selectedItemIds,
+                    onToggleSelection: canSelect ? (_, index) => selection.toggleSelectionByIndex(index) : null,
+                    onEnterSelectionMode: canSelect ? (_, index) => selection.enterSelectionByIndex(index) : null,
+                    canEditItems: canEditItems,
+                    onEditItem: (item, _) {
+                      if (selection.selectionMode || item.collapsedSeries != null) {
+                        return;
+                      }
+                      editingItemId.value = item.id;
+                    },
+                    onItemContextMenu: (item, _, position) async {
+                      await showLibraryItemContextMenu(
+                        context: context,
+                        ref: ref,
+                        item: item,
+                        position: position,
+                        canEdit: canEditItems && item.collapsedSeries == null,
+                        canQuickMatch: canQuickMatchItems,
+                        canDelete:
+                            canManageBooks && capabilities.canDeleteItems && managementPreferences.deleteItemsEnabled,
+                        canAddToCollection:
+                            canManageBooks &&
+                            capabilities.canShowCollections &&
+                            capabilities.canEditMetadata &&
+                            managementPreferences.collectionsEnabled,
+                        currentUserId: currentUser?.id,
+                        filterData: filterDataAsync.asData?.value,
+                        onEdit: () {
+                          if (!selection.selectionMode && item.collapsedSeries == null) {
+                            editingItemId.value = item.id;
+                          }
+                        },
+                        onAfterDelete: () => ref.read(itemsProvider.notifier).refresh(),
+                      );
+                    },
+                  );
+
             return Stack(
               children: [
                 Positioned.fill(
-                  child: Column(
-                    children: [
-                      LibraryFilterToolbar(
-                        libraryMediaType: selectedLibrary.mediaType,
-                        activeFilter: state.filter,
-                        activeSort: state.sort,
-                        activeSortDesc: state.desc,
-                        filterDataAsync: filterDataAsync,
-                        onFilterSelected: (filterQuery) => ref.read(itemsProvider.notifier).setFilter(filterQuery),
-                        onSortSelected: (sortSelection) =>
-                            ref.read(itemsProvider.notifier).setSort(sortSelection.sort, newDesc: sortSelection.desc),
-                        onClearFilter: () => ref.read(itemsProvider.notifier).clearFilter(),
-                        title: toolbarTitle,
-                        onBack: onToolbarBack,
-                      ),
-                      Expanded(
-                        child: items.isEmpty && !state.hasNextPage && !state.isLoadingNextPage
-                            ? ListView(
-                                physics: const AlwaysScrollableScrollPhysics(),
-                                children: [
-                                  SizedBox(
-                                    height: 200,
-                                    child: Center(
-                                      child: Text(
-                                        state.filter == 'issues'
-                                            ? context.l10n.statusNoMissingOrIncompleteItems
-                                            : context.l10n.statusNoItemsInLibrary,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              )
-                            : LibraryItemsGrid(
-                                scrollController: scrollController,
-                                items: items,
-                                totalItems: state.totalItems,
-                                hasNextPage: state.hasNextPage,
-                                api: api,
-                                subtitleBuilder: subtitleResolver.forLibraryItem,
-                                onPlayItem: (item, _) async {
-                                  if (item.mediaType == 'podcast' || item.media?.podcastMedia != null) {
-                                    try {
-                                      final resolvedItem =
-                                          (await api.getLibraryItemApi().getLibraryItem(itemId: item.id)).data ?? item;
-                                      final episodes = (resolvedItem.media?.podcastMedia?.episodes ?? const <Episode>[])
-                                          .where((episode) => episode.audioFile != null)
-                                          .toList(growable: false);
-                                      final episode = episodes.firstOrNull;
-                                      if (episode == null) {
-                                        if (context.mounted) {
-                                          ScaffoldMessenger.of(context).showSnackBar(
-                                            SnackBar(content: Text(context.l10n.statusPodcastNoPlayableEpisodes)),
-                                          );
-                                        }
-                                        return;
-                                      }
-
-                                      await audioHandler.playPodcastEpisode(
-                                        resolvedItem,
-                                        episode,
-                                        episodeIndex: 0,
-                                        orderedEpisodes: episodes,
-                                      );
-                                    } catch (error) {
-                                      if (context.mounted) {
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(SnackBar(content: Text(context.l10n.errorMediaCannotPlay)));
-                                      }
-                                    }
-                                    return;
-                                  }
-
-                                  audioHandler.playLibraryItem(
-                                    item,
-                                    sort: state.sort,
-                                    desc: state.desc,
-                                    filter: state.filter,
-                                  );
-                                },
-                                onEnsureLoadedForIndex: (index) {
-                                  ref.read(itemsProvider.notifier).ensureLoadedForIndex(index);
-                                },
-                                selectionMode: selection.selectionMode,
-                                selectedItemIds: selection.selectedItemIds,
-                                onToggleSelection: (_, index) => selection.toggleSelectionByIndex(index),
-                                onEnterSelectionMode: (_, index) => selection.enterSelectionByIndex(index),
-                                canEditItems: canEditItems,
-                                onEditItem: (item, _) {
-                                  if (selection.selectionMode || item.collapsedSeries != null) {
-                                    return;
-                                  }
-                                  editingItemId.value = item.id;
-                                },
-                                onItemContextMenu: (item, _, position) async {
-                                  await showLibraryItemContextMenu(
-                                    context: context,
-                                    ref: ref,
-                                    item: item,
-                                    position: position,
-                                    canEdit: canEditItems && item.collapsedSeries == null,
-                                    canQuickMatch: canQuickMatchItems,
-                                    canDelete:
-                                        canManageBooks &&
-                                        hasDeletePermission &&
-                                        managementPreferences.deleteItemsEnabled,
-                                    canAddToCollection:
-                                        canManageBooks &&
-                                        hasUpdatePermission &&
-                                        managementPreferences.collectionsEnabled,
-                                    currentUserId: currentUser?.id,
-                                    filterData: filterDataAsync.asData?.value,
-                                    onEdit: () {
-                                      if (!selection.selectionMode && item.collapsedSeries == null) {
-                                        editingItemId.value = item.id;
-                                      }
-                                    },
-                                    onAfterDelete: () => ref.read(itemsProvider.notifier).refresh(),
-                                  );
-                                },
-                              ),
-                      ),
-                    ],
-                  ),
+                  child: scrollHeader != null
+                      ? scrollContent
+                      : Column(
+                          children: [
+                            header,
+                            Expanded(child: scrollContent),
+                          ],
+                        ),
                 ),
                 ScrollToTopButton(controller: scrollController),
-                if (editingItemId.value != null && editableItemIds.contains(editingItemId.value))
+                if (editingItemId.value != null &&
+                    items.any((item) => item.id == editingItemId.value && item.collapsedSeries == null))
                   LibraryItemEditOverlay(
-                    orderedItemIds: editableItemIds,
+                    orderedItemIds: items
+                        .where((item) => item.collapsedSeries == null)
+                        .map((item) => item.id)
+                        .toList(growable: false),
                     currentItemId: editingItemId.value!,
                     filterData: filterDataAsync.asData?.value,
                     onSelectItem: (itemId) {

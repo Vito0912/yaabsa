@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library/library.dart';
+import 'package:backend_abs/api/library/library.dart';
 import 'package:yaabsa/util/l10n.dart';
 import 'package:yaabsa/util/library_shortcut_preferences.dart';
 

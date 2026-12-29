@@ -5,9 +5,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'package:flutter/services.dart';
-import 'package:yaabsa/api/library/personalized_library.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/library/personalized_library.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
 import 'package:yaabsa/util/logger.dart';
 
 const String _widgetChannelName = 'de.vito0912.yaabsa/widget';

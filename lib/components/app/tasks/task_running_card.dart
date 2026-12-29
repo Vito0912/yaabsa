@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/tasks/abs_task.dart';
+import 'package:backend_abs/api/tasks/abs_task.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
 import 'package:yaabsa/util/l10n.dart';
 

@@ -1,6 +1,10 @@
+import 'package:backend_core/backend_core.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
+import 'package:yaabsa/backend/backend_registry.dart';
 import 'package:yaabsa/components/app/app_switcher_chip.dart';
-import 'package:yaabsa/api/me/user.dart';
+import 'package:backend_abs/api/me/user.dart';
 import 'package:yaabsa/components/app/user_switcher_avatar.dart';
+import 'package:yaabsa/components/common/backend_brand_icon.dart';
 import 'package:yaabsa/components/platform_builder.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/provider/core/server_status_provider.dart';
@@ -58,22 +62,42 @@ class UserSwitcher extends ConsumerWidget {
     }
   }
 
-  List<PopupMenuEntry<String>> _buildMenuItems(BuildContext context, List<User> allUsers, User? currentUser) {
+  List<PopupMenuEntry<String>> _buildMenuItems(
+    BuildContext context,
+    List<User> allUsers,
+    User? currentUser, {
+    required Map<String, String> backendTypesByUserId,
+    required BackendRegistry registry,
+  }) {
     final List<PopupMenuEntry<String>> items = [];
+    final showBackendIcons =
+        allUsers.map((user) => backendTypesByUserId[user.id] ?? BackendTypeId.abs.value).toSet().length >= 2;
 
     for (final user in allUsers) {
+      final isCurrent = user.id == currentUser?.id;
+      final label = Text(
+        user.username,
+        style: TextStyle(
+          fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
+          color: isCurrent ? Theme.of(context).colorScheme.primary : Theme.of(context).textTheme.bodyLarge?.color,
+        ),
+      );
+      final rawBackendType = backendTypesByUserId[user.id] ?? BackendTypeId.abs.value;
+      final descriptor = registry.descriptorFor(BackendTypeId(rawBackendType));
+
       items.add(
         PopupMenuItem<String>(
           value: user.id,
-          child: Text(
-            user.username,
-            style: TextStyle(
-              fontWeight: user.id == currentUser?.id ? FontWeight.bold : FontWeight.normal,
-              color: user.id == currentUser?.id
-                  ? Theme.of(context).colorScheme.primary
-                  : Theme.of(context).textTheme.bodyLarge?.color,
-            ),
-          ),
+          child: showBackendIcons
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    BackendBrandIcon(descriptor: descriptor, size: 18, showTooltip: true),
+                    const SizedBox(width: 8),
+                    Flexible(child: label),
+                  ],
+                )
+              : label,
         ),
       );
     }
@@ -107,13 +131,16 @@ class UserSwitcher extends ConsumerWidget {
     User? currentUser,
     List<User> allUsers, {
     required bool? serverReachable,
+    required Map<String, String> backendTypesByUserId,
+    required BackendRegistry registry,
   }) {
     return YaabsaContextMenuButton<String>(
       tooltip: context.l10n.actionManageUsers,
       offset: const Offset(0, 40),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
       onSelected: (value) => _onMenuItemSelected(value, ref, currentUser, context),
-      itemBuilder: (ctx) => _buildMenuItems(ctx, allUsers, currentUser),
+      itemBuilder: (ctx) =>
+          _buildMenuItems(ctx, allUsers, currentUser, backendTypesByUserId: backendTypesByUserId, registry: registry),
       child: _buildMobilePopupChild(context, currentUser, serverReachable: serverReachable),
     );
   }
@@ -176,13 +203,16 @@ class UserSwitcher extends ConsumerWidget {
     List<User> allUsers, {
     required bool isTablet,
     required bool? serverReachable,
+    required Map<String, String> backendTypesByUserId,
+    required BackendRegistry registry,
   }) {
     return YaabsaContextMenuButton<String>(
       tooltip: context.l10n.actionManageUsers,
       offset: const Offset(0, 55),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(isTablet ? 16.0 : 10.0)),
       onSelected: (value) => _onMenuItemSelected(value, ref, currentUser, context),
-      itemBuilder: (ctx) => _buildMenuItems(ctx, allUsers, currentUser),
+      itemBuilder: (ctx) =>
+          _buildMenuItems(ctx, allUsers, currentUser, backendTypesByUserId: backendTypesByUserId, registry: registry),
       child: _buildTabletDesktopPopupChild(context, currentUser, isTablet: isTablet, serverReachable: serverReachable),
     );
   }
@@ -202,6 +232,8 @@ class UserSwitcher extends ConsumerWidget {
     final currentUserAsync = ref.watch(currentUserProvider);
     final allUsersAsync = ref.watch(allStoredUsersProvider);
     final serverStatusAsync = ref.watch(serverStatusProvider);
+    final backendTypesByUserId = ref.watch(storedUserBackendTypesProvider).asData?.value ?? const <String, String>{};
+    final registry = ref.watch(backendRegistryProvider);
 
     return currentUserAsync.when(
       data: (currentUser) {
@@ -210,7 +242,15 @@ class UserSwitcher extends ConsumerWidget {
         return allUsersAsync.when(
           data: (allUsers) {
             return PlatformBuilder(
-              mobileBuilder: (ctx) => _buildMobile(ctx, ref, currentUser, allUsers, serverReachable: serverReachable),
+              mobileBuilder: (ctx) => _buildMobile(
+                ctx,
+                ref,
+                currentUser,
+                allUsers,
+                serverReachable: serverReachable,
+                backendTypesByUserId: backendTypesByUserId,
+                registry: registry,
+              ),
               tabletBuilder: (ctx) => _buildTabletOrDesktop(
                 ctx,
                 ref,
@@ -218,6 +258,8 @@ class UserSwitcher extends ConsumerWidget {
                 allUsers,
                 isTablet: true,
                 serverReachable: serverReachable,
+                backendTypesByUserId: backendTypesByUserId,
+                registry: registry,
               ),
               desktopBuilder: (ctx) => _buildTabletOrDesktop(
                 ctx,
@@ -226,6 +268,8 @@ class UserSwitcher extends ConsumerWidget {
                 allUsers,
                 isTablet: false,
                 serverReachable: serverReachable,
+                backendTypesByUserId: backendTypesByUserId,
+                registry: registry,
               ),
             );
           },

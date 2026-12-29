@@ -16,7 +16,7 @@ void main() {
     await tester.pump();
 
     expect(appliedSpeed, 3.0);
-    expect(find.text('3.0x'), findsOneWidget);
+    expect(find.text('3.0×'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yaabsa/screens/player/player_empty_state_mode.dart';
 import 'package:yaabsa/features/player/widgets/player_collection_empty_presentation.dart';
 import 'package:yaabsa/features/player/widgets/player_queue_item_presentation.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
 import 'package:yaabsa/util/globals.dart';
 import 'package:yaabsa/util/l10n.dart';
 import 'package:yaabsa/util/audio_handler/bg_audio_handler.dart';
@@ -28,6 +28,7 @@ class _PlayerQueueViewState extends State<PlayerQueueView> {
   void initState() {
     super.initState();
     _scrollController.addListener(_loadMoreIfNeeded);
+    audioHandler.refreshServerQueue();
   }
 
   @override

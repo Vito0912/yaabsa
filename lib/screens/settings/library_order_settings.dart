@@ -2,11 +2,12 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:yaabsa/backend/backend_model_adapters.dart';
 import 'package:yaabsa/database/settings_manager.dart';
 import 'package:yaabsa/provider/common/library_provider.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/screens/settings/settings_page_scaffold.dart';
-import 'package:yaabsa/api/library/library.dart';
+import 'package:backend_core/backend_core.dart';
 import 'package:yaabsa/features/library/widgets/library_order_list.dart';
 import 'package:yaabsa/provider/common/library_shortcuts_provider.dart';
 import 'package:yaabsa/util/library_shortcuts.dart';
@@ -63,7 +64,7 @@ class LibraryOrderSettings extends ConsumerWidget {
                 final shortcuts = supportsLibraryShortcuts ? ref.watch(libraryShortcutIdsProvider(user.id)) : null;
                 final selected = selectShortcutLibraries(libraries, shortcuts?.value);
                 return LibraryOrderList(
-                  libraries: libraries,
+                  libraries: libraries.map((library) => library.toLegacyLibrary()).toList(growable: false),
                   musicLibraryIds: musicIds,
                   shortcutIds: shortcuts == null ? null : selected.map((library) => library.id).toSet(),
                   onToggleShortcut: shortcuts?.hasValue == true && shortcuts?.isLoading == false
@@ -79,7 +80,7 @@ class LibraryOrderSettings extends ConsumerWidget {
                         .setUserSetting<bool>(user.id, 'music_library_$id', !musicIds.contains(id));
                   },
                   onReorder: (oldIndex, newIndex) async {
-                    final nextList = List<Library>.from(libraries);
+                    final nextList = List<MediaLibrary>.from(libraries);
                     final moved = nextList.removeAt(oldIndex);
                     nextList.insert(newIndex, moved);
 

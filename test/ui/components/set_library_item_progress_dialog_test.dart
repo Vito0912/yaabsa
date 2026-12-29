@@ -29,14 +29,17 @@ void main() {
       ),
     );
 
+    final timeField = find.byType(TextField).first;
+    final percentageField = find.byType(TextField).last;
+
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
-    expect(find.text('50% complete'), findsOneWidget);
-    expect(tester.widget<TextField>(find.byType(TextField)).controller?.text, '01:00:00');
+    expect(tester.widget<TextField>(timeField).controller?.text, '01:00:00');
+    expect(tester.widget<TextField>(percentageField).controller?.text, '50');
 
-    await tester.enterText(find.byType(TextField), '00:30:00');
+    await tester.enterText(timeField, '00:30:00');
     await tester.pumpAndSettle();
-    expect(find.text('25% complete'), findsOneWidget);
+    expect(tester.widget<TextField>(percentageField).controller?.text, '25');
 
     await tester.tap(find.byIcon(Icons.calendar_today_rounded));
     await tester.pumpAndSettle();
@@ -78,11 +81,14 @@ void main() {
       ),
     );
 
+    final timeField = find.byType(TextField).first;
+    final percentageField = find.byType(TextField).last;
+
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '02:00:00');
+    await tester.enterText(timeField, '02:00:00');
     await tester.pumpAndSettle();
-    expect(find.text('100% complete'), findsOneWidget);
+    expect(tester.widget<TextField>(percentageField).controller?.text, '100');
 
     await tester.tap(find.byIcon(Icons.event_available_rounded));
     await tester.pumpAndSettle();
@@ -123,12 +129,12 @@ void main() {
 
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '01:30:00');
+    await tester.enterText(find.byType(TextField).first, '01:30:00');
     await tester.pumpAndSettle();
 
     final saveButton = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save'));
     expect(saveButton.onPressed, isNull);
-    expect(find.text('Time cannot exceed 01:00:00.'), findsOneWidget);
+    expect(find.text('Time cannot exceed 01:00:00'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

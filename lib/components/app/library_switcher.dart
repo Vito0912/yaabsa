@@ -1,6 +1,7 @@
 import 'package:yaabsa/components/app/app_switcher_chip.dart';
 import 'package:yaabsa/components/platform_builder.dart';
-import 'package:yaabsa/api/library/library.dart';
+import 'package:backend_core/backend_core.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/provider/common/library_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,13 +22,15 @@ class LibrarySwitcher extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: compact ? 90 : 150),
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelLarge,
+          Flexible(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: compact ? 90 : 150),
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
             ),
           ),
           const SizedBox(width: 2),
@@ -47,12 +50,12 @@ class LibrarySwitcher extends ConsumerWidget {
   YaabsaContextMenuButton<String> _buildSelector(
     BuildContext context,
     WidgetRef ref,
-    List<Library> libraries,
+    List<MediaLibrary> libraries,
     String? selectedLibraryId, {
     String? fallbackName,
     required bool compact,
   }) {
-    Library? selectedLibrary;
+    MediaLibrary? selectedLibrary;
     for (final library in libraries) {
       if (library.id == selectedLibraryId) {
         selectedLibrary = library;
@@ -104,6 +107,11 @@ class LibrarySwitcher extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final supportsMultipleLibraries = ref.watch(effectiveCapabilitiesProvider).backend.browse.supportsMultipleLibraries;
+    if (!supportsMultipleLibraries) {
+      return const SizedBox.shrink();
+    }
+
     final userLibrariesAsyncValue = ref.watch(userLibrariesProvider);
     final selectedLibraryId = ref.watch(selectedLibraryIdProvider);
     final selectedLibrary = ref.watch(selectedLibraryProvider);
@@ -141,11 +149,15 @@ class LibrarySwitcher extends ConsumerWidget {
         );
       },
       loading: () => PlatformBuilder(
-        mobileBuilder: (ctx) => _chipButton(ctx, selectedLibrary?.name ?? 'Library', compact: true, loading: true),
-        tabletBuilder: (ctx) => _chipButton(ctx, selectedLibrary?.name ?? 'Library', compact: false, loading: true),
-        desktopBuilder: (ctx) => _chipButton(ctx, selectedLibrary?.name ?? 'Library', compact: false, loading: true),
+        mobileBuilder: (ctx) =>
+            _chipButton(ctx, selectedLibrary?.name ?? ctx.l10n.fieldLibrary, compact: true, loading: true),
+        tabletBuilder: (ctx) =>
+            _chipButton(ctx, selectedLibrary?.name ?? ctx.l10n.fieldLibrary, compact: false, loading: true),
+        desktopBuilder: (ctx) =>
+            _chipButton(ctx, selectedLibrary?.name ?? ctx.l10n.fieldLibrary, compact: false, loading: true),
       ),
-      error: (error, stack) => _chipButton(context, selectedLibrary?.name ?? 'Library error', compact: true),
+      error: (error, stack) =>
+          _chipButton(context, selectedLibrary?.name ?? context.l10n.statusNoLibrarySelected, compact: true),
     );
   }
 }

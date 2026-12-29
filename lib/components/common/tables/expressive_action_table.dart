@@ -334,6 +334,7 @@ class ExpressiveActionTable<T> extends StatelessWidget {
       physics: physics,
       shrinkWrap: shrinkWrap,
       padding: padding,
+      addAutomaticKeepAlives: false,
       itemCount: rows.length + 1,
       itemBuilder: (context, index) {
         if (index == 0) {
@@ -464,6 +465,7 @@ class ExpressiveActionTable<T> extends StatelessWidget {
       physics: physics,
       shrinkWrap: shrinkWrap,
       padding: padding,
+      addAutomaticKeepAlives: false,
       itemCount: rows.length,
       separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (context, index) {

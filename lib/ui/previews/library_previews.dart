@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/widget_previews.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library/filter_data/library_filter_data.dart';
+import 'package:backend_abs/api/library/filter_data/library_filter_data.dart';
 import 'package:yaabsa/components/common/narrator_card.dart';
 import 'package:yaabsa/components/app/library/library_filter_toolbar.dart';
 import 'package:yaabsa/components/app/series/series_detail_header.dart';
@@ -355,9 +355,9 @@ class BookMetadataActionsPreview extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const ItemMediaFileSection(itemId: 'preview-book', title: 'Audio files (4)', files: []),
+        ItemMediaFileSection(itemId: 'preview-book', title: 'Audio files (4)', files: previewMediaFiles),
         const SizedBox(height: 8),
-        const ItemMediaFileSection(itemId: 'preview-book', title: 'Library files (2)', files: []),
+        ItemMediaFileSection(itemId: 'preview-book', title: 'Library files (2)', files: []),
         const SizedBox(height: 8),
         ItemMetadataCard(
           rows: [

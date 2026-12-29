@@ -87,10 +87,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull, reason: '$width logical pixels at 1.8× text');
-      expect(find.text('Per page:'), findsOneWidget);
+      expect(find.text('Per page'), findsOneWidget);
       expect(find.byType(YaabsaActionIconButton), findsNWidgets(2));
       expect(tester.getSize(find.byType(YaabsaExpressiveDropdown<int>)).height, greaterThanOrEqualTo(48));
-      expect(tester.getRect(find.text('Total: 0')).left, greaterThanOrEqualTo(8));
+      expect(tester.getRect(find.text('Total 0')).left, greaterThanOrEqualTo(8));
     }
   });
 }

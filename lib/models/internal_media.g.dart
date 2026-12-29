@@ -18,6 +18,7 @@ _InternalMedia _$InternalMediaFromJson(Map<String, dynamic> json) => _InternalMe
   series: json['series'] as String?,
   seriesPosition: json['seriesPosition'] as String?,
   cover: json['cover'] == null ? null : Uri.parse(json['cover'] as String),
+  coverAsset: json['coverAsset'] == null ? null : CoverAsset.fromJson(json['coverAsset'] as Map<String, dynamic>),
   tracks: (json['tracks'] as List<dynamic>).map((e) => InternalTrack.fromJson(e as Map<String, dynamic>)).toList(),
   chapters: (json['chapters'] as List<dynamic>?)
       ?.map((e) => InternalChapter.fromJson(e as Map<String, dynamic>))
@@ -39,6 +40,7 @@ Map<String, dynamic> _$InternalMediaToJson(_InternalMedia instance) => <String, 
   'series': instance.series,
   'seriesPosition': instance.seriesPosition,
   'cover': instance.cover?.toString(),
+  'coverAsset': instance.coverAsset,
   'tracks': instance.tracks,
   'chapters': instance.chapters,
   'duration': instance.duration,

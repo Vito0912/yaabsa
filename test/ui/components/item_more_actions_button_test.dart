@@ -30,7 +30,7 @@ void main() {
 
     await tester.tap(find.byTooltip('More actions'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Mark As Unfinished'));
+    await tester.tap(find.text('Mark as unfinished'));
     await tester.pumpAndSettle();
 
     expect(selectedAction, ItemMoreAction.markAsUnfinished);
@@ -89,10 +89,10 @@ void main() {
     expect(find.byType(AlertDialog), findsOneWidget);
 
     final dialogScrollable = find.descendant(of: find.byType(AlertDialog), matching: find.byType(Scrollable));
-    await tester.scrollUntilVisible(find.text('Play History'), 100, scrollable: dialogScrollable);
-    expect(find.text('Play History'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Play history'), 100, scrollable: dialogScrollable);
+    expect(find.text('Play history'), findsOneWidget);
 
-    await tester.tap(find.text('Play History'));
+    await tester.tap(find.text('Play history'));
     await tester.pumpAndSettle();
 
     expect(selectedAction, ItemMoreAction.playHistory);
@@ -141,13 +141,13 @@ void main() {
     final menu = tester.widget<M3EMenuPopup<ItemMoreAction>>(find.byType(M3EMenuPopup<ItemMoreAction>));
     expect(menu.variant, M3EMenuVariant.baseline);
     expect(find.text('Edit'), findsOneWidget);
-    expect(find.text('Add to'), findsOneWidget);
+    expect(find.text('Add'), findsOneWidget);
     expect(find.text('Progress'), findsOneWidget);
     expect(find.text('Edit item'), findsNothing);
-    expect(find.text('Delete Audiobook'), findsOneWidget);
-    expect(tester.getRect(find.text('Play History')).bottom, lessThan(800));
+    expect(find.text('Delete'), findsOneWidget);
+    expect(tester.getRect(find.text('Play history')).bottom, lessThan(800));
 
-    await tester.tap(find.text('Play History'));
+    await tester.tap(find.text('Play history'));
     await tester.pumpAndSettle();
 
     expect(selectedAction, ItemMoreAction.playHistory);
@@ -157,22 +157,22 @@ void main() {
     await tester.tap(find.text('Edit'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Edit item'), findsOneWidget);
-    expect(find.text('Quick Match'), findsOneWidget);
-    expect(find.text('Manual Match'), findsOneWidget);
-    await tester.tap(find.text('Quick Match'));
+    expect(find.text('Edit'), findsNWidgets(2));
+    expect(find.text('Quick match'), findsOneWidget);
+    expect(find.text('Manual match'), findsOneWidget);
+    await tester.tap(find.text('Quick match'));
     await tester.pumpAndSettle();
 
     expect(selectedAction, ItemMoreAction.quickMatch);
 
     await tester.tap(find.byTooltip('More actions'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add to'));
+    await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Add To Playlist'), findsOneWidget);
-    expect(find.text('Add To Collection'), findsOneWidget);
-    await tester.tap(find.text('Add To Collection'));
+    expect(find.text('Add to playlist'), findsOneWidget);
+    expect(find.text('Add to collection'), findsOneWidget);
+    await tester.tap(find.text('Add to collection'));
     await tester.pumpAndSettle();
 
     expect(selectedAction, ItemMoreAction.addToCollection);
@@ -182,8 +182,8 @@ void main() {
     await tester.tap(find.text('Progress'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Mark As Finished'), findsOneWidget);
-    expect(find.text('Mark As Unfinished'), findsOneWidget);
+    expect(find.text('Mark as finished'), findsOneWidget);
+    expect(find.text('Mark as unfinished'), findsOneWidget);
     expect(find.text('Set progress'), findsOneWidget);
     await tester.tap(find.text('Set progress'));
     await tester.pumpAndSettle();
@@ -228,8 +228,8 @@ void main() {
       await tester.tap(find.text('Progress'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Mark As Finished'), findsNWidgets(state.finishedActions));
-      expect(find.text('Mark As Unfinished'), findsNWidgets(state.unfinishedActions));
+      expect(find.text('Mark as finished'), findsNWidgets(state.finishedActions));
+      expect(find.text('Mark as unfinished'), findsNWidgets(state.unfinishedActions));
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
@@ -272,9 +272,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(M3EMenuPopup<ItemMoreAction>), findsOneWidget);
-    await tester.ensureVisible(find.text('Play History'));
+    await tester.ensureVisible(find.text('Play history'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Play History'));
+    await tester.tap(find.text('Play history'));
     await tester.pumpAndSettle();
 
     expect(selectedAction, ItemMoreAction.playHistory);

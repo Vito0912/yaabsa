@@ -1,6 +1,6 @@
 import 'package:intl/intl.dart';
-import 'package:yaabsa/api/library_items/episode.dart';
-import 'package:yaabsa/api/me/media_progress.dart';
+import 'package:backend_abs/api/library_items/episode.dart';
+import 'package:backend_abs/api/me/media_progress.dart';
 import 'package:yaabsa/util/l10n.dart';
 
 enum PodcastEpisodeProgressFilter { all, incomplete, inProgress, complete }

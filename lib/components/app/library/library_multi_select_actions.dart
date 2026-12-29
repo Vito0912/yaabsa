@@ -1,17 +1,25 @@
+import 'package:yaabsa/backend/backend_model_adapters.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/components/app/item/item_progress_actions.dart';
+import 'package:yaabsa/components/app/item/item_status_picker_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/library_items/request/batch_quick_match_library_items_request.dart';
-import 'package:yaabsa/api/list/collection.dart';
-import 'package:yaabsa/api/list/playlist.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/request/batch_quick_match_library_items_request.dart';
+import 'package:backend_abs/api/list/collection.dart';
+import 'package:backend_abs/api/list/playlist.dart';
 import 'package:yaabsa/components/app/item/match/quick_match_options_dialog.dart';
+import 'package:yaabsa/components/app/library/bulk_tags_dialog.dart';
 import 'package:yaabsa/components/app/library/library_target_picker_sheet.dart';
+import 'package:yaabsa/components/app/library/merge_items_dialog.dart';
 import 'package:yaabsa/components/common/managed_list_operations.dart';
 import 'package:yaabsa/provider/common/collection_provider.dart';
+import 'package:yaabsa/provider/common/library_filter_data_provider.dart';
+import 'package:yaabsa/provider/common/library_item_provider.dart';
 import 'package:yaabsa/provider/common/library_provider.dart';
 import 'package:yaabsa/provider/common/playlist_provider.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
+import 'package:yaabsa/provider/library/personalized_library_provider.dart';
 import 'package:yaabsa/util/l10n.dart';
 
 Future<void> addSelectedLibraryItemsToPlaylist({
@@ -297,12 +305,12 @@ Future<void> quickMatchSelectedBooks({
 }
 
 String? _resolveLibraryDefaultProvider({required WidgetRef ref, required String libraryId}) {
-  final selectedLibrary = ref.read(selectedLibraryProvider);
+  final selectedLibrary = ref.read(selectedAbsLibraryProvider);
   if (selectedLibrary?.id == libraryId && selectedLibrary?.provider.trim().isNotEmpty == true) {
     return selectedLibrary?.provider;
   }
 
-  final userLibraries = ref.read(userLibrariesProvider).value;
+  final userLibraries = ref.read(userLibrariesProvider).value?.map((library) => library.toLegacyLibrary());
   if (userLibraries != null) {
     for (final library in userLibraries) {
       if (library.id != libraryId || library.provider.trim().isEmpty) {
@@ -317,4 +325,79 @@ String? _resolveLibraryDefaultProvider({required WidgetRef ref, required String 
   }
 
   return null;
+}
+
+Future<void> mergeSelectedLibraryItems({
+  required BuildContext context,
+  required WidgetRef ref,
+  required List<LibraryItem> selectedItems,
+  required VoidCallback onSuccess,
+}) async {
+  final uniqueItems = <String, LibraryItem>{for (final item in selectedItems) item.id: item};
+  final backend = ref.read(activeBackendProvider);
+  final mergeService = backend?.itemMerge;
+  final capabilities = ref.read(effectiveCapabilitiesProvider).backend.management;
+  if (uniqueItems.length < 2 || mergeService == null || !capabilities.supportsMergeItems) {
+    return;
+  }
+
+  final merged = await showMergeItemsDialog(
+    context,
+    items: uniqueItems.values.toList(growable: false),
+    service: mergeService,
+  );
+  if (!merged || !context.mounted || !identical(ref.read(activeBackendProvider), backend)) {
+    return;
+  }
+
+  ref.invalidate(libraryItemsProvider);
+  ref.invalidate(libraryFilterDataProvider);
+  ref.invalidate(personalizedLibraryProvider);
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.statusItemsMerged)));
+  onSuccess();
+}
+
+Future<void> setSelectedLibraryItemsStatus({
+  required BuildContext context,
+  required WidgetRef ref,
+  required List<LibraryItem> selectedItems,
+  required VoidCallback onSuccess,
+}) async {
+  final uniqueItemIds = selectedItems.map((item) => item.id).toSet().toList(growable: false);
+  final backend = ref.read(activeBackendProvider);
+  if (uniqueItemIds.isEmpty || backend?.itemStatuses == null) {
+    return;
+  }
+
+  final applied = await showBulkItemStatusPickerSheet(context, itemIds: uniqueItemIds);
+  if (!applied || !context.mounted || !identical(ref.read(activeBackendProvider), backend)) {
+    return;
+  }
+
+  ref.invalidate(libraryItemsProvider);
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.toolsDone)));
+  onSuccess();
+}
+
+Future<void> editSelectedLibraryItemsTags({
+  required BuildContext context,
+  required WidgetRef ref,
+  required List<LibraryItem> selectedItems,
+  required VoidCallback onSuccess,
+}) async {
+  final uniqueItemIds = selectedItems.map((item) => item.id).toSet().toList(growable: false);
+  final backend = ref.read(activeBackendProvider);
+  final bulkService = backend?.catalogBulk;
+  if (uniqueItemIds.isEmpty || bulkService == null) {
+    return;
+  }
+
+  final updated = await showBulkTagsDialog(context, itemIds: uniqueItemIds, service: bulkService);
+  if (!updated || !context.mounted || !identical(ref.read(activeBackendProvider), backend)) {
+    return;
+  }
+
+  ref.invalidate(libraryItemsProvider);
+  ref.invalidate(libraryFilterDataProvider);
+  onSuccess();
 }

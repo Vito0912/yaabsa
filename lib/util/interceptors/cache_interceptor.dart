@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:backend_http/backend_http.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/provider/core/server_reachability_provider.dart';
 import 'package:yaabsa/util/globals.dart';
@@ -272,9 +273,21 @@ class CacheInterceptor extends Interceptor {
   }
 
   CacheRouteDefinition? _getMatchingRoute(RequestOptions options) {
-    if (!cachingEnabled) return null;
+    if (!cachingEnabled) {
+      return null;
+    }
+
     if (options.method.toUpperCase() != 'GET') {
       return null;
+    }
+
+    final bucketDefinition = _routeDefinitionForBucketExtra(options.extra[CacheBucket.extraKey]);
+    if (bucketDefinition != null) {
+      if (!_isRouteEnabled(bucketDefinition.settingKey)) {
+        return null;
+      }
+
+      return bucketDefinition;
     }
 
     for (var routePattern in cacheRouteDefinitions) {
@@ -286,6 +299,40 @@ class CacheInterceptor extends Interceptor {
         return routePattern;
       }
     }
+
+    return null;
+  }
+
+  CacheRouteDefinition? _routeDefinitionForBucketExtra(Object? rawBucket) {
+    if (rawBucket == null) {
+      return null;
+    }
+
+    final bucketName = rawBucket is CacheBucket ? rawBucket.name : rawBucket.toString();
+    final settingKey = switch (bucketName) {
+      'libraries' => SettingKeys.cacheRouteLibraries,
+      'libraryDetails' => SettingKeys.cacheRouteLibraryById,
+      'libraryItems' => SettingKeys.cacheRouteLibraryItems,
+      'itemDetails' => SettingKeys.cacheRouteItemById,
+      'itemChild' => SettingKeys.cacheRouteItemChild,
+      'libraryFilterData' => SettingKeys.cacheRouteLibraryFilterData,
+      'librarySeries' => SettingKeys.cacheRouteLibrarySeries,
+      'playlists' => SettingKeys.cacheRoutePlaylists,
+      'collections' => SettingKeys.cacheRouteCollections,
+      'userProfile' => SettingKeys.cacheRouteMe,
+      _ => null,
+    };
+
+    if (settingKey == null) {
+      return null;
+    }
+
+    for (final definition in cacheRouteDefinitions) {
+      if (definition.settingKey == settingKey) {
+        return definition;
+      }
+    }
+
     return null;
   }
 

@@ -2,12 +2,15 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yaabsa/api/admin/admin_user.dart';
-import 'package:yaabsa/api/admin/admin_user_permissions.dart';
-import 'package:yaabsa/api/admin/admin_user_upsert_request.dart';
-import 'package:yaabsa/api/admin/update_admin_authentication_settings_request.dart';
-import 'package:yaabsa/api/magic/magic_config.dart';
-import 'package:yaabsa/api/library/library.dart';
+import 'package:backend_abs/api/admin/admin_user.dart';
+import 'package:backend_abs/api/admin/admin_user_permissions.dart';
+import 'package:backend_abs/api/admin/admin_user_upsert_request.dart';
+import 'package:backend_abs/api/admin/update_admin_authentication_settings_request.dart';
+import 'package:backend_core/backend_core.dart'
+    show BackendException, BackendLibraryAccess, BackendServerUsersService, LibraryAccess, ServerUserRecord;
+import 'package:yaabsa/backend/backend_providers.dart';
+import 'package:yaabsa/util/auth/magic_config.dart';
+import 'package:backend_abs/api/library/library.dart';
 import 'package:yaabsa/ui/components/inputs/styled_form_fields.dart';
 import 'package:yaabsa/components/settings/admin_users/admin_user_form_dialog.dart';
 import 'package:yaabsa/components/settings/admin_users/admin_users_table_presentation.dart';
@@ -840,7 +843,27 @@ class _AdminServerUsersViewState extends ConsumerState<AdminServerUsersView> {
 
   @override
   Widget build(BuildContext context) {
+    final api = ref.watch(absApiProvider);
     final currentUserAsync = ref.watch(currentUserProvider);
+
+    if (api == null) {
+      final backend = ref.watch(activeBackendProvider);
+      final usersService = backend?.serverUsers;
+      if (usersService != null) {
+        final libraries = backend?.libraries;
+        return _BackendServerUsersView(
+          key: ObjectKey(usersService),
+          usersService: usersService,
+          accessService: libraries is BackendLibraryAccess ? libraries as BackendLibraryAccess : null,
+          currentUserId: currentUserAsync.value?.id,
+        );
+      }
+
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+        child: Text(context.l10n.errorNoActiveApiClient),
+      );
+    }
 
     return currentUserAsync.when(
       data: (currentUser) {
@@ -896,6 +919,499 @@ class _AdminServerUsersViewState extends ConsumerState<AdminServerUsersView> {
           style: TextStyle(color: Theme.of(context).colorScheme.error),
         ),
       ),
+    );
+  }
+}
+
+class _BackendServerUsersView extends StatefulWidget {
+  const _BackendServerUsersView({super.key, required this.usersService, this.accessService, this.currentUserId});
+
+  final BackendServerUsersService usersService;
+  final BackendLibraryAccess? accessService;
+  final String? currentUserId;
+
+  @override
+  State<_BackendServerUsersView> createState() => _BackendServerUsersViewState();
+}
+
+class _BackendServerUsersViewState extends State<_BackendServerUsersView> {
+  final Set<String> _busyUserIds = <String>{};
+
+  List<ServerUserRecord> _users = const <ServerUserRecord>[];
+  String _searchQuery = '';
+  String? _errorMessage;
+  bool _allowed = true;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadUsers(showLoading: true));
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) {
+      return;
+    }
+
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) {
+      return;
+    }
+
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _setBusyForUser(String userId, bool busy) {
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      if (busy) {
+        _busyUserIds.add(userId);
+      } else {
+        _busyUserIds.remove(userId);
+      }
+    });
+  }
+
+  List<ServerUserRecord> _sortedUsers(List<ServerUserRecord> users) {
+    final sorted = List<ServerUserRecord>.from(users);
+    sorted.sort((left, right) {
+      final leftLabel = (left.name ?? left.username).toLowerCase();
+      final rightLabel = (right.name ?? right.username).toLowerCase();
+      final byLabel = leftLabel.compareTo(rightLabel);
+      if (byLabel != 0) {
+        return byLabel;
+      }
+
+      return left.id.compareTo(right.id);
+    });
+    return sorted;
+  }
+
+  List<ServerUserRecord> _filteredUsers() {
+    final normalizedQuery = _searchQuery.trim().toLowerCase();
+    if (normalizedQuery.isEmpty) {
+      return _users;
+    }
+
+    return _users
+        .where((user) {
+          final name = user.name ?? '';
+          final email = user.email ?? '';
+          final searchable = '$name ${user.username} $email'.toLowerCase();
+          return searchable.contains(normalizedQuery);
+        })
+        .toList(growable: false);
+  }
+
+  String _resolveErrorMessage(Object error, {required String fallback}) {
+    if (error is BackendException) {
+      final message = error.message.trim();
+      if (message.isNotEmpty) {
+        return message;
+      }
+    }
+
+    return fallback;
+  }
+
+  Future<void> _loadUsers({required bool showLoading}) async {
+    final l10n = currentAppLocalizations();
+
+    if (showLoading && mounted) {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
+    }
+
+    try {
+      final accessService = widget.accessService;
+      if (accessService != null) {
+        final LibraryAccess access = await accessService.access();
+        if (!mounted) {
+          return;
+        }
+
+        if (!access.configure) {
+          setState(() {
+            _allowed = false;
+            _errorMessage = null;
+            _isLoading = false;
+          });
+          return;
+        }
+      }
+
+      final users = await widget.usersService.listUsers();
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _allowed = true;
+        _users = _sortedUsers(users);
+        _errorMessage = null;
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _errorMessage = _resolveErrorMessage(
+          error,
+          fallback: l10n.errorOperationFailed(l10n.operationLoadUsers, error.toString()),
+        );
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _editPermissions(ServerUserRecord user) async {
+    final l10n = currentAppLocalizations();
+    final updatedPermissions = await showDialog<Map<String, bool>>(
+      context: context,
+      builder: (dialogContext) => _BackendUserPermissionsDialog(user: user),
+    );
+
+    if (!mounted || updatedPermissions == null) {
+      return;
+    }
+
+    _setBusyForUser(user.id, true);
+    try {
+      await widget.usersService.updateUserPermissions(userId: user.id, permissions: updatedPermissions);
+      if (!mounted) {
+        return;
+      }
+
+      final updatedUser = ServerUserRecord(
+        id: user.id,
+        username: user.username,
+        name: user.name,
+        email: user.email,
+        permissions: Map<String, bool>.unmodifiable(updatedPermissions),
+      );
+      setState(() {
+        _users = _sortedUsers([
+          for (final entry in _users)
+            if (entry.id == user.id) updatedUser else entry,
+        ]);
+      });
+
+      _showMessage(l10n.statusUserUpdated);
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+
+      _showMessage(
+        _resolveErrorMessage(error, fallback: l10n.errorOperationFailed(l10n.operationUpdateUser, error.toString())),
+      );
+    } finally {
+      _setBusyForUser(user.id, false);
+    }
+  }
+
+  Future<void> _deleteUser(ServerUserRecord user) async {
+    final l10n = currentAppLocalizations();
+    if (widget.currentUserId == user.id) {
+      _showMessage(l10n.errorCannotDeleteCurrentUser);
+      return;
+    }
+
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final dialogL10n = dialogContext.l10n;
+        return AlertDialog(
+          title: Text(dialogL10n.titleDeleteUser),
+          content: Text(dialogL10n.promptDeleteUser(user.username)),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(dialogL10n.actionCancel)),
+            OutlinedButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: OutlinedButton.styleFrom(foregroundColor: Theme.of(dialogContext).colorScheme.error),
+              child: Text(dialogL10n.actionDelete),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (!mounted || shouldDelete != true) {
+      return;
+    }
+
+    _setBusyForUser(user.id, true);
+    try {
+      await widget.usersService.deleteUser(user.id);
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _users = _users.where((entry) => entry.id != user.id).toList(growable: false);
+      });
+
+      _showMessage(l10n.statusUserDeleted);
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+
+      _showMessage(
+        _resolveErrorMessage(error, fallback: l10n.errorOperationFailed(l10n.operationDeleteUser, error.toString())),
+      );
+    } finally {
+      _setBusyForUser(user.id, false);
+    }
+  }
+
+  Widget _buildErrorCard() {
+    final message = _errorMessage;
+    if (message == null || message.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Card(
+      color: Theme.of(context).colorScheme.errorContainer.withValues(alpha: 0.45),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+        child: Row(
+          children: [
+            Icon(Icons.error_outline_rounded, color: Theme.of(context).colorScheme.error),
+            const SizedBox(width: 10),
+            Expanded(child: Text(message)),
+            const SizedBox(width: 10),
+            TextButton(
+              onPressed: () => unawaited(_loadUsers(showLoading: true)),
+              child: Text(context.l10n.actionRetry),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildToolbar({required bool compact}) {
+    final l10n = context.l10n;
+    final searchField = StyledTextField(
+      label: l10n.labelSearchUsers,
+      hintText: l10n.hintFilterUsers,
+      prefixIcon: const Icon(Icons.search_rounded),
+      enabled: !_isLoading,
+      onChanged: (value) {
+        setState(() {
+          _searchQuery = value;
+        });
+      },
+    );
+
+    if (compact) {
+      return Row(
+        children: [
+          Expanded(child: searchField),
+          const SizedBox(width: 8),
+          IconButton(
+            tooltip: l10n.actionRefresh,
+            onPressed: _isLoading ? null : () => unawaited(_loadUsers(showLoading: true)),
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(child: searchField),
+        const SizedBox(width: 10),
+        OutlinedButton.icon(
+          onPressed: _isLoading ? null : () => unawaited(_loadUsers(showLoading: true)),
+          icon: const Icon(Icons.refresh_rounded),
+          label: Text(l10n.actionRefresh),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildUserRow(ServerUserRecord user) {
+    final l10n = context.l10n;
+    final colorScheme = Theme.of(context).colorScheme;
+    final isBusy = _busyUserIds.contains(user.id);
+    final isCurrentUser = widget.currentUserId != null && widget.currentUserId == user.id;
+
+    final trimmedName = user.name?.trim() ?? '';
+    final title = trimmedName.isNotEmpty ? trimmedName : user.username;
+    final subtitleParts = <String>[
+      if (trimmedName.isNotEmpty) user.username,
+      if (user.email != null && user.email!.trim().isNotEmpty) user.email!.trim(),
+    ];
+    final initial = title.trim().isNotEmpty ? title.trim().characters.first.toUpperCase() : '?';
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        leading: CircleAvatar(child: Text(initial)),
+        title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: subtitleParts.isEmpty
+            ? null
+            : Text(subtitleParts.join(' · '), maxLines: 2, overflow: TextOverflow.ellipsis),
+        trailing: isBusy
+            ? const SizedBox(width: 20, height: 20, child: YaabsaCircularProgressIndicator(strokeWidth: 2))
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: l10n.actionEdit,
+                    onPressed: () => unawaited(_editPermissions(user)),
+                    icon: const Icon(Icons.edit_outlined),
+                  ),
+                  if (!isCurrentUser)
+                    IconButton(
+                      tooltip: l10n.actionDelete,
+                      onPressed: () => unawaited(_deleteUser(user)),
+                      color: colorScheme.error,
+                      icon: const Icon(Icons.delete_outline_rounded),
+                    ),
+                ],
+              ),
+      ),
+    );
+  }
+
+  Widget _buildUsersList() {
+    final l10n = context.l10n;
+    if (_isLoading && _users.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(32.0),
+        child: Center(child: YaabsaCircularProgressIndicator()),
+      );
+    }
+
+    final filtered = _filteredUsers();
+    if (filtered.isEmpty) {
+      final hasQuery = _searchQuery.trim().isNotEmpty;
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            children: [
+              Icon(Icons.group_outlined, size: 32, color: Theme.of(context).colorScheme.onSurfaceVariant),
+              const SizedBox(height: 8),
+              Text(hasQuery ? l10n.statusNoUsersMatchSearch : l10n.statusNoUsersFound, textAlign: TextAlign.center),
+              if (hasQuery) ...[
+                const SizedBox(height: 4),
+                Text(
+                  l10n.messageTryDifferentUserFilter,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [for (final user in filtered) _buildUserRow(user)],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    if (!_allowed) {
+      return Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 0), child: Text(l10n.errorAdminRequired));
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildToolbar(compact: context.isMobile),
+          if (_isLoading && _users.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const YaabsaLinearProgressIndicator(minHeight: 2),
+          ],
+          const SizedBox(height: 10),
+          _buildErrorCard(),
+          if (_errorMessage?.isNotEmpty == true) const SizedBox(height: 10),
+          _buildUsersList(),
+        ],
+      ),
+    );
+  }
+}
+
+class _BackendUserPermissionsDialog extends StatefulWidget {
+  const _BackendUserPermissionsDialog({required this.user});
+
+  final ServerUserRecord user;
+
+  @override
+  State<_BackendUserPermissionsDialog> createState() => _BackendUserPermissionsDialogState();
+}
+
+class _BackendUserPermissionsDialogState extends State<_BackendUserPermissionsDialog> {
+  late final Map<String, bool> _draft;
+  late final List<String> _sortedKeys;
+
+  @override
+  void initState() {
+    super.initState();
+    _draft = Map<String, bool>.from(widget.user.permissions);
+    _sortedKeys = _draft.keys.toList()..sort();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final trimmedName = widget.user.name?.trim() ?? '';
+    final userLabel = trimmedName.isNotEmpty ? trimmedName : widget.user.username;
+
+    return AlertDialog(
+      title: Text('${l10n.headingUserPermissions} · $userLabel'),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final key in _sortedKeys)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(key),
+                  value: _draft[key] ?? false,
+                  onChanged: (value) {
+                    setState(() {
+                      _draft[key] = value;
+                    });
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.actionCancel)),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(Map<String, bool>.from(_draft)),
+          child: Text(l10n.actionSave),
+        ),
+      ],
     );
   }
 }

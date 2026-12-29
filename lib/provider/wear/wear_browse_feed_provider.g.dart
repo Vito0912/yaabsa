@@ -47,7 +47,7 @@ final class WearBrowseFeedProvider extends $AsyncNotifierProvider<WearBrowseFeed
   }
 }
 
-String _$wearBrowseFeedHash() => r'8a0875b22f0ec8af7b73504c9db0c090221631bb';
+String _$wearBrowseFeedHash() => r'241d3ff6a6b08b74416b9e66053f4db408fa5912';
 
 final class WearBrowseFeedFamily extends $Family
     with

@@ -28,6 +28,27 @@ extension _BGAudioHandlerAndroidAutoData on BGAudioHandler {
   }
 
   Future<List<Library>> _androidAutoFetchLibrariesLive({String? include, bool rethrowOnError = false}) async {
+    final activeBackend = _ref.read(activeBackendProvider);
+    if (activeBackend != null) {
+      final remoteLibraries = await activeBackend.libraries.listLibraries();
+      return remoteLibraries
+          .map(
+            (library) => Library(
+              id: library.id,
+              name: library.name,
+              folders: const [],
+              displayOrder: library.displayOrder,
+              icon: library.iconHint ?? 'book',
+              mediaType: library.primaryKind.name == 'podcast' ? 'podcast' : 'book',
+              provider: activeBackend.typeId.value,
+              settings: const LibrarySettings(),
+              createdAt: 0,
+              lastUpdate: 0,
+            ),
+          )
+          .toList(growable: false);
+    }
+
     final api = _ref.read(absApiProvider);
     if (api == null) {
       if (rethrowOnError) {
@@ -95,6 +116,11 @@ extension _BGAudioHandlerAndroidAutoData on BGAudioHandler {
   }
 
   Future<List<MediaItem>> _androidAutoFetchContinueItemsLive() async {
+    final activeBackend = _ref.read(activeBackendProvider);
+    if (activeBackend != null && !activeBackend.capabilities.browse.supportsPersonalizedShelves) {
+      return const <MediaItem>[];
+    }
+
     final api = _ref.read(absApiProvider);
     if (api == null) {
       throw StateError('AAOS browse API is not ready');

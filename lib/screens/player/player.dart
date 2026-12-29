@@ -6,7 +6,7 @@ import 'package:yaabsa/screens/settings/player/player_settings_equalizer.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
 import 'package:yaabsa/components/app/item/item_progress_actions.dart';
 import 'package:yaabsa/components/player/common/cast_button.dart';
 import 'package:yaabsa/components/player/common/stop_button.dart';
@@ -32,7 +32,7 @@ import 'package:yaabsa/screens/player/layout/player_layout_config.dart';
 import 'package:yaabsa/screens/player/layout/player_presentation_config.dart';
 import 'package:yaabsa/screens/player/player_empty_state_mode.dart';
 import 'package:yaabsa/screens/player/play_history_view.dart';
-import 'package:yaabsa/screens/player/queue.dart';
+import 'package:yaabsa/screens/player/queue_sheet.dart';
 import 'package:yaabsa/util/aaos_service.dart';
 import 'package:yaabsa/util/cast/cast_service.dart';
 import 'package:yaabsa/components/player/common/player_cast_status.dart';
@@ -117,16 +117,6 @@ class _PlayerState extends ConsumerState<Player> {
     });
   }
 
-  void _showQueueSheet(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (BuildContext context) => const _QueueBottomSheet(),
-    );
-  }
-
   void _openCarMode(BuildContext context) {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CarModeScreen()));
   }
@@ -209,7 +199,7 @@ class _PlayerState extends ConsumerState<Player> {
   Future<void> _handleAppBarMenuAction(BuildContext context, _PlayerAppBarMenuAction action) async {
     switch (action) {
       case _PlayerAppBarMenuAction.queue:
-        _showQueueSheet(context);
+        unawaited(showPlayerQueueSheet(context));
       case _PlayerAppBarMenuAction.stop:
         await audioHandler.stop();
       case _PlayerAppBarMenuAction.markAsFinished:
@@ -1088,63 +1078,6 @@ class _AppBarSeekTimesStrip extends ConsumerWidget {
             },
           );
         },
-      ),
-    );
-  }
-}
-
-class _QueueBottomSheet extends StatelessWidget {
-  const _QueueBottomSheet();
-
-  @override
-  Widget build(BuildContext context) {
-    final maxHeight = MediaQuery.of(context).size.height * 0.85;
-
-    return SafeArea(
-      child: SizedBox(
-        height: maxHeight,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 2, 8, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Row(
-                children: [
-                  Expanded(child: Text(context.l10n.headingQueue, style: Theme.of(context).textTheme.titleLarge)),
-                  IconButton(
-                    tooltip: context.l10n.actionClearQueue,
-                    onPressed: () async {
-                      final shouldClear = await showDialog<bool>(
-                        context: context,
-                        builder: (dialogContext) => AlertDialog(
-                          title: Text(dialogContext.l10n.confirmClearQueue),
-                          content: Text(dialogContext.l10n.confirmClearPlaybackQueue),
-                          actions: [
-                            TextButton(
-                              onPressed: () => dialogContext.pop(false),
-                              child: Text(dialogContext.l10n.actionCancel),
-                            ),
-                            FilledButton(
-                              onPressed: () => dialogContext.pop(true),
-                              child: Text(dialogContext.l10n.actionClearQueue),
-                            ),
-                          ],
-                        ),
-                      );
-
-                      if (shouldClear == true) {
-                        audioHandler.clearQueue();
-                      }
-                    },
-                    icon: const Icon(Icons.clear_all_rounded),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              const Expanded(child: PlayerQueueView(showEmptyIcon: false)),
-            ],
-          ),
-        ),
       ),
     );
   }

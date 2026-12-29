@@ -30,6 +30,7 @@ jobs:
       macos: ${{ steps.parse.outputs.macos }}
       any: ${{ steps.parse.outputs.any }}
       valid: ${{ steps.parse.outputs.valid }}
+      should_run: ${{ steps.parse.outputs.should_run }}
       failure_reason: ${{ steps.parse.outputs.failure_reason }}
     steps:
       - name: Parse selected platforms from PR body
@@ -45,6 +46,7 @@ jobs:
           with open(event_path, 'r', encoding='utf-8') as event_file:
               event_payload = json.load(event_file)
 
+          action = event_payload.get('action') or ''
           pr_body = (event_payload.get('pull_request') or {}).get('body') or ''
 
           expected_labels = {
@@ -58,38 +60,53 @@ jobs:
           }
 
           label_to_key = {label.casefold(): key for key, label in expected_labels.items()}
-          selected = {key: False for key in expected_labels}
-          seen_expected_labels = set()
-
+          expected_label_set = {label.casefold() for label in expected_labels.values()}
           checkbox_pattern = re.compile(
               r'^\s*[-*]\s*\[(?P<mark>[^\]]*)\]\s*(?P<label>.+?)\s*$',
               re.MULTILINE,
           )
 
-          for match in checkbox_pattern.finditer(pr_body):
-              normalized_label = match.group('label').strip().casefold()
-              key = label_to_key.get(normalized_label)
-              if key is None:
-                  continue
+          def parse_platforms(body):
+              selected = {key: False for key in expected_labels}
+              seen_expected_labels = set()
+              for match in checkbox_pattern.finditer(body):
+                  normalized_label = match.group('label').strip().casefold()
+                  key = label_to_key.get(normalized_label)
+                  if key is None:
+                      continue
 
-              seen_expected_labels.add(normalized_label)
-              # Check if 'x' is anywhere inside the brackets
-              if 'x' in match.group('mark').lower():
-                  selected[key] = True
+                  seen_expected_labels.add(normalized_label)
+                  if 'x' in match.group('mark').lower():
+                      selected[key] = True
 
-          any_selected = any(selected.values())
+              any_selected = any(selected.values())
+              template_matches = seen_expected_labels == expected_label_set
+              if not template_matches:
+                  reason = 'platform_section_missing_or_modified'
+              elif not any_selected:
+                  reason = 'no_platform_selected'
+              else:
+                  reason = ''
 
-          expected_label_set = {label.casefold() for label in expected_labels.values()}
-          template_matches = seen_expected_labels == expected_label_set
+              return selected, (template_matches and any_selected), any_selected, reason
 
-          if not template_matches:
-              failure_reason = 'platform_section_missing_or_modified'
-          elif not any_selected:
-              failure_reason = 'no_platform_selected'
+          selected, is_valid, any_selected, failure_reason = parse_platforms(pr_body)
+
+          if action == 'edited':
+              changes = event_payload.get('changes') or {}
+              if 'body' not in changes:
+                  should_run = False
+                  print('PR edit did not change the body; skipping build.')
+              else:
+                  prev_body = (changes.get('body') or {}).get('from') or ''
+                  prev_selected, prev_valid, _, _ = parse_platforms(prev_body)
+                  platforms_changed = selected != prev_selected
+                  became_valid = (not prev_valid) and is_valid
+                  should_run = platforms_changed or became_valid
+                  if not should_run:
+                      print('PR edit did not add or remove any platforms; skipping build.')
           else:
-              failure_reason = ''
-
-          is_valid = template_matches and any_selected
+              should_run = is_valid
 
           output_path = os.environ['GITHUB_OUTPUT']
           with open(output_path, 'a', encoding='utf-8') as output_file:
@@ -97,16 +114,18 @@ jobs:
                   output_file.write(f"{key}={'true' if value else 'false'}\n")
               output_file.write(f"any={'true' if any_selected else 'false'}\n")
               output_file.write(f"valid={'true' if is_valid else 'false'}\n")
+              output_file.write(f"should_run={'true' if should_run else 'false'}\n")
               output_file.write(f"failure_reason={failure_reason}\n")
 
           selected_keys = [key for key, value in selected.items() if value]
+          print('Action:', action)
           print('Selected targets:', ', '.join(selected_keys) if selected_keys else 'none')
-          print('Template matches expected labels:', 'yes' if template_matches else 'no')
+          print('Should run:', 'yes' if should_run else 'no')
           print('Validation status:', 'valid' if is_valid else f'invalid ({failure_reason})')
           PY
 
       - name: Fail when platform selection is invalid
-        if: ${{ steps.parse.outputs.valid == 'false' }}
+        if: ${{ steps.parse.outputs.valid == 'false' && (github.event.action != 'edited' || steps.parse.outputs.should_run == 'true') }}
         shell: bash
         run: |
           echo "Invalid PR platform selection: ${{ steps.parse.outputs.failure_reason }}"
@@ -116,6 +135,7 @@ jobs:
   check-requirements:
     runs-on: ubuntu-latest
     needs: detect-targets
+    if: ${{ needs.detect-targets.outputs.should_run == 'true' }}
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -125,6 +145,22 @@ jobs:
           
       - name: Run check
         uses: ./.github/actions/check-requirements
+
+  run-tests:
+    runs-on: ubuntu-latest
+    needs: detect-targets
+    if: ${{ needs.detect-targets.outputs.should_run == 'true' }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: recursive
+
+      - name: Run tests
+        uses: ./.github/actions/run-tests
 
   build-linux:
     strategy:
@@ -138,8 +174,8 @@ jobs:
             runner: ubuntu-26.04-arm
             flutter_arch: arm64
     runs-on: ${{ matrix.runner }}
-    needs: [detect-targets, check-requirements]
-    if: ${{ needs.detect-targets.outputs.linux == 'true' }}
+    needs: [detect-targets, check-requirements, run-tests]
+    if: ${{ needs.detect-targets.outputs.should_run == 'true' && needs.detect-targets.outputs.linux == 'true' }}
     permissions:
       contents: read
     steps:
@@ -209,8 +245,8 @@ jobs:
 
   build-windows:
     runs-on: windows-latest
-    needs: [detect-targets, check-requirements]
-    if: ${{ needs.detect-targets.outputs.windows == 'true' }}
+    needs: [detect-targets, check-requirements, run-tests]
+    if: ${{ needs.detect-targets.outputs.should_run == 'true' && needs.detect-targets.outputs.windows == 'true' }}
     strategy:
       fail-fast: false
       matrix:
@@ -257,8 +293,8 @@ jobs:
 
   build-android-auto:
     runs-on: ubuntu-latest
-    needs: [detect-targets, check-requirements]
-    if: ${{ needs.detect-targets.outputs.android_auto == 'true' }}
+    needs: [detect-targets, check-requirements, run-tests]
+    if: ${{ needs.detect-targets.outputs.should_run == 'true' && needs.detect-targets.outputs.android_auto == 'true' }}
     permissions:
       contents: read
     steps:
@@ -299,8 +335,8 @@ jobs:
 
   build-android-automotive:
     runs-on: ubuntu-latest
-    needs: [detect-targets, check-requirements]
-    if: ${{ needs.detect-targets.outputs.android_automotive == 'true' }}
+    needs: [detect-targets, check-requirements, run-tests]
+    if: ${{ needs.detect-targets.outputs.should_run == 'true' && needs.detect-targets.outputs.android_automotive == 'true' }}
     permissions:
       contents: read
     steps:
@@ -341,8 +377,8 @@ jobs:
 
   build-android-wear:
     runs-on: ubuntu-latest
-    needs: [detect-targets, check-requirements]
-    if: ${{ needs.detect-targets.outputs.android_wear == 'true' }}
+    needs: [detect-targets, check-requirements, run-tests]
+    if: ${{ needs.detect-targets.outputs.should_run == 'true' && needs.detect-targets.outputs.android_wear == 'true' }}
     permissions:
       contents: read
     steps:
@@ -376,8 +412,8 @@ jobs:
 
   build-ios:
     runs-on: macos-26
-    needs: [detect-targets, check-requirements]
-    if: ${{ needs.detect-targets.outputs.ios == 'true' }}
+    needs: [detect-targets, check-requirements, run-tests]
+    if: ${{ needs.detect-targets.outputs.should_run == 'true' && needs.detect-targets.outputs.ios == 'true' }}
     permissions:
       contents: read
     steps:
@@ -411,8 +447,8 @@ jobs:
 
   build-macos:
     runs-on: macos-26
-    needs: [detect-targets, check-requirements]
-    if: ${{ needs.detect-targets.outputs.macos == 'true' }}
+    needs: [detect-targets, check-requirements, run-tests]
+    if: ${{ needs.detect-targets.outputs.should_run == 'true' && needs.detect-targets.outputs.macos == 'true' }}
     permissions:
       contents: read
     steps:

@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library/filter_data/library_filter_data.dart';
-import 'package:yaabsa/api/library/filter_data/library_filter_named_entity.dart';
-import 'package:yaabsa/api/library/request/library_filter.dart';
-import 'package:yaabsa/api/library/request/library_sort.dart';
+import 'package:backend_abs/api/library/filter_data/library_filter_data.dart';
+import 'package:backend_abs/api/library/filter_data/library_filter_named_entity.dart';
+import 'package:backend_abs/api/library/request/library_filter.dart';
+import 'package:backend_abs/api/library/request/library_sort.dart';
 import 'package:yaabsa/components/app/library/library_filter_sheet.dart';
 import 'package:yaabsa/components/app/library/library_sort_sheet.dart';
 import 'package:yaabsa/features/library/widgets/library_control_sheet.dart';
@@ -76,8 +76,8 @@ void main() {
     await tester.tap(find.text('Special'));
     await tester.pumpAndSettle();
     expect(find.text('Issues'), findsOneWidget);
-    expect(find.text('Feed Open'), findsOneWidget);
-    await tester.tap(find.text('Feed Open'));
+    expect(find.text('Open feeds'), findsOneWidget);
+    await tester.tap(find.text('Open feeds'));
     await tester.pumpAndSettle();
 
     expect(find.text('filter:feed-open'), findsOneWidget);

@@ -1,6 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:yaabsa/api/tasks/abs_task.dart';
-import 'package:yaabsa/api/tasks/abs_task_list_response.dart';
+import 'package:backend_abs/api/tasks/abs_task.dart';
+import 'package:backend_abs/api/tasks/abs_task_list_response.dart';
 
 part 'server_tasks_provider.g.dart';
 

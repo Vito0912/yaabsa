@@ -1,38 +1,43 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/library_items/playback_session.dart';
-import 'package:yaabsa/api/me/media_progress.dart';
+import 'package:dio/dio.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/playback_session.dart';
+import 'package:backend_abs/api/me/media_progress.dart';
 import 'package:yaabsa/components/common/expressive_expandable_card.dart';
-import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/util/globals.dart';
 import 'package:yaabsa/util/item_formatters.dart';
 import 'package:yaabsa/util/logger.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
 import 'package:yaabsa/util/l10n.dart';
 
-class ItemBookStatsCard extends ConsumerStatefulWidget {
+class ItemBookStatsCard extends StatefulWidget {
   const ItemBookStatsCard({
     super.key,
+    required this.api,
     required this.item,
     required this.isItemFinished,
     required this.progressValue,
     this.itemProgress,
   });
 
+  final ABSApi api;
   final LibraryItem item;
   final bool isItemFinished;
   final double progressValue;
   final MediaProgress? itemProgress;
 
   @override
-  ConsumerState<ItemBookStatsCard> createState() => _ItemBookStatsCardState();
+  State<ItemBookStatsCard> createState() => _ItemBookStatsCardState();
 }
 
-class _ItemBookStatsCardState extends ConsumerState<ItemBookStatsCard> {
+class _ItemBookStatsCardState extends State<ItemBookStatsCard> {
   bool _isLoading = false;
   bool _hasLoaded = false;
+  bool _hasStatsEndpoint = false;
   String? _errorMessage;
   List<DateTime> _pastFinishDates = [];
   DateTime? _firstStarted;
@@ -40,13 +45,35 @@ class _ItemBookStatsCardState extends ConsumerState<ItemBookStatsCard> {
   Duration _accumulatedListening = Duration.zero;
   int? _totalSessions;
 
-  Future<void> _loadStatsAndFinishes() async {
-    final api = ref.read(absApiProvider);
-    if (api == null) {
-      if (mounted) setState(() => _errorMessage = 'API not available');
-      return;
-    }
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_checkStatsEndpoint());
+  }
 
+  Future<void> _checkStatsEndpoint() async {
+    try {
+      final result = await widget.api.getMeApi().getMeItemListeningSessions(widget.item.id, page: 0, itemsPerPage: 1);
+      final history = result.data;
+      if (mounted && history != null) {
+        setState(() {
+          _hasStatsEndpoint = true;
+          _totalSessions = history.total ?? (history.sessions.isEmpty ? 0 : null);
+        });
+      }
+    } catch (error, stack) {
+      if (!_isUnsupportedStatsError(error)) {
+        logger('Could not check book listening history: $error\n$stack', level: InfoLevel.debug);
+      }
+    }
+  }
+
+  bool _isUnsupportedStatsError(Object error) {
+    return error is DioException && const {403, 404, 405, 501}.contains(error.response?.statusCode);
+  }
+
+  Future<void> _loadStatsAndFinishes() async {
+    final api = widget.api;
     if (mounted) {
       setState(() {
         _isLoading = true;
@@ -148,12 +175,22 @@ class _ItemBookStatsCardState extends ConsumerState<ItemBookStatsCard> {
           _firstStarted = firstStarted;
           _lastStarted = lastStarted;
           _accumulatedListening = Duration(seconds: totalSeconds.round());
-          _totalSessions = totalSessions;
+          _totalSessions = totalSessions ?? (allSessions.isEmpty ? 0 : null);
           _hasLoaded = true;
           _isLoading = false;
         });
       }
     } catch (e, stack) {
+      if (_isUnsupportedStatsError(e)) {
+        if (mounted) {
+          setState(() {
+            _hasStatsEndpoint = false;
+            _isLoading = false;
+          });
+        }
+        return;
+      }
+
       logger('Failed to load book stats: $e\n$stack', level: InfoLevel.error);
       if (mounted) {
         setState(() {
@@ -218,10 +255,21 @@ class _ItemBookStatsCardState extends ConsumerState<ItemBookStatsCard> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_hasStatsEndpoint) {
+      return const SizedBox.shrink();
+    }
+
     final l10n = context.l10n;
     final progressPercent = (NumberFormat.percentPattern(
       l10n.localeName,
     )..maximumFractionDigits = 1).format(widget.progressValue);
+    final hasStarted =
+        widget.progressValue > 0 || (widget.itemProgress?.currentTime ?? 0) > 0 || (_totalSessions ?? 0) > 0;
+    final status = switch ((widget.isItemFinished, hasStarted)) {
+      (true, _) => l10n.statusFinished,
+      (false, true) => l10n.statusInProgress,
+      (false, false) => l10n.statusNotStarted,
+    };
     final allFinishes = <DateTime>[];
     if (widget.isItemFinished && widget.itemProgress?.finishedAt != null) {
       allFinishes.add(DateTime.fromMillisecondsSinceEpoch(widget.itemProgress!.finishedAt!));
@@ -229,7 +277,6 @@ class _ItemBookStatsCardState extends ConsumerState<ItemBookStatsCard> {
     allFinishes.addAll(_pastFinishDates);
 
     return ExpressiveExpandableCard(
-      margin: const EdgeInsets.only(top: 8),
       title: l10n.headingBookStats,
       initiallyExpanded: false,
       onExpansionChanged: (expanded) {
@@ -237,7 +284,7 @@ class _ItemBookStatsCardState extends ConsumerState<ItemBookStatsCard> {
           _loadStatsAndFinishes();
         }
       },
-      childrenPadding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       childrenCrossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (_isLoading)
@@ -294,10 +341,10 @@ class _ItemBookStatsCardState extends ConsumerState<ItemBookStatsCard> {
                     child: _buildStatCard(
                       context: context,
                       label: l10n.fieldStatus,
-                      value: widget.isItemFinished ? l10n.statusFinished : progressPercent,
+                      value: status,
                       subtitle: widget.isItemFinished && widget.itemProgress?.finishedAt != null
                           ? _formatDate(context, DateTime.fromMillisecondsSinceEpoch(widget.itemProgress!.finishedAt!))
-                          : l10n.statusInProgress,
+                          : (!widget.isItemFinished && hasStarted ? progressPercent : null),
                     ),
                   ),
                   SizedBox(
@@ -374,7 +421,7 @@ class _ItemBookStatsCardState extends ConsumerState<ItemBookStatsCard> {
         ] else ...[
           const SizedBox(height: 8),
           Text(
-            widget.isItemFinished ? l10n.statusFinished : l10n.statusCurrentProgress(progressPercent),
+            hasStarted && !widget.isItemFinished ? l10n.statusCurrentProgress(progressPercent) : status,
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
           ),
         ],

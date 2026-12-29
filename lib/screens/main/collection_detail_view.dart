@@ -1,3 +1,5 @@
+import 'package:backend_core/backend_core.dart' show BackendNotFoundException;
+
 import 'dart:async';
 
 import 'package:dio/dio.dart';
@@ -6,8 +8,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:yaabsa/util/l10n.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/list/collection.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/list/collection.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/components/app/library/library_grid_layout_builder.dart';
 import 'package:yaabsa/components/common/connection_issue_view.dart';
 import 'package:yaabsa/components/common/list_entity_missing_view.dart';
@@ -46,7 +49,8 @@ class CollectionDetailView extends HookConsumerWidget {
     }
 
     final api = ref.watch(absApiProvider);
-    if (api == null) {
+    final backend = ref.watch(activeBackendProvider);
+    if (api == null && backend == null) {
       return ConnectionIssueView.offline();
     }
 
@@ -59,7 +63,7 @@ class CollectionDetailView extends HookConsumerWidget {
         return const Center(child: YaabsaCircularProgressIndicator());
       }
       final error = details.error;
-      final missing = error is DioException && error.response?.statusCode == 404;
+      final missing = error is BackendNotFoundException || (error is DioException && error.response?.statusCode == 404);
       if (details.hasError && !missing) {
         if (!serverReachable) {
           return ConnectionIssueView.offline(
@@ -83,12 +87,16 @@ class CollectionDetailView extends HookConsumerWidget {
 
     final collectionItems = resolvedCollection.items ?? const [];
     final currentUser = ref.watch(currentUserProvider).value;
+    final capabilities = ref.watch(effectiveCapabilitiesProvider);
     ref.watch(userSettingsWatcherProvider);
     final managementPreferences = readServerManagementPreferences(ref, currentUser?.id);
     final collectionsManagementEnabled = managementPreferences.collectionsEnabled;
-    final hasCollectionManagementPermission = currentUser?.permissions.update ?? false;
-    final canEditCollection = hasCollectionManagementPermission && collectionsManagementEnabled;
-    final canDeleteCollection = hasCollectionManagementPermission && collectionsManagementEnabled;
+    final canManageCollection =
+        capabilities.backend.browse.supportsCollectionManagement &&
+        (api == null || capabilities.permissions.canUpdate) &&
+        collectionsManagementEnabled;
+    final canEditCollection = canManageCollection;
+    final canDeleteCollection = canManageCollection;
     final showShuffleButton =
         currentUser != null &&
         ref

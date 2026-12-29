@@ -154,7 +154,7 @@ void main() {
 
       expect(profiles, hasLength(1));
       expect(await db.getSmartDownloadSources(profiles.single.id), hasLength(2));
-      expect((await db.customSelect('PRAGMA user_version').getSingle()).data.values.single, 27);
+      expect((await db.customSelect('PRAGMA user_version').getSingle()).data.values.single, 29);
       if (version == 25) {
         final progress = (await db.getListeningDownloadProgress('existing-user')).single;
         expect(progress.listenedSeconds, 42);

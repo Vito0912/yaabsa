@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/search/search_provider_option.dart';
+import 'package:backend_abs/api/search/search_provider_option.dart';
 import 'package:yaabsa/components/settings/libraries/library_folder_list_editor.dart';
 import 'package:yaabsa/components/settings/libraries/library_upsert_form_controller.dart';
 import 'package:yaabsa/components/settings/libraries/library_upsert_form_helpers.dart';
@@ -20,7 +20,7 @@ class LibraryUpsertGeneralSection extends StatelessWidget {
 
   final LibraryUpsertFormController controller;
   final AsyncValue<List<SearchProviderOption>> providerOptionsAsync;
-  final Future<void> Function() onBrowseFolderPressed;
+  final Future<void> Function()? onBrowseFolderPressed;
 
   @override
   Widget build(BuildContext context) {

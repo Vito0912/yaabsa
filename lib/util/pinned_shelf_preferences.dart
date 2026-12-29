@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:yaabsa/api/json/value_parsers.dart';
+import 'package:backend_http/backend_http.dart';
 
 part 'pinned_shelf_preferences.freezed.dart';
 part 'pinned_shelf_preferences.g.dart';

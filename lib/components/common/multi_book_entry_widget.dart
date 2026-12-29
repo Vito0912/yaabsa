@@ -1,13 +1,17 @@
+import 'package:backend_core/backend_core.dart';
+
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library_items/series.dart';
-import 'package:yaabsa/api/list/collection.dart';
-import 'package:yaabsa/api/list/playlist.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/library_items/series.dart';
+import 'package:backend_abs/api/list/collection.dart';
+import 'package:backend_abs/api/list/playlist.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/components/common/additional_information_text.dart';
+import 'package:yaabsa/components/common/backend_cover_image.dart';
 import 'package:yaabsa/features/library/widgets/library_item_card.dart';
 import 'package:yaabsa/util/library_view_subtitles.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
@@ -23,6 +27,8 @@ class MultiBookEntryData {
     required this.bookItemIds,
     this.subtitle,
     this.totalBooks,
+    this.previewCovers,
+    this.artworkIcon = Icons.view_column_outlined,
   });
 
   final String id;
@@ -30,6 +36,47 @@ class MultiBookEntryData {
   final LibraryViewSubtitle? subtitle;
   final List<String> bookItemIds;
   final int? totalBooks;
+  final List<CoverAsset>? previewCovers;
+  final IconData artworkIcon;
+
+  factory MultiBookEntryData.fromMediaCollection(MediaCollection collection) {
+    return MultiBookEntryData(
+      id: collection.id,
+      title: collection.name,
+      bookItemIds: collection.previewItemIds,
+      previewCovers: collection.previewCovers,
+      subtitle: _descriptionSubtitle(collection.description),
+      totalBooks: collection.itemCount,
+      artworkIcon: Icons.collections_bookmark_outlined,
+    );
+  }
+
+  factory MultiBookEntryData.fromMediaPlaylist(MediaPlaylist playlist) {
+    return MultiBookEntryData(
+      id: playlist.id,
+      title: playlist.name,
+      bookItemIds: playlist.previewItemIds,
+      previewCovers: playlist.previewCovers,
+      subtitle: _descriptionSubtitle(playlist.description),
+      totalBooks: playlist.itemCount,
+      artworkIcon: Icons.playlist_play_rounded,
+    );
+  }
+
+  factory MultiBookEntryData.fromSeriesEntity(CatalogEntitySummary series) {
+    return MultiBookEntryData(
+      id: series.id,
+      title: series.name,
+      bookItemIds: series.previewItemIds,
+      previewCovers: series.previewCovers,
+      totalBooks: series.itemCount,
+    );
+  }
+
+  static LibraryViewSubtitle? _descriptionSubtitle(String? description) {
+    final text = description?.trim();
+    return text == null || text.isEmpty ? null : LibraryViewSubtitle.plain(text);
+  }
 
   factory MultiBookEntryData.fromSeries(Series series) {
     final bookIds = _dedupeItemIds([...?series.books?.map((book) => book.id), ...?series.libraryItemIds]);
@@ -56,6 +103,7 @@ class MultiBookEntryData {
       subtitle: description == null || description.isEmpty ? null : LibraryViewSubtitle.plain(description),
       bookItemIds: bookIds,
       totalBooks: itemCount ?? bookIds.length,
+      artworkIcon: Icons.playlist_play_rounded,
     );
   }
 
@@ -69,7 +117,8 @@ class MultiBookEntryData {
       title: collection.name,
       subtitle: description == null || description.isEmpty ? null : LibraryViewSubtitle.plain(description),
       bookItemIds: bookIds,
-      totalBooks: itemCount ?? bookIds.length,
+      totalBooks: collection.numBooks ?? itemCount ?? bookIds.length,
+      artworkIcon: Icons.collections_bookmark_outlined,
     );
   }
 
@@ -81,9 +130,8 @@ class MultiBookEntryData {
   }
 }
 
-class MultiBookEntryWidget extends StatelessWidget {
+class MultiBookEntryWidget extends ConsumerWidget {
   const MultiBookEntryWidget({
-    required this.api,
     required this.entry,
     super.key,
     this.onTap,
@@ -96,7 +144,6 @@ class MultiBookEntryWidget extends StatelessWidget {
     this.progress,
   });
 
-  final ABSApi api;
   final MultiBookEntryData entry;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
@@ -108,15 +155,21 @@ class MultiBookEntryWidget extends StatelessWidget {
   final double? progress;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final backend = ref.watch(activeBackendProvider);
     final previewBookIds = entry.previewBookIds(maxBooksToShow: maxBooksToShow);
+    final covers =
+        entry.previewCovers ??
+        previewBookIds.map((id) => backend?.resolveItemCover(id)).whereType<CoverAsset>().toList(growable: false);
+    final visibleCovers = covers.take(maxBooksToShow.clamp(1, _maxRenderedSeriesCovers)).toList(growable: false);
     final subtitle = _resolveSubtitle(context);
-    final hiddenBookCount = (entry.totalBookCount - previewBookIds.length).clamp(0, entry.totalBookCount);
+    final hiddenBookCount = (entry.totalBookCount - visibleCovers.length).clamp(0, entry.totalBookCount);
 
     return LibraryItemCard(
       cover: _StackedCovers(
-        api: api,
-        itemIds: previewBookIds,
+        covers: visibleCovers,
+        artworkIcon: entry.artworkIcon,
+        itemCount: entry.totalBookCount,
         hiddenBookCount: hiddenBookCount,
         compact: compact,
         squareCover: squareCover,
@@ -150,8 +203,9 @@ class MultiBookEntryWidget extends StatelessWidget {
 
 class _StackedCovers extends StatelessWidget {
   const _StackedCovers({
-    required this.api,
-    required this.itemIds,
+    required this.covers,
+    required this.artworkIcon,
+    required this.itemCount,
     required this.hiddenBookCount,
     required this.compact,
     required this.squareCover,
@@ -159,8 +213,9 @@ class _StackedCovers extends StatelessWidget {
     this.progress,
   });
 
-  final ABSApi api;
-  final List<String> itemIds;
+  final List<CoverAsset> covers;
+  final IconData artworkIcon;
+  final int itemCount;
   final int hiddenBookCount;
   final bool compact;
   final bool squareCover;
@@ -182,9 +237,8 @@ class _StackedCovers extends StatelessWidget {
 
   Widget _buildCoverStack(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final visibleIds = itemIds.take(_maxRenderedSeriesCovers).toList(growable: false);
 
-    if (visibleIds.isEmpty) {
+    if (covers.isEmpty) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(16),
         child: Stack(
@@ -195,7 +249,21 @@ class _StackedCovers extends StatelessWidget {
                 color: colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: Icon(Icons.menu_book_outlined, color: colorScheme.onSurfaceVariant, size: compact ? 34 : 42),
+              child: Icon(artworkIcon, color: colorScheme.onSurfaceVariant, size: compact ? 34 : 42),
+            ),
+            Positioned(
+              right: 8,
+              bottom: 10,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colorScheme.secondaryContainer,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  child: Text(context.l10n.bookCount(itemCount), style: Theme.of(context).textTheme.labelSmall),
+                ),
+              ),
             ),
             if (progress != null && progress! > 0)
               Positioned(
@@ -209,7 +277,7 @@ class _StackedCovers extends StatelessWidget {
       );
     }
 
-    if (visibleIds.length == 1) {
+    if (covers.length == 1) {
       return Stack(
         clipBehavior: Clip.none,
         children: [
@@ -219,7 +287,7 @@ class _StackedCovers extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  _SingleCoverWithBlur(api: api, itemId: visibleIds.first, compact: compact),
+                  _SingleCoverWithBlur(cover: covers.first, compact: compact),
                   if (progress != null && progress! > 0)
                     Positioned(
                       left: 0,
@@ -246,7 +314,7 @@ class _StackedCovers extends StatelessWidget {
         final width = constraints.maxWidth;
         final height = constraints.maxHeight;
 
-        final count = visibleIds.length;
+        final count = covers.length;
         final coverSize = math.min(width, height);
         final top = (height - coverSize) / 2;
         final defaultStep = coverSize * (compact ? 0.1 : 0.12);
@@ -270,11 +338,7 @@ class _StackedCovers extends StatelessWidget {
                         width: coverSize,
                         height: coverSize,
                         child: _CoverCard(
-                          child: api.getLibraryItemApi().getLibraryItemCover(
-                            visibleIds[i],
-                            width: coverSize,
-                            height: coverSize,
-                          ),
+                          child: _MultiBookCoverImage(cover: covers[i], width: coverSize, height: coverSize),
                         ),
                       ),
                     if (progress != null && progress! > 0)
@@ -302,10 +366,9 @@ class _StackedCovers extends StatelessWidget {
 }
 
 class _SingleCoverWithBlur extends StatelessWidget {
-  const _SingleCoverWithBlur({required this.api, required this.itemId, required this.compact});
+  const _SingleCoverWithBlur({required this.cover, required this.compact});
 
-  final ABSApi api;
-  final String itemId;
+  final CoverAsset cover;
   final bool compact;
 
   @override
@@ -321,9 +384,18 @@ class _SingleCoverWithBlur extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              ImageFiltered(
-                imageFilter: ImageFilter.blur(sigmaX: compact ? 10 : 14, sigmaY: compact ? 10 : 14),
-                child: api.getLibraryItemApi().getLibraryItemCover(itemId, width: width, height: height),
+              RepaintBoundary(
+                child: ImageFiltered(
+                  imageFilter: ImageFilter.blur(sigmaX: compact ? 10 : 14, sigmaY: compact ? 10 : 14),
+                  child: BackendCoverImage(
+                    cover: cover,
+                    width: width.isFinite ? width : null,
+                    height: height.isFinite ? height : null,
+                    requestWidth: 48,
+                    requestHeight: 48,
+                    borderRadius: 0,
+                  ),
+                ),
               ),
               DecoratedBox(
                 decoration: BoxDecoration(
@@ -345,11 +417,7 @@ class _SingleCoverWithBlur extends StatelessWidget {
                   width: foregroundSize,
                   height: foregroundSize,
                   child: _CoverCard(
-                    child: api.getLibraryItemApi().getLibraryItemCover(
-                      itemId,
-                      width: foregroundSize,
-                      height: foregroundSize,
-                    ),
+                    child: _MultiBookCoverImage(cover: cover, width: foregroundSize, height: foregroundSize),
                   ),
                 ),
               ),
@@ -357,6 +425,29 @@ class _SingleCoverWithBlur extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _MultiBookCoverImage extends StatelessWidget {
+  const _MultiBookCoverImage({required this.cover, required this.width, required this.height});
+
+  final CoverAsset cover;
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final reqWidth = width.isFinite && width > 0 ? width.round() : null;
+    final reqHeight = height.isFinite && height > 0 ? height.round() : null;
+
+    return BackendCoverImage(
+      cover: cover,
+      width: width.isFinite ? width : null,
+      height: height.isFinite ? height : null,
+      requestWidth: reqWidth,
+      requestHeight: reqHeight,
+      borderRadius: 0,
     );
   }
 }

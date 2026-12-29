@@ -1,7 +1,8 @@
-import 'package:yaabsa/api/library_items/audio_track.dart';
-import 'package:yaabsa/api/library_items/playback_session.dart';
-import 'package:yaabsa/api/library_items/request/play_library_item_request.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_core/backend_core.dart' show MediaBackend, PlaybackStartRequest, PreferredPlayMode;
+import 'package:backend_abs/api/library_items/audio_track.dart';
+import 'package:backend_abs/api/library_items/playback_session.dart';
+import 'package:backend_abs/api/library_items/request/play_library_item_request.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
 import 'package:yaabsa/models/internal_media.dart';
 import 'package:yaabsa/util/cast/cast_backend.dart';
 import 'package:yaabsa/util/globals.dart' show appName;
@@ -15,6 +16,7 @@ Future<CastMedia> resolveCastMedia({
   required Duration position,
   required bool autoPlay,
   required ABSApi? api,
+  MediaBackend? backend,
   required Map<String, String> headers,
   required List<String> supportedMimeTypes,
   required String castDeviceId,
@@ -44,19 +46,65 @@ Future<CastMedia> resolveCastMedia({
   }
 
   final uri = Uri.tryParse(track.url ?? '');
+  final resolvedCover = media.coverAsset?.resolvedUri(width: 640, height: 640) ?? media.cover;
   if (!forceTranscode && uri != null && isCastHttpUri(uri) && _supportsMimeType(track.mimeType, supportedMimeTypes)) {
+    final castToken = await _mintCastTokenIfSupported(backend: backend, api: api, itemId: media.itemId);
+    final tokenizedUri = _appendQueryToken(uri, castToken);
+    final tokenizedCover = resolvedCover != null && isCastHttpUri(resolvedCover)
+        ? _appendQueryToken(resolvedCover, castToken)
+        : null;
+    final effectiveHeaders = castToken != null ? const <String, String>{} : headers;
     return CastMedia(
       contentId: media.id,
-      uri: uri,
+      uri: tokenizedUri,
       mimeType: track.mimeType.isEmpty ? 'audio/mpeg' : track.mimeType,
       title: media.title,
       subtitle: media.author ?? media.subtitle,
-      cover: media.cover != null && isCastHttpUri(media.cover!) ? media.cover : null,
+      cover: tokenizedCover,
       duration: Duration(milliseconds: (track.duration * 1000).round()),
       position: position - media.startDurationForTrack(trackIndex),
       trackOffset: media.startDurationForTrack(trackIndex),
       autoPlay: autoPlay,
-      headers: headers,
+      headers: effectiveHeaders,
+    );
+  }
+
+  if (api == null && backend != null) {
+    final castToken = await _mintCastTokenIfSupported(backend: backend, api: api, itemId: media.itemId);
+    final handle = await backend.playback.startPlayback(
+      PlaybackStartRequest(
+        itemId: media.itemId,
+        episodeId: media.episodeId,
+        preferredPlayMode: forceTranscode ? PreferredPlayMode.transcode : PreferredPlayMode.directPlay,
+        supportedMimeTypes: supportedMimeTypes,
+        deviceDisplayName: '$appName cast',
+      ),
+    );
+    final selectedTrack = trackIndex < handle.tracks.length ? handle.tracks[trackIndex] : handle.tracks.firstOrNull;
+    final streamUri = selectedTrack == null ? null : Uri.tryParse(selectedTrack.streamUri);
+    if (selectedTrack == null || streamUri == null || !isCastHttpUri(streamUri)) {
+      throw StateError(currentAppLocalizations().errorCastStreamUnavailable);
+    }
+
+    final tokenizedStreamUri = _appendQueryToken(streamUri, castToken);
+    final coverUri = handle.cover?.resolvedUri(width: 640, height: 640) ?? resolvedCover;
+    final tokenizedCover = coverUri != null && isCastHttpUri(coverUri) ? _appendQueryToken(coverUri, castToken) : null;
+    final effectiveHeaders = castToken != null
+        ? const <String, String>{}
+        : <String, String>{...headers, ...selectedTrack.headers};
+    return CastMedia(
+      contentId: media.id,
+      uri: tokenizedStreamUri,
+      mimeType: selectedTrack.mimeType?.isNotEmpty == true ? selectedTrack.mimeType! : 'audio/mpeg',
+      title: handle.title ?? media.title,
+      subtitle: handle.author ?? media.author ?? media.subtitle,
+      cover: tokenizedCover,
+      duration: Duration(milliseconds: (selectedTrack.durationSeconds * 1000).round()),
+      position: position - Duration(milliseconds: (selectedTrack.startOffsetSeconds * 1000).round()),
+      trackOffset: Duration(milliseconds: (selectedTrack.startOffsetSeconds * 1000).round()),
+      autoPlay: autoPlay,
+      headers: effectiveHeaders,
+      release: handle.isStatefulServerSession ? () => backend.playback.closePlayback(handle) : null,
     );
   }
 
@@ -180,4 +228,38 @@ bool _supportsMimeType(String mimeType, List<String> supportedMimeTypes) {
 
 bool isCastHttpUri(Uri uri) {
   return (uri.scheme == 'http' || uri.scheme == 'https') && uri.host.isNotEmpty;
+}
+
+Future<String?> _mintCastTokenIfSupported({
+  required MediaBackend? backend,
+  required ABSApi? api,
+  required String itemId,
+}) async {
+  if (api != null || backend == null) {
+    return null;
+  }
+
+  final castTokenService = backend.castTokens;
+  if (castTokenService == null || !backend.capabilities.playback.supportsCastTokens) {
+    return null;
+  }
+
+  try {
+    final castToken = await castTokenService.mintCastToken(itemId);
+    final token = castToken.token.trim();
+    return token.isEmpty ? null : token;
+  } catch (error) {
+    logger('Unable to mint cast token: $error', tag: 'Casting', level: InfoLevel.warning);
+    return null;
+  }
+}
+
+Uri _appendQueryToken(Uri uri, String? token) {
+  if (token == null || token.isEmpty) {
+    return uri;
+  }
+
+  final nextParams = Map<String, String>.from(uri.queryParameters);
+  nextParams['token'] = token;
+  return uri.replace(queryParameters: nextParams);
 }

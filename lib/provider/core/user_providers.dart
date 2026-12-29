@@ -1,12 +1,16 @@
 import 'dart:async';
 
+import 'package:backend_core/backend_core.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show Provider;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:yaabsa/api/me/user.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
-import 'package:yaabsa/api/routes/interceptors/bearer_auth_interceptor.dart';
-import 'package:yaabsa/api/routes/interceptors/o_auth_interceptor.dart';
+import 'package:backend_abs/api/me/user.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
+import 'package:backend_abs/api/routes/interceptors/bearer_auth_interceptor.dart';
+import 'package:backend_abs/api/routes/interceptors/o_auth_interceptor.dart';
+import 'package:yaabsa/backend/account_record.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
+import 'package:yaabsa/backend/backend_registry.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/database/auth_secret_store.dart';
 import 'package:yaabsa/database/settings_manager.dart';
@@ -160,6 +164,13 @@ Future<User?> _refreshCurrentUserFromServer({required AppDatabase db, required U
   }
 
   final currentToken = user.preferredAuthToken;
+  final rawBackendType = await db.getStoredUserBackendType(user.id);
+  final backendType = BackendTypeId(rawBackendType);
+
+  if (!backendType.isAbs) {
+    return _refreshNonAbsAccountFromServer(db: db, user: user, backendType: backendType, bearerToken: currentToken);
+  }
+
   final hasRefresh = nonEmptyAuthSecret(user.refreshToken) != null;
   if (currentToken == null && !hasRefresh) {
     await _handleAuthFailed(user.id, 'missingCredentials');
@@ -255,6 +266,69 @@ Future<User?> _refreshCurrentUserFromServer({required AppDatabase db, required U
   }
 }
 
+Future<User?> _refreshNonAbsAccountFromServer({
+  required AppDatabase db,
+  required User user,
+  required BackendTypeId backendType,
+  required String? bearerToken,
+}) async {
+  if (bearerToken == null || bearerToken.trim().isEmpty) {
+    await _handleAuthFailed(user.id, 'missingCredentials');
+    return null;
+  }
+
+  final registry = containerRef.read(backendRegistryProvider);
+  final descriptor = registry.descriptorFor(backendType);
+  if (descriptor == null) {
+    return null;
+  }
+
+  final dio = createNativeDio(
+    options: BaseOptions(
+      baseUrl: user.server!.url,
+      headers: user.server!.headers,
+      connectTimeout: BackendRegistry.connectTimeoutFor(backendType),
+      receiveTimeout: const Duration(seconds: 15),
+    ),
+  );
+
+  final account = LocalAccountRecord.fromStoredUser(user: user, rawBackendType: backendType.value);
+
+  MediaBackend? backend;
+  try {
+    backend = registry.createBackend(account: account, dio: dio, authToken: bearerToken);
+    final profile = await backend.auth.fetchCurrentAccount();
+    final updatedUser = user.copyWith(
+      username: profile.username.isEmpty ? user.username : profile.username,
+      email: profile.email ?? user.email,
+      type: profile.role ?? user.type,
+      isActive: profile.isActive,
+    );
+    await db.updateStoredUserMetadata(updatedUser);
+    return updatedUser;
+  } on BackendUnauthorizedException {
+    await _handleAuthFailed(user.id, 'sessionExpired');
+    return null;
+  } catch (e, s) {
+    logger(
+      'Error refreshing ${backendType.value} account user=${user.id}: ${e.runtimeType}\n$s',
+      tag: 'currentUserProvider',
+      level: InfoLevel.warning,
+    );
+    return null;
+  } finally {
+    if (backend != null) {
+      await backend.dispose();
+    } else {
+      dio.close(force: true);
+    }
+  }
+}
+
+Future<void> handleBackendAuthFailed(String userId, String reason) {
+  return _handleAuthFailed(userId, reason);
+}
+
 Future<void> _handleAuthFailed(String userId, String reason) async {
   final db = containerRef.read(appDatabaseProvider);
   AuthRefreshInterceptor.bumpSessionRevision(userId);
@@ -278,6 +352,9 @@ Future<void> _handleAuthFailed(String userId, String reason) async {
   containerRef.invalidate(activeUserReauthenticationReasonProvider);
   containerRef.invalidate(activeUserAuthSessionProvider);
   containerRef.invalidate(absApiProvider);
+  containerRef.invalidate(activeAccountProvider);
+  containerRef.invalidate(activeBackendProvider);
+  containerRef.invalidate(effectiveCapabilitiesProvider);
   containerRef.invalidate(currentUserProvider);
   invalidateUserScopedProviders(containerRef);
 
@@ -290,6 +367,14 @@ Future<void> _handleAuthFailed(String userId, String reason) async {
 Stream<List<User>> allStoredUsers(Ref ref) {
   final db = ref.watch(appDatabaseProvider);
   return db.watchAllStoredUsers();
+}
+
+@Riverpod(keepAlive: true)
+Future<Map<String, String>> storedUserBackendTypes(Ref ref) async {
+  ref.watch(allStoredUsersProvider);
+  final db = ref.watch(appDatabaseProvider);
+  final rows = await db.getAllStoredUserRows();
+  return <String, String>{for (final row in rows) row.id: row.backendType};
 }
 
 class CacheStartupSettings {
@@ -336,6 +421,11 @@ ABSApi? absApi(Ref ref) {
     return null;
   }
 
+  final activeAccount = ref.watch(activeAccountProvider).value;
+  if (activeAccount != null && activeAccount.localAccountId == currentUser.id && !activeAccount.backendType.isAbs) {
+    return null;
+  }
+
   final token = currentUser.preferredAuthToken;
   if (token == null) {
     return null;
@@ -364,7 +454,7 @@ ABSApi? absApi(Ref ref) {
       oAuthInterceptor: oauthInterceptor,
       onAuthFailed: _handleAuthFailed,
     ),
-    ABSInterceptor(containerRef),
+    ABSInterceptor(containerRef, ownerUserId: currentUser.id),
   ];
 
   final api = ABSApi(

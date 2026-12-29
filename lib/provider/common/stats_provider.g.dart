@@ -40,7 +40,7 @@ final class ListeningStatsProvider
   }
 }
 
-String _$listeningStatsHash() => r'5361356c247ff4b678138d662ad55264ba67185d';
+String _$listeningStatsHash() => r'55c25bd6a32f8ed785c1c45fc7e2e2b038bff690';
 
 @ProviderFor(yearInReviewStats)
 final yearInReviewStatsProvider = YearInReviewStatsFamily._();
@@ -89,7 +89,7 @@ final class YearInReviewStatsProvider
   }
 }
 
-String _$yearInReviewStatsHash() => r'2a75cbb2e3621010da5f506518d8b379dd64ae1d';
+String _$yearInReviewStatsHash() => r'd46513a135b7987f3d3df008e03d6c518990daa8';
 
 final class YearInReviewStatsFamily extends $Family with $FunctionalFamilyOverride<FutureOr<YearInReviewStats?>, int> {
   YearInReviewStatsFamily._()
@@ -145,6 +145,49 @@ final class ListeningActivityStatsProvider
 
 String _$listeningActivityStatsHash() => r'114f17e1bcc92cae08f75f75eebaaacf4b637122';
 
+@ProviderFor(ListeningGoalNotifier)
+final listeningGoalProvider = ListeningGoalNotifierProvider._();
+
+final class ListeningGoalNotifierProvider extends $AsyncNotifierProvider<ListeningGoalNotifier, ListeningGoalStatus?> {
+  ListeningGoalNotifierProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'listeningGoalProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$listeningGoalNotifierHash();
+
+  @$internal
+  @override
+  ListeningGoalNotifier create() => ListeningGoalNotifier();
+}
+
+String _$listeningGoalNotifierHash() => r'69d5323ee11bb64f93be9b5d444cc6871e5a456e';
+
+abstract class _$ListeningGoalNotifier extends $AsyncNotifier<ListeningGoalStatus?> {
+  FutureOr<ListeningGoalStatus?> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<AsyncValue<ListeningGoalStatus?>, ListeningGoalStatus?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<ListeningGoalStatus?>, ListeningGoalStatus?>,
+              AsyncValue<ListeningGoalStatus?>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(AdvancedListeningAnalytics)
 final advancedListeningAnalyticsProvider = AdvancedListeningAnalyticsProvider._();
 
@@ -177,7 +220,7 @@ final class AdvancedListeningAnalyticsProvider
   }
 }
 
-String _$advancedListeningAnalyticsHash() => r'fc96d19d93b4eb5c0d819305f6b18ccb6ef3bda9';
+String _$advancedListeningAnalyticsHash() => r'465e5db757bb39e800baecfad1c40b9b364b173f';
 
 abstract class _$AdvancedListeningAnalytics extends $Notifier<AdvancedListeningAnalyticsState> {
   AdvancedListeningAnalyticsState build();

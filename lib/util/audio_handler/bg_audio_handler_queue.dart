@@ -49,12 +49,7 @@ extension _BGAudioHandlerQueue on BGAudioHandler {
       return false;
     }
 
-    var targetIndex = newIndex;
-    if (targetIndex > oldIndex) {
-      targetIndex -= 1;
-    }
-
-    if (targetIndex < 0 || targetIndex >= queueList.length) {
+    if (newIndex < 0 || newIndex >= queueList.length || newIndex == oldIndex) {
       return false;
     }
 
@@ -63,7 +58,7 @@ extension _BGAudioHandlerQueue on BGAudioHandler {
     final pinned = moved.autoQueued
         ? PlayerQueueEntry(id: moved.id, item: moved.item, displayInfo: moved.displayInfo, autoQueuePage: null)
         : moved;
-    nextQueue.insert(targetIndex, pinned);
+    nextQueue.insert(newIndex, pinned);
     if (moved.autoQueued) {
       _autoQueueSuppressedReferences.remove(
         _queueItemReferenceKey(itemId: moved.item.itemId, episodeId: moved.item.episodeId),

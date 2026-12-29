@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yaabsa/api/me/server_settings.dart';
+import 'package:backend_abs/api/me/server_settings.dart';
+import 'package:backend_core/backend_core.dart' show BackendLibraryAccess;
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/components/common/inputs/string_chip_list_input.dart';
+import 'package:yaabsa/components/settings/backend_server_config_view.dart';
 import 'package:yaabsa/components/settings/settings_dropdown.dart';
 import 'package:yaabsa/components/settings/settings_navigation_section.dart';
 import 'package:yaabsa/components/settings/settings_switch_tile.dart';
@@ -359,6 +362,22 @@ class _AdminServerConfigurationViewState extends ConsumerState<AdminServerConfig
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final api = ref.watch(absApiProvider);
+    if (api == null) {
+      final backend = ref.watch(activeBackendProvider);
+      final configService = backend?.serverConfig;
+      if (configService != null) {
+        final libraries = backend?.libraries;
+        return BackendServerConfigView(
+          key: ObjectKey(configService),
+          configService: configService,
+          accessService: libraries is BackendLibraryAccess ? libraries as BackendLibraryAccess : null,
+        );
+      }
+
+      return Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 0), child: Text(l10n.errorNoActiveApiClient));
+    }
+
     final currentUserAsync = ref.watch(currentUserProvider);
 
     return currentUserAsync.when(

@@ -1,9 +1,13 @@
-import 'package:yaabsa/api/library/author_details.dart';
+import 'package:backend_core/backend_core.dart' show AuthorSortField, CoverAsset, MediaBackend;
+import 'package:backend_abs/api/library/author_details.dart';
 import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:yaabsa/api/library/library_author.dart';
-import 'package:yaabsa/api/library/request/library_author_sort.dart';
-import 'package:yaabsa/api/library/request/library_items_request.dart';
+import 'package:backend_abs/api/library/library_author.dart';
+import 'package:backend_abs/api/library/request/library_author_sort.dart';
+import 'package:backend_abs/api/library/request/library_items_request.dart';
+import 'package:yaabsa/backend/backend_model_adapters.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
+import 'package:yaabsa/provider/common/library_provider.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/provider/common/library_item_events.dart';
 import 'package:yaabsa/util/library_item_mutation_helpers.dart';
@@ -18,6 +22,7 @@ const String defaultAuthorDetailsInclude = 'items,series';
 class LibraryAuthorsState {
   const LibraryAuthorsState({
     this.items = const <LibraryAuthor>[],
+    this.authorImages = const <String, CoverAsset>{},
     required this.currentPage,
     required this.hasNextPage,
     required this.libraryId,
@@ -31,6 +36,7 @@ class LibraryAuthorsState {
   });
 
   final List<LibraryAuthor> items;
+  final Map<String, CoverAsset> authorImages;
   final int currentPage;
   final bool hasNextPage;
   final String libraryId;
@@ -44,6 +50,7 @@ class LibraryAuthorsState {
 
   LibraryAuthorsState copyWith({
     List<LibraryAuthor>? items,
+    Map<String, CoverAsset>? authorImages,
     int? currentPage,
     bool? hasNextPage,
     String? libraryId,
@@ -57,6 +64,7 @@ class LibraryAuthorsState {
   }) {
     return LibraryAuthorsState(
       items: items ?? this.items,
+      authorImages: authorImages ?? this.authorImages,
       currentPage: currentPage ?? this.currentPage,
       hasNextPage: hasNextPage ?? this.hasNextPage,
       libraryId: libraryId ?? this.libraryId,
@@ -83,11 +91,61 @@ class LibraryAuthorsNotifier extends _$LibraryAuthorsNotifier {
     bool forceServer = false,
   }) async {
     final absApi = ref.read(absApiProvider);
-    if (absApi == null) {
-      throw Exception('User not authenticated or API not available.');
+    final currentVal = state.asData?.value;
+    final catalog = ref.read(activeBackendProvider)?.catalogEntities;
+    if (catalog != null) {
+      final resolvedSort = sort ?? currentVal?.sort;
+      final sortField = switch (resolvedSort) {
+        'name' => AuthorSortField.nameFirstLast,
+        'lastFirst' => AuthorSortField.nameLastFirst,
+        'numBooks' => AuthorSortField.itemCount,
+        'addedAt' => AuthorSortField.addedAt,
+        'updatedAt' => AuthorSortField.updatedAt,
+        _ => null,
+      };
+      final pageResult = await catalog.listAuthors(
+        libraryId,
+        page: page,
+        limit: _authorsPerPage,
+        sort: sortField,
+        descending: (desc ?? currentVal?.desc) == 1,
+        forceRefresh: forceServer,
+      );
+      final fetchedAuthors = pageResult.items
+          .map((author) => author.toLegacyAuthor(libraryId: libraryId))
+          .where((author) => author.id.trim().isNotEmpty && author.name.trim().isNotEmpty)
+          .toList(growable: false);
+      final fetchedImages = <String, CoverAsset>{};
+      for (final author in pageResult.items) {
+        if (author.image != null && author.id.trim().isNotEmpty) {
+          fetchedImages[author.id] = author.image!;
+        }
+      }
+      final newItems = page == 0
+          ? fetchedAuthors
+          : <LibraryAuthor>[...(currentVal?.items ?? const <LibraryAuthor>[]), ...fetchedAuthors];
+      final newImages = page == 0
+          ? fetchedImages
+          : <String, CoverAsset>{...(currentVal?.authorImages ?? const <String, CoverAsset>{}), ...fetchedImages};
+
+      return LibraryAuthorsState(
+        items: newItems,
+        authorImages: newImages,
+        currentPage: page,
+        hasNextPage: pageResult.hasMore,
+        libraryId: libraryId,
+        sort: sort ?? currentVal?.sort,
+        desc: desc ?? currentVal?.desc,
+        include: include ?? currentVal?.include,
+        totalItems: pageResult.totalCount ?? newItems.length,
+        isLoadingNextPage: false,
+      );
     }
 
-    final currentVal = state.asData?.value;
+    if (absApi == null) {
+      throw StateError('Author catalog unavailable.');
+    }
+
     final request = LibraryItemsRequest(
       limit: _authorsPerPage,
       page: page,
@@ -305,6 +363,10 @@ class LibraryAuthorsNotifier extends _$LibraryAuthorsNotifier {
 
 @riverpod
 class LibraryAuthorDetails extends _$LibraryAuthorDetails {
+  CoverAsset? _resolvedImage;
+
+  CoverAsset? get resolvedImage => _resolvedImage;
+
   @override
   Future<AuthorDetails> build(String authorId) async {
     final absApi = ref.watch(absApiProvider);
@@ -316,9 +378,17 @@ class LibraryAuthorDetails extends _$LibraryAuthorDetails {
     });
 
     if (absApi == null) {
-      throw Exception('User not authenticated or API not available.');
+      final backend = ref.watch(activeBackendProvider);
+      final libraryId = ref.watch(selectedLibraryProvider)?.id;
+      return _fetchBackendAuthorDetails(
+        backend: backend,
+        libraryId: libraryId,
+        authorId: authorId,
+        forceRefresh: false,
+      );
     }
 
+    _resolvedImage = null;
     final response = await absApi.getLibraryApi().getAuthorById(authorId, include: defaultAuthorDetailsInclude);
     final data = response.data;
     if (data == null) {
@@ -326,5 +396,70 @@ class LibraryAuthorDetails extends _$LibraryAuthorDetails {
     }
 
     return data;
+  }
+
+  Future<AuthorDetails> _fetchBackendAuthorDetails({
+    required MediaBackend? backend,
+    required String? libraryId,
+    required String authorId,
+    required bool forceRefresh,
+  }) async {
+    if (backend == null || libraryId == null) {
+      throw Exception('User not authenticated or API not available.');
+    }
+
+    final authorDetailsService = backend.authorDetails;
+    if (authorDetailsService == null) {
+      throw StateError('Author details service unavailable.');
+    }
+
+    final detail = await authorDetailsService.getAuthorDetail(libraryId, authorId, forceRefresh: forceRefresh);
+    final summary = detail.summary;
+    _resolvedImage = summary.image;
+    final legacyItems = detail.items.map((item) => item.toLegacyLibraryItem()).toList(growable: false);
+    final legacySeries = detail.seriesGroups
+        .map(
+          (group) => AuthorSeriesGroup(
+            id: group.id,
+            name: group.name,
+            items: group.items.map((item) => item.toLegacyLibraryItem()).toList(growable: false),
+          ),
+        )
+        .toList(growable: false);
+
+    final resolvedName = summary.name.trim().isNotEmpty ? summary.name : authorId;
+
+    return AuthorDetails(
+      id: summary.id.trim().isNotEmpty ? summary.id : authorId,
+      name: resolvedName,
+      description: summary.description,
+      imagePath: summary.image?.uri,
+      libraryId: libraryId,
+      addedAt: summary.addedAtEpochMs ?? 0,
+      updatedAt: summary.updatedAtEpochMs ?? 0,
+      series: legacySeries,
+      libraryItems: legacyItems,
+      totalDurationSeconds: summary.totalDurationSeconds,
+    );
+  }
+
+  Future<void> refresh({bool forceRefresh = true}) async {
+    final absApi = ref.read(absApiProvider);
+    if (absApi == null) {
+      final backend = ref.read(activeBackendProvider);
+      final libraryId = ref.read(selectedLibraryProvider)?.id;
+      state = await AsyncValue.guard(
+        () => _fetchBackendAuthorDetails(
+          backend: backend,
+          libraryId: libraryId,
+          authorId: authorId,
+          forceRefresh: forceRefresh,
+        ),
+      );
+      return;
+    }
+
+    ref.invalidateSelf();
+    await future;
   }
 }

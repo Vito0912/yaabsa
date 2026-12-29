@@ -1,13 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:html/parser.dart' as html_parser;
-import 'package:yaabsa/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
 import 'package:yaabsa/util/l10n.dart';
 
 class ItemDescription extends StatefulWidget {
-  const ItemDescription({super.key, required this.item, this.useCard = true, this.initiallyExpanded = false});
+  const ItemDescription({
+    super.key,
+    required this.item,
+    this.descriptionOverride,
+    this.useCard = true,
+    this.initiallyExpanded = false,
+  });
 
   final LibraryItem item;
+  final String? descriptionOverride;
   final bool useCard;
   final bool initiallyExpanded;
 
@@ -16,37 +23,112 @@ class ItemDescription extends StatefulWidget {
 }
 
 class _ItemDescriptionState extends State<ItemDescription> {
+  static final RegExp _richHtmlPattern = RegExp(r'<(a|img|ul|ol|table)\b', caseSensitive: false);
+
   late bool _expanded = widget.initiallyExpanded;
+  String? _cachedSourceDescription;
+  bool _cachedIsPlainText = false;
+  String _cachedPreview = '';
+  bool _cachedHasRichHtml = false;
+
+  double? _lastMeasuredWidth;
+  TextScaler? _lastMeasuredTextScaler;
+  double? _lastMeasuredFontSize;
+  bool _lastDidExceedMaxLines = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncDescriptionCache();
+  }
+
+  @override
+  void didUpdateWidget(covariant ItemDescription oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncDescriptionCache();
+  }
+
+  void _syncDescriptionCache() {
+    final description = widget.descriptionOverride ?? widget.item.media?.bookMedia?.metadata.description;
+    final isPlainText = widget.descriptionOverride != null;
+    if (description == _cachedSourceDescription && isPlainText == _cachedIsPlainText) {
+      return;
+    }
+
+    _cachedSourceDescription = description;
+    _cachedIsPlainText = isPlainText;
+    if (description == null || description.trim().isEmpty) {
+      _cachedPreview = '';
+      _cachedHasRichHtml = false;
+    } else {
+      _cachedPreview = isPlainText ? description : _plainTextPreview(description);
+      _cachedHasRichHtml = !isPlainText && _richHtmlPattern.hasMatch(description);
+    }
+
+    _lastMeasuredWidth = null;
+    _lastMeasuredTextScaler = null;
+    _lastMeasuredFontSize = null;
+    _lastDidExceedMaxLines = false;
+  }
+
+  bool _didExceedMaxLines({
+    required BuildContext context,
+    required double maxWidth,
+    required TextStyle? previewStyle,
+    required TextScaler textScaler,
+  }) {
+    final fontSize = previewStyle?.fontSize;
+    if (_lastMeasuredWidth == maxWidth && _lastMeasuredTextScaler == textScaler && _lastMeasuredFontSize == fontSize) {
+      return _lastDidExceedMaxLines;
+    }
+
+    final painter = TextPainter(
+      text: TextSpan(text: _cachedPreview, style: previewStyle),
+      textDirection: Directionality.of(context),
+      textScaler: textScaler,
+      maxLines: 3,
+    )..layout(maxWidth: maxWidth);
+    final didExceed = painter.didExceedMaxLines;
+    painter.dispose();
+
+    _lastMeasuredWidth = maxWidth;
+    _lastMeasuredTextScaler = textScaler;
+    _lastMeasuredFontSize = fontSize;
+    _lastDidExceedMaxLines = didExceed;
+    return didExceed;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final description = widget.item.media?.bookMedia?.metadata.description;
+    final description = _cachedSourceDescription;
 
     if (description != null && description.trim().isNotEmpty) {
-      final preview = _plainTextPreview(description);
+      final isPlainText = _cachedIsPlainText;
+      final preview = _cachedPreview;
 
       final content = Padding(
         padding: const EdgeInsets.all(12),
         child: LayoutBuilder(
           builder: (context, constraints) {
             final previewStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.4);
-            final painter = TextPainter(
-              text: TextSpan(text: preview, style: previewStyle),
-              textDirection: Directionality.of(context),
-              textScaler: MediaQuery.textScalerOf(context),
-              maxLines: 3,
-            )..layout(maxWidth: constraints.maxWidth);
-            final canExpand =
-                painter.didExceedMaxLines ||
-                RegExp(r'<(a|img|ul|ol|table)\b', caseSensitive: false).hasMatch(description);
-            painter.dispose();
+            final textScaler = MediaQuery.textScalerOf(context);
+            final canExpand = _expanded || _cachedHasRichHtml
+                ? true
+                : _didExceedMaxLines(
+                    context: context,
+                    maxWidth: constraints.maxWidth,
+                    previewStyle: previewStyle,
+                    textScaler: textScaler,
+                  );
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(context.l10n.headingAboutThisBook, style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
-                if (_expanded)
+                if (_expanded && isPlainText)
+                  SelectionArea(child: Text(description, style: previewStyle))
+                else if (_expanded)
                   SelectionArea(
                     child: HtmlWidget(
                       description,

@@ -39,7 +39,7 @@ class WearPlayerScreen extends StatelessWidget {
           );
         }
 
-        final coverUri = snapshot.data?.artUri ?? media.cover;
+        final coverUri = snapshot.data?.artUri ?? media.playbackCoverUri;
         const actions = WearPlayerActions();
         return WearPlayerPager(
           key: ValueKey((media.itemId, media.episodeId)),

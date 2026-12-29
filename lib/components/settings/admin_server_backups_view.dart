@@ -6,9 +6,12 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:yaabsa/api/admin/admin_backup.dart';
-import 'package:yaabsa/api/admin/update_backup_path_request.dart';
-import 'package:yaabsa/api/me/server_settings.dart';
+import 'package:backend_abs/api/admin/admin_backup.dart';
+import 'package:backend_abs/api/admin/update_backup_path_request.dart';
+import 'package:backend_abs/api/me/server_settings.dart';
+import 'package:backend_core/backend_core.dart'
+    show BackendException, BackendLibraryAccess, BackendServerBackupsService, LibraryAccess, ServerBackup;
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/components/common/list_management_dialogs.dart';
 import 'package:yaabsa/components/settings/backups/admin_backup_settings_panel.dart';
 import 'package:yaabsa/components/settings/backups/admin_backup_table.dart';
@@ -16,6 +19,30 @@ import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/screens/main/stats/stats_formatters.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
 import 'package:yaabsa/util/l10n.dart';
+
+DateTime? _backupDateTime(ServerBackup backup) {
+  final epochMs = backup.createdAtEpochMs;
+  if (epochMs == null || epochMs <= 0) {
+    return null;
+  }
+
+  return DateTime.fromMillisecondsSinceEpoch(epochMs);
+}
+
+List<ServerBackup> _sortedBackups(List<ServerBackup> backups) {
+  final sorted = List<ServerBackup>.from(backups);
+  sorted.sort((left, right) {
+    final leftCreatedAt = left.createdAtEpochMs ?? 0;
+    final rightCreatedAt = right.createdAtEpochMs ?? 0;
+    final byCreatedAt = rightCreatedAt.compareTo(leftCreatedAt);
+    if (byCreatedAt != 0) {
+      return byCreatedAt;
+    }
+
+    return left.id.compareTo(right.id);
+  });
+  return sorted;
+}
 
 class AdminServerBackupsView extends ConsumerStatefulWidget {
   const AdminServerBackupsView({super.key});
@@ -57,7 +84,7 @@ class _AdminServerBackupsViewState extends ConsumerState<AdminServerBackupsView>
   String? _maxBackupSizeError;
 
   final Set<String> _busyBackupIds = <String>{};
-  List<AdminBackup> _backups = const <AdminBackup>[];
+  List<ServerBackup> _backups = const <ServerBackup>[];
   double _topContentHeight = 0;
 
   @override
@@ -107,19 +134,16 @@ class _AdminServerBackupsViewState extends ConsumerState<AdminServerBackupsView>
     return fallback;
   }
 
-  List<AdminBackup> _sortedBackups(List<AdminBackup> backups) {
-    final sorted = List<AdminBackup>.from(backups);
-    sorted.sort((left, right) {
-      final leftCreatedAt = left.createdAt ?? 0;
-      final rightCreatedAt = right.createdAt ?? 0;
-      final byCreatedAt = rightCreatedAt.compareTo(leftCreatedAt);
-      if (byCreatedAt != 0) {
-        return byCreatedAt;
-      }
-
-      return left.id.compareTo(right.id);
-    });
-    return sorted;
+  ServerBackup _toServerBackup(AdminBackup backup) {
+    return ServerBackup(
+      id: backup.id,
+      filename: backup.filename,
+      path: backup.fullPath ?? backup.path,
+      sizeBytes: backup.fileSize,
+      createdAtEpochMs: backup.createdAt,
+      serverVersion: backup.serverVersion,
+      canRestore: backup.canRestore,
+    );
   }
 
   void _applyServerBackupSettings(ServerSettings settings) {
@@ -172,7 +196,7 @@ class _AdminServerBackupsViewState extends ConsumerState<AdminServerBackupsView>
         return;
       }
 
-      final backups = _sortedBackups(responseData?.backups ?? const <AdminBackup>[]);
+      final backups = _sortedBackups((responseData?.backups ?? const <AdminBackup>[]).map(_toServerBackup).toList());
       final backupLocation = (responseData?.backupLocation ?? serverSettings?.backupPath ?? '').trim();
 
       setState(() {
@@ -473,7 +497,7 @@ class _AdminServerBackupsViewState extends ConsumerState<AdminServerBackupsView>
       }
 
       setState(() {
-        _backups = _sortedBackups(response.data?.backups ?? const <AdminBackup>[]);
+        _backups = _sortedBackups((response.data?.backups ?? const <AdminBackup>[]).map(_toServerBackup).toList());
       });
 
       _showMessage(l10n.statusBackupCreated);
@@ -530,7 +554,7 @@ class _AdminServerBackupsViewState extends ConsumerState<AdminServerBackupsView>
       }
 
       setState(() {
-        _backups = _sortedBackups(response.data?.backups ?? const <AdminBackup>[]);
+        _backups = _sortedBackups((response.data?.backups ?? const <AdminBackup>[]).map(_toServerBackup).toList());
       });
 
       _showMessage(l10n.statusBackupUploaded);
@@ -556,7 +580,7 @@ class _AdminServerBackupsViewState extends ConsumerState<AdminServerBackupsView>
     );
   }
 
-  Future<void> _downloadBackup(AdminBackup backup) async {
+  Future<void> _downloadBackup(ServerBackup backup) async {
     final l10n = currentAppLocalizations();
     final api = ref.read(absApiProvider);
     if (api == null) {
@@ -579,7 +603,7 @@ class _AdminServerBackupsViewState extends ConsumerState<AdminServerBackupsView>
     }
   }
 
-  Future<void> _restoreBackup(AdminBackup backup) async {
+  Future<void> _restoreBackup(ServerBackup backup) async {
     final l10n = currentAppLocalizations();
     if (!backup.canRestore) {
       _showMessage(l10n.errorLegacyBackupUnsupported);
@@ -592,7 +616,7 @@ class _AdminServerBackupsViewState extends ConsumerState<AdminServerBackupsView>
         final l10n = context.l10n;
         return AlertDialog(
           title: Text(l10n.headingRestoreBackup),
-          content: Text(l10n.promptRestoreBackup(formatDateTimeLabel(backup.createdDateTime))),
+          content: Text(l10n.promptRestoreBackup(formatDateTimeLabel(_backupDateTime(backup)))),
           actions: [
             TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.actionCancel)),
             FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(l10n.actionRestore)),
@@ -623,12 +647,12 @@ class _AdminServerBackupsViewState extends ConsumerState<AdminServerBackupsView>
     }
   }
 
-  Future<void> _deleteBackup(AdminBackup backup) async {
+  Future<void> _deleteBackup(ServerBackup backup) async {
     final l10n = currentAppLocalizations();
     final confirmed = await showListManagementDeleteDialog(
       context: context,
       title: l10n.headingDeleteBackup,
-      message: l10n.promptDeleteBackup(formatDateTimeLabel(backup.createdDateTime)),
+      message: l10n.promptDeleteBackup(formatDateTimeLabel(_backupDateTime(backup))),
     );
 
     if (!confirmed) {
@@ -650,7 +674,7 @@ class _AdminServerBackupsViewState extends ConsumerState<AdminServerBackupsView>
       }
 
       setState(() {
-        _backups = _sortedBackups(response.data?.backups ?? const <AdminBackup>[]);
+        _backups = _sortedBackups((response.data?.backups ?? const <AdminBackup>[]).map(_toServerBackup).toList());
       });
 
       _showMessage(l10n.statusBackupDeleted);
@@ -723,28 +747,12 @@ class _AdminServerBackupsViewState extends ConsumerState<AdminServerBackupsView>
   }
 
   Widget _buildErrorCard() {
-    final l10n = context.l10n;
     final message = _errorMessage;
     if (message == null || message.trim().isEmpty) {
       return const SizedBox.shrink();
     }
 
-    return Card(
-      color: Theme.of(context).colorScheme.errorContainer.withValues(alpha: 0.45),
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
-        child: Row(
-          children: [
-            Icon(Icons.error_outline_rounded, color: Theme.of(context).colorScheme.error),
-            const SizedBox(width: 10),
-            Expanded(child: Text(message)),
-            const SizedBox(width: 10),
-            TextButton(onPressed: () => unawaited(_loadBackupsData(showLoading: true)), child: Text(l10n.actionRetry)),
-          ],
-        ),
-      ),
-    );
+    return _BackupErrorCard(message: message, onRetry: () => unawaited(_loadBackupsData(showLoading: true)));
   }
 
   Widget _buildTopContent() {
@@ -834,6 +842,24 @@ class _AdminServerBackupsViewState extends ConsumerState<AdminServerBackupsView>
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final api = ref.watch(absApiProvider);
+    final backend = ref.watch(activeBackendProvider);
+    final capabilities = ref.watch(effectiveCapabilitiesProvider);
+
+    if (api == null) {
+      final backupsService = backend?.serverBackups;
+      if (capabilities.canOpenServerBackups && backupsService != null) {
+        final libraries = backend?.libraries;
+        return _BackendServerBackupsView(
+          key: ObjectKey(backupsService),
+          backupsService: backupsService,
+          accessService: libraries is BackendLibraryAccess ? libraries as BackendLibraryAccess : null,
+        );
+      }
+
+      return Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 0), child: Text(l10n.errorNoActiveApiClient));
+    }
+
     final currentUserAsync = ref.watch(currentUserProvider);
 
     return currentUserAsync.when(
@@ -915,6 +941,362 @@ class _AdminServerBackupsViewState extends ConsumerState<AdminServerBackupsView>
           l10n.errorOperationFailed(l10n.operationLoadUser, l10n.errorUnknown),
           style: TextStyle(color: Theme.of(context).colorScheme.error),
         ),
+      ),
+    );
+  }
+}
+
+class _BackupErrorCard extends StatelessWidget {
+  const _BackupErrorCard({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
+    return Card(
+      color: Theme.of(context).colorScheme.errorContainer.withValues(alpha: 0.45),
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+        child: Row(
+          children: [
+            Icon(Icons.error_outline_rounded, color: Theme.of(context).colorScheme.error),
+            const SizedBox(width: 10),
+            Expanded(child: Text(message)),
+            const SizedBox(width: 10),
+            TextButton(onPressed: onRetry, child: Text(l10n.actionRetry)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BackendServerBackupsView extends StatefulWidget {
+  const _BackendServerBackupsView({super.key, required this.backupsService, this.accessService});
+
+  final BackendServerBackupsService backupsService;
+  final BackendLibraryAccess? accessService;
+
+  @override
+  State<_BackendServerBackupsView> createState() => _BackendServerBackupsViewState();
+}
+
+class _BackendServerBackupsViewState extends State<_BackendServerBackupsView> {
+  final Set<String> _busyBackupIds = <String>{};
+
+  List<ServerBackup> _backups = const <ServerBackup>[];
+  String? _errorMessage;
+  bool _allowed = true;
+  bool _isLoading = true;
+  bool _isCreatingBackup = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadBackups(showLoading: true));
+  }
+
+  void _showMessage(String message) {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) {
+      return;
+    }
+
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  String _resolveErrorMessage(Object error, {required String fallback}) {
+    if (error is BackendException) {
+      final message = error.message.trim();
+      if (message.isNotEmpty) {
+        return message;
+      }
+    }
+
+    return listManagementErrorMessage(error, fallback: fallback);
+  }
+
+  void _setBusyBackup(String backupId, bool isBusy) {
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      if (isBusy) {
+        _busyBackupIds.add(backupId);
+      } else {
+        _busyBackupIds.remove(backupId);
+      }
+    });
+  }
+
+  Future<void> _loadBackups({required bool showLoading}) async {
+    final l10n = currentAppLocalizations();
+
+    if (showLoading && mounted) {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
+    }
+
+    try {
+      final accessService = widget.accessService;
+      if (accessService != null) {
+        final LibraryAccess access = await accessService.access();
+        if (!mounted) {
+          return;
+        }
+
+        if (!access.configure) {
+          setState(() {
+            _allowed = false;
+            _errorMessage = null;
+            _isLoading = false;
+          });
+          return;
+        }
+      }
+
+      final backups = await widget.backupsService.listBackups();
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _allowed = true;
+        _backups = _sortedBackups(backups);
+        _errorMessage = null;
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _errorMessage = _resolveErrorMessage(error, fallback: l10n.errorLoadBackups);
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _createBackup() async {
+    if (_isCreatingBackup) {
+      return;
+    }
+
+    final l10n = currentAppLocalizations();
+
+    setState(() {
+      _isCreatingBackup = true;
+    });
+
+    var created = false;
+    try {
+      final backup = await widget.backupsService.createBackup();
+      created = true;
+      if (!mounted) {
+        return;
+      }
+
+      _showMessage(backup == null ? l10n.statusBackupRequested : l10n.statusBackupCreated);
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+
+      _showMessage(_resolveErrorMessage(error, fallback: l10n.errorCreateBackup));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isCreatingBackup = false;
+        });
+      }
+    }
+
+    if (created && mounted) {
+      await _loadBackups(showLoading: false);
+    }
+  }
+
+  Future<void> _restoreBackup(ServerBackup backup) async {
+    if (!backup.canRestore) {
+      return;
+    }
+
+    final l10n = currentAppLocalizations();
+    final dateLabel = formatDateTimeLabel(_backupDateTime(backup));
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final dialogL10n = dialogContext.l10n;
+        return AlertDialog(
+          title: Text(dialogL10n.headingRestoreBackup),
+          content: Text(dialogL10n.promptRestoreBackup(dateLabel)),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(dialogL10n.actionCancel)),
+            FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(dialogL10n.actionRestore)),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) {
+      return;
+    }
+
+    _setBusyBackup(backup.id, true);
+    try {
+      await widget.backupsService.restoreBackup(backup.id);
+      if (!mounted) {
+        return;
+      }
+
+      _showMessage(l10n.statusBackupRestoreRequested);
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+
+      _showMessage(_resolveErrorMessage(error, fallback: l10n.errorRestoreBackup));
+    } finally {
+      _setBusyBackup(backup.id, false);
+    }
+  }
+
+  Future<void> _deleteBackup(ServerBackup backup) async {
+    final l10n = currentAppLocalizations();
+    final dateLabel = formatDateTimeLabel(_backupDateTime(backup));
+    final confirmed = await showListManagementDeleteDialog(
+      context: context,
+      title: l10n.headingDeleteBackup,
+      message: l10n.promptDeleteBackup(dateLabel),
+      confirmLabel: l10n.actionDelete,
+    );
+
+    if (!confirmed || !mounted) {
+      return;
+    }
+
+    _setBusyBackup(backup.id, true);
+    try {
+      await widget.backupsService.deleteBackup(backup.id);
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _backups = _backups.where((item) => item.id != backup.id).toList();
+      });
+
+      _showMessage(l10n.statusBackupDeleted);
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+
+      _showMessage(_resolveErrorMessage(error, fallback: l10n.errorDeleteBackup));
+    } finally {
+      _setBusyBackup(backup.id, false);
+    }
+  }
+
+  Widget _buildToolbar({required bool compact}) {
+    final l10n = context.l10n;
+    final canCreate = !_isLoading && !_isCreatingBackup;
+
+    final createIcon = _isCreatingBackup
+        ? const SizedBox(width: 14, height: 14, child: YaabsaCircularProgressIndicator(strokeWidth: 2))
+        : const Icon(Icons.archive_rounded);
+
+    if (compact) {
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          IconButton.filledTonal(
+            tooltip: l10n.actionRefresh,
+            onPressed: _isLoading ? null : () => unawaited(_loadBackups(showLoading: true)),
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+          const SizedBox(width: 6),
+          IconButton.filled(
+            tooltip: l10n.actionCreateBackup,
+            onPressed: canCreate ? _createBackup : null,
+            icon: createIcon,
+          ),
+        ],
+      );
+    }
+
+    return Row(
+      children: [
+        OutlinedButton.icon(
+          onPressed: _isLoading ? null : () => unawaited(_loadBackups(showLoading: true)),
+          icon: const Icon(Icons.refresh_rounded),
+          label: Text(l10n.actionRefresh),
+        ),
+        const Spacer(),
+        FilledButton.icon(
+          onPressed: canCreate ? _createBackup : null,
+          icon: createIcon,
+          label: Text(l10n.actionCreateBackup),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
+    if (!_allowed) {
+      return Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 0), child: Text(l10n.errorAdminRequired));
+    }
+
+    final compact = MediaQuery.sizeOf(context).width < 720;
+    final horizontalPadding = compact ? 10.0 : 0.0;
+    final errorMessage = _errorMessage;
+    final hasError = errorMessage != null && errorMessage.trim().isNotEmpty;
+
+    final table = ScreenRefreshIndicator(
+      onRefresh: () => _loadBackups(showLoading: false),
+      child: AdminBackupTable(
+        backups: _backups,
+        busyBackupIds: _busyBackupIds,
+        onRestore: _restoreBackup,
+        onDelete: _deleteBackup,
+        loading: _isLoading,
+        hideUnavailableRestore: true,
+        formatAsPath: false,
+        topActions: _buildToolbar(compact: compact),
+        physics: const ClampingScrollPhysics(),
+      ),
+    );
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(horizontalPadding, 8, horizontalPadding, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_isLoading && _backups.isNotEmpty) ...[
+            const YaabsaLinearProgressIndicator(minHeight: 2),
+            const SizedBox(height: 10),
+          ],
+          if (hasError) ...[
+            _BackupErrorCard(message: errorMessage, onRetry: () => unawaited(_loadBackups(showLoading: true))),
+            const SizedBox(height: 10),
+          ],
+          Expanded(child: table),
+        ],
       ),
     );
   }

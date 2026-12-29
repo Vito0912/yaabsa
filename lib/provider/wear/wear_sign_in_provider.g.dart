@@ -32,7 +32,7 @@ final class WearSignInProvider extends $AsyncNotifierProvider<WearSignIn, void> 
   WearSignIn create() => WearSignIn();
 }
 
-String _$wearSignInHash() => r'12838066cdafd8b2fc6946ee10882286f5d719af';
+String _$wearSignInHash() => r'8e13b05a3bba9428d2b3d87e4d4ff2b3435865db';
 
 abstract class _$WearSignIn extends $AsyncNotifier<void> {
   FutureOr<void> build();

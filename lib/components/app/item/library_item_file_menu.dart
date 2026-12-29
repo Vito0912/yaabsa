@@ -1,7 +1,7 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library_items/audio_file.dart';
-import 'package:yaabsa/api/library_items/library_file_metadata.dart';
+import 'package:backend_abs/api/library_items/audio_file.dart';
+import 'package:backend_abs/api/library_items/library_file_metadata.dart';
 import 'package:yaabsa/components/app/item/library_item_file_info_dialog.dart';
 import 'package:yaabsa/components/app/item/library_item_file_download_dialog.dart';
 import 'package:yaabsa/components/common/list_management_dialogs.dart';

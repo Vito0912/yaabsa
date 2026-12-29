@@ -2,7 +2,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
 import 'package:yaabsa/components/common/cover_zoom_view.dart';
 import 'package:yaabsa/components/player/common/cover_palette_builder.dart';
 import 'package:yaabsa/models/internal_media.dart';
@@ -51,13 +51,14 @@ class PlayerAdaptiveView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final headers = api == null ? const <String, String>{} : normalizeImageRequestHeaders(api!.dio.options.headers);
-    final coverProvider = coverImageProviderFromUri(media.cover, requestHeaders: headers);
+    final coverUri = media.playbackCoverUri;
+    final headers = media.coverAsset?.headers ?? normalizeImageRequestHeaders(api?.dio.options.headers);
+    final coverProvider = coverImageProviderFromUri(coverUri, requestHeaders: headers);
     final backgroundProvider = !immersiveColors || coverProvider == null
         ? null
         : ResizeImage.resizeIfNeeded(96, 96, coverProvider);
     return CoverPaletteBuilder(
-      coverUri: immersiveColors ? media.cover : null,
+      coverUri: immersiveColors ? coverUri : null,
       requestHeaders: headers,
       builder: (context, palette) {
         final colors = Theme.of(context).colorScheme;
@@ -95,7 +96,11 @@ class PlayerAdaptiveView extends StatelessWidget {
                       imageFilter: ImageFilter.blur(sigmaX: 32, sigmaY: 32),
                       child: Opacity(
                         opacity: isDark ? 0.5 : 0.25,
-                        child: Image(image: backgroundProvider, fit: BoxFit.cover),
+                        child: Image(
+                          image: backgroundProvider,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+                        ),
                       ),
                     ),
                   ),

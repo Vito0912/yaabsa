@@ -1,11 +1,13 @@
+import 'package:backend_core/backend_core.dart' show BackendProgressEditService;
 import 'package:material_ui/material_ui.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/components/app/item/book_collection_membership_dialog.dart';
 import 'package:yaabsa/components/app/item/book_playlist_membership_dialog.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:yaabsa/api/library_items/episode.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/me/media_progress.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/library_items/episode.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/me/media_progress.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
 import 'package:yaabsa/components/common/managed_list_operations.dart';
 import 'package:yaabsa/provider/common/media_progress_provider.dart';
 import 'package:yaabsa/provider/common/collection_provider.dart';
@@ -123,7 +125,16 @@ Future<void> markMediaAsFinished({
     action: () async {
       final api = ref.read(absApiProvider);
       if (api == null) {
-        throw Exception('API not available');
+        final progressEdit = _backendProgressEdit(ref);
+        if (progressEdit == null) {
+          throw Exception('API not available');
+        }
+
+        await progressEdit.editProgress(itemId: libraryItemId, episodeId: episodeId, isFinished: true);
+        await ref
+            .read(mediaProgressProvider.notifier)
+            .fetchOrRefreshIndividualProgress(libraryItemId, episodeId: episodeId);
+        return;
       }
 
       await api.getMeApi().patchMediaProgress(
@@ -162,7 +173,13 @@ Future<void> _setLibraryItemFinishedState({
     action: () async {
       final api = ref.read(absApiProvider);
       if (api == null) {
-        throw Exception('API not available');
+        final progressEdit = _backendProgressEdit(ref);
+        if (progressEdit == null) {
+          throw Exception('API not available');
+        }
+
+        await _clearBackendProgressRecord(ref: ref, progressEdit: progressEdit, libraryItemId: item.id);
+        return;
       }
 
       await _deleteMediaProgressRecord(ref: ref, api: api, libraryItemId: item.id);
@@ -170,6 +187,34 @@ Future<void> _setLibraryItemFinishedState({
     successMessage: context.l10n.statusNamedProgressCleared(item.title),
     errorFallback: context.l10n.errorClearNamedProgressFailed(item.title),
   );
+}
+
+BackendProgressEditService? _backendProgressEdit(WidgetRef ref) {
+  final backend = ref.read(activeBackendProvider);
+  if (backend == null || !backend.capabilities.playback.supportsProgressEdit) {
+    return null;
+  }
+
+  return backend.progressEdit;
+}
+
+Future<void> _clearBackendProgressRecord({
+  required WidgetRef ref,
+  required BackendProgressEditService progressEdit,
+  required String libraryItemId,
+  String? episodeId,
+}) async {
+  final notifier = ref.read(mediaProgressProvider.notifier);
+  try {
+    await progressEdit.deleteProgress(itemId: libraryItemId, episodeId: episodeId);
+    final userId = ref.read(currentUserProvider).value?.id;
+    if (userId != null) {
+      await notifier.removeProgressRecordLocally(libraryItemId, episodeId: episodeId, userId: userId);
+    }
+  } on UnsupportedError {
+    await progressEdit.editProgress(itemId: libraryItemId, episodeId: episodeId, positionSeconds: 0, isFinished: false);
+    await notifier.fetchOrRefreshIndividualProgress(libraryItemId, episodeId: episodeId);
+  }
 }
 
 Future<void> _deleteMediaProgressRecord({
@@ -240,7 +285,22 @@ Future<void> setLibraryItemProgress({
     action: () async {
       final api = ref.read(absApiProvider);
       if (api == null) {
-        throw Exception('API not available');
+        final progressEdit = _backendProgressEdit(ref);
+        if (progressEdit == null) {
+          throw Exception('API not available');
+        }
+
+        await progressEdit.editProgress(
+          itemId: item.id,
+          episodeId: episode?.id,
+          positionSeconds: currentTime,
+          durationSeconds: durationSeconds,
+          isFinished: isFinished,
+        );
+        await ref
+            .read(mediaProgressProvider.notifier)
+            .fetchOrRefreshIndividualProgress(item.id, episodeId: episode?.id);
+        return;
       }
 
       final progressNotifier = ref.read(mediaProgressProvider.notifier);
@@ -394,7 +454,18 @@ Future<void> _setPodcastEpisodeFinishedState({
     action: () async {
       final api = ref.read(absApiProvider);
       if (api == null) {
-        throw Exception('API not available');
+        final progressEdit = _backendProgressEdit(ref);
+        if (progressEdit == null) {
+          throw Exception('API not available');
+        }
+
+        await _clearBackendProgressRecord(
+          ref: ref,
+          progressEdit: progressEdit,
+          libraryItemId: item.id,
+          episodeId: episode.id,
+        );
+        return;
       }
 
       await _deleteMediaProgressRecord(ref: ref, api: api, libraryItemId: item.id, episodeId: episode.id);
@@ -443,7 +514,21 @@ Future<void> _setLibraryItemsFinishedState({
     action: () async {
       final api = ref.read(absApiProvider);
       if (api == null) {
-        throw Exception('API not available');
+        final progressEdit = _backendProgressEdit(ref);
+        if (progressEdit == null) {
+          throw Exception('API not available');
+        }
+
+        for (final item in selectedItems.values) {
+          await progressEdit.editProgress(
+            itemId: item.id,
+            episodeId: selectablePodcastEpisode(item)?.id,
+            positionSeconds: isFinished ? null : 0,
+            isFinished: isFinished,
+          );
+        }
+        await ref.read(mediaProgressProvider.notifier).refreshAllProgress(clearBefore: false);
+        return;
       }
 
       final payloads = selectedItems.values

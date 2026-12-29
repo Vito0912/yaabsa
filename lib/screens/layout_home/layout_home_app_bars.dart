@@ -11,6 +11,7 @@ import 'package:yaabsa/provider/core/multi_select_app_bar_provider.dart';
 import 'package:yaabsa/screens/layout_home/navigation_item_config.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
 import 'package:yaabsa/ui/components/menus/yaabsa_context_menu_button.dart';
+import 'package:yaabsa/util/layout_sizes.dart';
 
 class LayoutHomeMultiSelectAppBar extends StatelessWidget {
   const LayoutHomeMultiSelectAppBar({
@@ -103,6 +104,7 @@ class LayoutHomeMobileAppBar extends StatelessWidget {
     required this.onAdvancedItemSelected,
     required this.showUploadAction,
     this.onUploadSelected,
+    this.onOpenDrawer,
   });
 
   final bool isSearchExpanded;
@@ -119,6 +121,7 @@ class LayoutHomeMobileAppBar extends StatelessWidget {
   final ValueChanged<int> onAdvancedItemSelected;
   final bool showUploadAction;
   final VoidCallback? onUploadSelected;
+  final VoidCallback? onOpenDrawer;
 
   @override
   Widget build(BuildContext context) {
@@ -129,7 +132,7 @@ class LayoutHomeMobileAppBar extends StatelessWidget {
         left: false,
         right: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+          padding: const EdgeInsets.fromLTRB(appBarHorizontalPadding, 6, appBarHorizontalPadding, 6),
           child: Row(
             children: [
               _IconContainerButton(icon: Icons.arrow_back_rounded, onTap: onCollapseSearch),
@@ -158,36 +161,42 @@ class LayoutHomeMobileAppBar extends StatelessWidget {
       left: false,
       right: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+        padding: const EdgeInsets.fromLTRB(appBarHorizontalPadding, 6, appBarHorizontalPadding, 6),
         child: Row(
           children: [
             const AppUpdateStartupTrigger(),
             const ChangelogStartupTrigger(),
-            const UserSwitcher(),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const TaskNotificationWidget(),
-                      const SizedBox(width: 6),
-                      const DownloadStatus(),
-                      const SizedBox(width: 4),
-                      _IconContainerButton(icon: Icons.search_rounded, onTap: onExpandSearch),
-                      const SizedBox(width: 4),
-                      const LibrarySwitcher(),
-                      const SizedBox(width: 2),
-                      _buildAdvancedMenuButton(context),
-                    ],
+            if (onOpenDrawer != null) ...[
+              _IconContainerButton(icon: Icons.menu_rounded, onTap: onOpenDrawer!),
+              const SizedBox(width: appBarControlSpacing),
+            ],
+            const Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    flex: 2,
+                    child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: UserSwitcher()),
                   ),
-                ),
+                  SizedBox(width: 6),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [TaskNotificationWidget(), SizedBox(width: 6), DownloadStatus()],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
+            const SizedBox(width: appBarControlSpacing),
+            _IconContainerButton(icon: Icons.search_rounded, onTap: onExpandSearch),
+            const SizedBox(width: appBarControlSpacing),
+            const SizedBox(width: mobileLibrarySelectorWidth, child: LibrarySwitcher()),
+            const SizedBox(width: mobileAppBarMenuSpacing),
+            SizedBox(width: appBarIconSize, child: _buildAdvancedMenuButton(context)),
           ],
         ),
       ),
@@ -284,7 +293,7 @@ class LayoutHomeNonMobileAppBar extends StatelessWidget {
       left: false,
       right: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(4, 6, 8, 6),
+        padding: const EdgeInsets.fromLTRB(4, 6, appBarHorizontalPadding, 6),
         child: Row(
           children: [
             const AppUpdateStartupTrigger(),
@@ -405,8 +414,8 @@ class _IconContainerButton extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Container(
-        height: 40,
-        width: 40,
+        height: appBarIconSize,
+        width: appBarIconSize,
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(12),

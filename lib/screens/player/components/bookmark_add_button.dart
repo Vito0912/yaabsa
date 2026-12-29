@@ -1,11 +1,12 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/provider/player/user_bookmarks_provider.dart';
 import 'package:yaabsa/screens/player/components/bookmark_title_dialog.dart';
+import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
 import 'package:yaabsa/util/extensions.dart';
 import 'package:yaabsa/util/globals.dart';
 import 'package:yaabsa/util/l10n.dart';
-import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
 
 class BookmarkAddButton extends ConsumerStatefulWidget {
   const BookmarkAddButton({super.key, required this.itemId});
@@ -24,14 +25,20 @@ class _BookmarkAddButtonState extends ConsumerState<BookmarkAddButton> {
       return;
     }
 
-    final bookmarkTime = audioHandler.position.inSeconds;
+    final position = audioHandler.position;
+    final bookmarkTime = position.inSeconds;
     if (bookmarkTime <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.errorBookmarkPlaybackRequired)));
       return;
     }
 
-    final title = await BookmarkTitleDialog.show(context, bookmarkTime: Duration(seconds: bookmarkTime));
-    if (!mounted || title == null) {
+    final showLabelPicker = ref.read(effectiveCapabilitiesProvider).backend.playback.supportsBookmarkLabels;
+    final result = await BookmarkTitleDialog.show(
+      context,
+      bookmarkTime: Duration(seconds: bookmarkTime),
+      showLabelPicker: showLabelPicker,
+    );
+    if (!mounted || result == null) {
       return;
     }
 
@@ -39,11 +46,12 @@ class _BookmarkAddButtonState extends ConsumerState<BookmarkAddButton> {
       _isCreating = true;
     });
     final messenger = ScaffoldMessenger.of(context);
+    final exactSeconds = position.inMilliseconds / 1000.0;
 
     try {
       final bookmark = await ref
           .read(userBookmarksProvider.notifier)
-          .createBookmark(itemId: widget.itemId, time: bookmarkTime, title: title);
+          .createBookmark(itemId: widget.itemId, timeSeconds: exactSeconds, title: result.title, label: result.label);
       if (!mounted) {
         return;
       }

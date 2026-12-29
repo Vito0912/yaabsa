@@ -251,7 +251,7 @@ final class MediaProgressNotifierProvider extends $AsyncNotifierProvider<MediaPr
   MediaProgressNotifier create() => MediaProgressNotifier();
 }
 
-String _$mediaProgressNotifierHash() => r'358a29e61355dae0d25e515bf0568dfff16fe340';
+String _$mediaProgressNotifierHash() => r'30e930ccdfdf5e0e89506c08cafaecf16b3af0db';
 
 abstract class _$MediaProgressNotifier extends $AsyncNotifier<void> {
   FutureOr<void> build();

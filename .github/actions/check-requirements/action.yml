@@ -16,7 +16,7 @@ runs:
 
     - name: Check formatting
       shell: bash
-      run: dart format --set-exit-if-changed lib
+      run: dart format --set-exit-if-changed lib packages/backend_core/lib packages/backend_http/lib packages/backend_abs/lib packages/backend_audiosilo/lib packages/backend_storyteller/lib
 
     - name: Check generated files
       shell: bash
@@ -24,7 +24,7 @@ runs:
 
     - name: Format
       shell: bash
-      run: dart format lib
+      run: dart format lib packages/backend_core/lib packages/backend_http/lib packages/backend_abs/lib packages/backend_audiosilo/lib packages/backend_storyteller/lib
 
     - name: Language generation
       shell: bash

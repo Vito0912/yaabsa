@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yaabsa/api/me/media_item_type.dart';
-import 'package:yaabsa/api/me/media_progress.dart';
+import 'package:backend_abs/api/me/media_item_type.dart';
+import 'package:backend_abs/api/me/media_progress.dart';
 import 'package:yaabsa/components/app/item/item_progress_actions.dart';
 
 void main() {

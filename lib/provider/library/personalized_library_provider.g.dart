@@ -50,7 +50,7 @@ final class PersonalizedLibraryNotifierProvider
   }
 }
 
-String _$personalizedLibraryNotifierHash() => r'b23814807089ae38ea694de75622160eb96b2bc7';
+String _$personalizedLibraryNotifierHash() => r'6f3d43a9f59c3fdd22d1938174f7b91c1a5fbfeb';
 
 final class PersonalizedLibraryNotifierFamily extends $Family
     with
@@ -164,3 +164,146 @@ final class LibraryDownloadsFamily extends $Family
   @override
   String toString() => r'libraryDownloadsProvider';
 }
+
+@ProviderFor(upcomingReleases)
+final upcomingReleasesProvider = UpcomingReleasesFamily._();
+
+final class UpcomingReleasesProvider
+    extends
+        $FunctionalProvider<AsyncValue<List<UpcomingRelease>>, List<UpcomingRelease>, FutureOr<List<UpcomingRelease>>>
+    with $FutureModifier<List<UpcomingRelease>>, $FutureProvider<List<UpcomingRelease>> {
+  UpcomingReleasesProvider._({required UpcomingReleasesFamily super.from, required String? super.argument})
+    : super(
+        retry: null,
+        name: r'upcomingReleasesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$upcomingReleasesHash();
+
+  @override
+  String toString() {
+    return r'upcomingReleasesProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<List<UpcomingRelease>> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<UpcomingRelease>> create(Ref ref) {
+    final argument = this.argument as String?;
+    return upcomingReleases(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is UpcomingReleasesProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$upcomingReleasesHash() => r'8e8ed555ade308fae495359553ed3dd4892c199c';
+
+final class UpcomingReleasesFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<List<UpcomingRelease>>, String?> {
+  UpcomingReleasesFamily._()
+    : super(
+        retry: null,
+        name: r'upcomingReleasesProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  UpcomingReleasesProvider call(String? libraryId) => UpcomingReleasesProvider._(argument: libraryId, from: this);
+
+  @override
+  String toString() => r'upcomingReleasesProvider';
+}
+
+@ProviderFor(UpcomingCalendarFeed)
+final upcomingCalendarFeedProvider = UpcomingCalendarFeedProvider._();
+
+final class UpcomingCalendarFeedProvider extends $AsyncNotifierProvider<UpcomingCalendarFeed, CalendarFeedStatus?> {
+  UpcomingCalendarFeedProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'upcomingCalendarFeedProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$upcomingCalendarFeedHash();
+
+  @$internal
+  @override
+  UpcomingCalendarFeed create() => UpcomingCalendarFeed();
+}
+
+String _$upcomingCalendarFeedHash() => r'133c68df751e1138c8ef60deee5707f0a1f45e96';
+
+abstract class _$UpcomingCalendarFeed extends $AsyncNotifier<CalendarFeedStatus?> {
+  FutureOr<CalendarFeedStatus?> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<AsyncValue<CalendarFeedStatus?>, CalendarFeedStatus?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<CalendarFeedStatus?>, CalendarFeedStatus?>,
+              AsyncValue<CalendarFeedStatus?>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+@ProviderFor(navigationShelves)
+final navigationShelvesProvider = NavigationShelvesProvider._();
+
+final class NavigationShelvesProvider
+    extends $FunctionalProvider<AsyncValue<List<DynamicShelf>>, List<DynamicShelf>, FutureOr<List<DynamicShelf>>>
+    with $FutureModifier<List<DynamicShelf>>, $FutureProvider<List<DynamicShelf>> {
+  NavigationShelvesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'navigationShelvesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$navigationShelvesHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<List<DynamicShelf>> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<DynamicShelf>> create(Ref ref) {
+    return navigationShelves(ref);
+  }
+}
+
+String _$navigationShelvesHash() => r'259dc21035df38f2902e30b5926f7093bc008b08';

@@ -866,6 +866,8 @@ class MainActivity : AudioServiceFragmentActivity() {
 			put("requestId", requestId)
 			put("serverUrl", serverUrl)
 			put("accessToken", accessToken)
+			call.argument<String>("backendType")?.takeIf { it.isNotBlank() }?.let { put("backendType", it) }
+			put("isApiKey", call.argument<Boolean>("isApiKey") ?: false)
 			call.argument<String>("refreshToken")?.takeIf { it.isNotEmpty() }?.let { put("refreshToken", it) }
 			call.argument<Map<String, String>>("headers")?.takeIf { it.isNotEmpty() }?.let { put("headers", JSONObject(it)) }
 		}

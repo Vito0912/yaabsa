@@ -1,13 +1,14 @@
+import 'package:yaabsa/backend/backend_providers.dart';
+import 'package:yaabsa/backend/backend_model_adapters.dart';
 // ignore_for_file: use_null_aware_elements
 
 import 'package:yaabsa/util/l10n.dart';
 import 'package:yaabsa/components/common/screen_refresh_indicator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:yaabsa/api/library/request/library_author_sort.dart';
+import 'package:backend_abs/api/library/request/library_author_sort.dart';
 import 'package:yaabsa/components/app/library/library_grid_layout_builder.dart';
 import 'package:yaabsa/components/app/library/author_cleanup_tool.dart';
 import 'package:yaabsa/components/app/library/author_sort_sheet.dart';
@@ -25,6 +26,7 @@ import 'package:yaabsa/util/layout_sizes.dart';
 import 'package:yaabsa/ui/components/buttons/yaabsa_button.dart';
 import 'package:yaabsa/util/library_view_subtitle_preferences.dart';
 import 'package:yaabsa/util/library_view_subtitles.dart';
+import 'package:yaabsa/components/common/pinned_scroll_header.dart';
 
 const int _authorsPrefetchThreshold = 8;
 const int _authorsApproxScrollPastCount = 24;
@@ -37,6 +39,8 @@ class AuthorsView extends HookConsumerWidget {
     final scrollController = useScrollController();
     final selectedLibrary = ref.watch(selectedLibraryProvider);
     final serverReachable = ref.watch(serverStatusProvider).value ?? false;
+    final capabilities = ref.watch(effectiveCapabilitiesProvider);
+    final activeBackend = ref.watch(activeBackendProvider);
     final currentUser = ref.watch(currentUserProvider).value;
     ref.watch(userSettingsWatcherProvider);
 
@@ -44,7 +48,7 @@ class AuthorsView extends HookConsumerWidget {
       return Center(child: Text(context.l10n.errorNoLibrarySelected));
     }
 
-    if (selectedLibrary.mediaType != 'book') {
+    if (selectedLibrary.legacyMediaType != 'book') {
       return Center(child: Text(context.l10n.errorBookLibrariesOnly));
     }
 
@@ -80,7 +84,12 @@ class AuthorsView extends HookConsumerWidget {
             context: context,
             isScrollControlled: true,
             showDragHandle: true,
-            builder: (context) => LibraryAuthorSortSheet(activeSort: state.sort, activeSortDesc: state.desc),
+            builder: (context) => LibraryAuthorSortSheet(
+              activeSort: state.sort,
+              activeSortDesc: state.desc,
+              supportedSorts: capabilities.backend.browse.supportedAuthorSorts,
+              supportsSortDirectionToggle: capabilities.backend.browse.supportsSortDirectionToggle,
+            ),
           );
 
           if (result == null) {
@@ -96,75 +105,93 @@ class AuthorsView extends HookConsumerWidget {
           hasNextPage: state.hasNextPage,
         );
 
+        final header = _AuthorsToolbar(
+          sortLabel: buildLibraryAuthorSortLabel(activeSort: state.sort, activeDesc: state.desc),
+          onSortPressed: capabilities.backend.browse.supportedAuthorSorts.isNotEmpty ? openSortSheet : null,
+          trailingAction: capabilities.canCleanUpAuthors ? RemoveAuthorsWithoutBooksTool(libraryId: libraryId) : null,
+        );
+        final isEmpty = authors.isEmpty && !state.hasNextPage && !state.isLoadingNextPage;
+        final bottomInset = MediaQuery.paddingOf(context).bottom;
+
         return Stack(
           children: [
             Positioned.fill(
-              child: Column(
-                children: [
-                  _AuthorsToolbar(
-                    sortLabel: buildLibraryAuthorSortLabel(activeSort: state.sort, activeDesc: state.desc),
-                    onSortPressed: openSortSheet,
-                    trailingAction: RemoveAuthorsWithoutBooksTool(libraryId: libraryId),
-                  ),
-                  Expanded(
-                    child: authors.isEmpty && !state.hasNextPage && !state.isLoadingNextPage
-                        ? ScreenRefreshIndicator(
-                            onRefresh: () => ref.read(authorsProvider.notifier).refresh(withLoading: false),
-                            child: ListView(
-                              controller: scrollController,
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              child: ScreenRefreshIndicator(
+                onRefresh: () => ref.read(authorsProvider.notifier).refresh(withLoading: false),
+                child: LibraryGridLayoutBuilder(
+                  builder: (context, gridLayout, tileWidth, _) => CustomScrollView(
+                    controller: scrollController,
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    semanticChildCount: isEmpty ? 0 : estimatedItemCount,
+                    slivers: [
+                      PinnedScrollHeader(child: header),
+                      if (isEmpty)
+                        SliverPadding(
+                          padding: EdgeInsets.fromLTRB(16, 12, 16, 16 + bottomInset),
+                          sliver: SliverToBoxAdapter(
+                            child: Column(
                               children: [
                                 const SizedBox(height: 80),
                                 Center(child: Text(context.l10n.statusNoAuthorsInLibrary)),
                               ],
                             ),
-                          )
-                        : ScreenRefreshIndicator(
-                            onRefresh: () => ref.read(authorsProvider.notifier).refresh(withLoading: false),
-                            child: LibraryGridLayoutBuilder(
-                              builder: (context, gridLayout, _, _) {
-                                return AlignedGridView.count(
-                                  controller: scrollController,
-                                  physics: const AlwaysScrollableScrollPhysics(),
-                                  padding: EdgeInsets.fromLTRB(
-                                    gridLayout.horizontalPadding,
-                                    8,
-                                    gridLayout.horizontalPadding,
-                                    16,
-                                  ),
-                                  itemCount: estimatedItemCount,
-                                  crossAxisCount: gridLayout.crossAxisCount,
-                                  mainAxisSpacing: appGridSpacing,
-                                  crossAxisSpacing: appGridSpacing,
-                                  itemBuilder: (context, index) {
-                                    if (index >= authors.length - _authorsPrefetchThreshold) {
-                                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                                        ref.read(authorsProvider.notifier).ensureLoadedForIndex(index);
-                                      });
-                                    }
+                          ),
+                        )
+                      else
+                        SliverPadding(
+                          padding: EdgeInsets.fromLTRB(
+                            gridLayout.horizontalPadding,
+                            8,
+                            gridLayout.horizontalPadding,
+                            16 + bottomInset,
+                          ),
+                          sliver: SliverGrid(
+                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: gridLayout.crossAxisCount,
+                              mainAxisSpacing: appGridSpacing,
+                              crossAxisSpacing: appGridSpacing,
+                              mainAxisExtent: libraryGridTileExtent(
+                                context: context,
+                                coverHeight: (tileWidth - 16).clamp(1.0, tileWidth),
+                                hasSubtitle: true,
+                              ),
+                            ),
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                if (index >= authors.length - _authorsPrefetchThreshold) {
+                                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                                    ref.read(authorsProvider.notifier).ensureLoadedForIndex(index);
+                                  });
+                                }
 
-                                    if (index >= authors.length) {
-                                      return const _AuthorGridPlaceholderTile();
-                                    }
+                                if (index >= authors.length) {
+                                  return const _AuthorGridPlaceholderTile();
+                                }
 
-                                    final author = authors[index];
-                                    return AuthorGridCard(
-                                      authorId: author.id,
-                                      name: author.name,
-                                      imagePath: author.imagePath,
-                                      subtitle: subtitleResolver.forAuthor(author),
-                                      onTap: () {
-                                        context.push('/author/${author.id}');
-                                      },
-                                    );
+                                final author = authors[index];
+                                final authorImage =
+                                    state.authorImages[author.id] ??
+                                    (author.imagePath?.trim().isNotEmpty == true
+                                        ? activeBackend?.resolveAuthorImage(author.id)
+                                        : null);
+                                return AuthorGridCard(
+                                  name: author.name,
+                                  image: authorImage,
+                                  subtitle: subtitleResolver.forAuthor(author),
+                                  onTap: () {
+                                    context.push('/author/${Uri.encodeComponent(author.id)}');
                                   },
                                 );
                               },
+                              childCount: estimatedItemCount,
+                              addAutomaticKeepAlives: false,
+                              addRepaintBoundaries: true,
                             ),
                           ),
+                        ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
             ScrollToTopButton(controller: scrollController),
@@ -211,30 +238,40 @@ class _AuthorsToolbar extends StatelessWidget {
   const _AuthorsToolbar({required this.sortLabel, required this.onSortPressed, this.trailingAction});
 
   final String sortLabel;
-  final VoidCallback onSortPressed;
+  final VoidCallback? onSortPressed;
   final Widget? trailingAction;
 
   @override
   Widget build(BuildContext context) {
+    if (onSortPressed == null && trailingAction == null) {
+      return const SizedBox.shrink();
+    }
+
     final sortButtonLabel = context.l10n.actionSortBy(_truncateLabel(sortLabel));
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      padding: const EdgeInsets.fromLTRB(appBarHorizontalPadding, 0, appBarHorizontalPadding, 4),
       child: Align(
         alignment: Alignment.centerRight,
         child: Wrap(
           alignment: WrapAlignment.end,
-          spacing: 8,
+          spacing: appBarControlSpacing,
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             if (trailingAction != null) trailingAction!,
-            YaabsaButton.small(
-              onPressed: onSortPressed,
-              variant: YaabsaButtonVariant.outlined,
-              icon: const Icon(Icons.sort_rounded),
-              label: Text(sortButtonLabel),
-            ),
+            if (onSortPressed != null)
+              YaabsaButton.small(
+                onPressed: onSortPressed,
+                variant: YaabsaButtonVariant.outlined,
+                style: ButtonStyle(
+                  backgroundColor: WidgetStatePropertyAll(colorScheme.surfaceContainerLow),
+                  side: WidgetStatePropertyAll(BorderSide(color: colorScheme.outlineVariant)),
+                ),
+                icon: const Icon(Icons.sort_rounded),
+                label: Text(sortButtonLabel),
+              ),
           ],
         ),
       ),

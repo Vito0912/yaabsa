@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library/stats/days_of_week.dart';
+import 'package:backend_abs/api/library/stats/days_of_week.dart';
 import 'package:yaabsa/features/statistics/widgets/statistics_components.dart';
 import 'package:yaabsa/screens/main/stats/stats_formatters.dart';
 import 'package:yaabsa/util/l10n.dart';

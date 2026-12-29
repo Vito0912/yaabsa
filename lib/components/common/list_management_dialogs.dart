@@ -4,10 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yaabsa/util/l10n.dart';
 
 class ListManagementFormResult {
-  const ListManagementFormResult({required this.name, this.description});
+  const ListManagementFormResult({required this.name, this.description, this.isPublic});
 
   final String name;
   final String? description;
+  final bool? isPublic;
 }
 
 Future<ListManagementFormResult?> showListManagementFormDialog({
@@ -17,6 +18,8 @@ Future<ListManagementFormResult?> showListManagementFormDialog({
   String? initialName,
   String? initialDescription,
   String? helperText,
+  bool supportsPublicToggle = false,
+  bool? initialIsPublic,
 }) {
   return showDialog<ListManagementFormResult>(
     context: context,
@@ -27,6 +30,8 @@ Future<ListManagementFormResult?> showListManagementFormDialog({
         initialName: initialName,
         initialDescription: initialDescription,
         helperText: helperText,
+        supportsPublicToggle: supportsPublicToggle,
+        initialIsPublic: initialIsPublic,
       );
     },
   );
@@ -88,6 +93,8 @@ class _ListManagementFormDialog extends StatefulWidget {
     this.initialName,
     this.initialDescription,
     this.helperText,
+    this.supportsPublicToggle = false,
+    this.initialIsPublic,
   });
 
   final String title;
@@ -95,6 +102,8 @@ class _ListManagementFormDialog extends StatefulWidget {
   final String? initialName;
   final String? initialDescription;
   final String? helperText;
+  final bool supportsPublicToggle;
+  final bool? initialIsPublic;
 
   @override
   State<_ListManagementFormDialog> createState() => _ListManagementFormDialogState();
@@ -103,6 +112,7 @@ class _ListManagementFormDialog extends StatefulWidget {
 class _ListManagementFormDialogState extends State<_ListManagementFormDialog> {
   late final TextEditingController _nameController;
   late final TextEditingController _descriptionController;
+  bool _isPublic = false;
   bool _showValidationErrors = false;
 
   bool get _isNameValid => _nameController.text.trim().isNotEmpty;
@@ -112,6 +122,7 @@ class _ListManagementFormDialogState extends State<_ListManagementFormDialog> {
     super.initState();
     _nameController = TextEditingController(text: widget.initialName ?? '');
     _descriptionController = TextEditingController(text: widget.initialDescription ?? '');
+    _isPublic = widget.initialIsPublic ?? false;
     _nameController.addListener(_handleFormFieldChanged);
   }
 
@@ -141,6 +152,7 @@ class _ListManagementFormDialogState extends State<_ListManagementFormDialog> {
       ListManagementFormResult(
         name: _nameController.text.trim(),
         description: description.isEmpty ? null : description,
+        isPublic: widget.supportsPublicToggle ? _isPublic : null,
       ),
     );
   }
@@ -180,6 +192,19 @@ class _ListManagementFormDialogState extends State<_ListManagementFormDialog> {
                 label: context.l10n.fieldDescription,
                 hintText: context.l10n.inputOptional,
               ),
+              if (widget.supportsPublicToggle) ...[
+                const SizedBox(height: 12),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(context.l10n.statusVisible),
+                  value: _isPublic,
+                  onChanged: (value) {
+                    setState(() {
+                      _isPublic = value;
+                    });
+                  },
+                ),
+              ],
             ],
           ),
         ),

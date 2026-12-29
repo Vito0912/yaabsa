@@ -47,7 +47,7 @@ void main() {
 
   testWidgets('exports a portable backup through the save picker', (tester) async {
     await open(tester);
-    await tester.tap(find.text('Export settings'));
+    await tester.tap(find.text('Export'));
     await tester.pumpAndSettle();
 
     final backup = SettingsBackup.decode(utf8.decode(picker.exportedBytes!));
@@ -60,7 +60,7 @@ void main() {
   testWidgets('cancelled export does not report success', (tester) async {
     picker.destination = null;
     await open(tester);
-    await tester.tap(find.text('Export settings'));
+    await tester.tap(find.text('Export'));
     await tester.pumpAndSettle();
 
     expect(find.byType(SnackBar), findsNothing);
@@ -69,12 +69,12 @@ void main() {
 
   testWidgets('previews import and cancellation keeps settings unchanged', (tester) async {
     await open(tester);
-    await tester.tap(find.text('Import settings'));
+    await tester.tap(find.text('Import'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Import settings?'), findsOneWidget);
-    expect(find.textContaining('1 app settings and 0 account settings'), findsOneWidget);
+    expect(find.textContaining('1 app setting and no account settings'), findsOneWidget);
     expect(manager.global[SettingKeys.appThemeMode], 'dark');
 
     await tester.tap(find.text('Cancel'));
@@ -86,14 +86,14 @@ void main() {
 
   testWidgets('confirmed import persists preferences and reports completion', (tester) async {
     await open(tester);
-    await tester.tap(find.text('Import settings'));
+    await tester.tap(find.text('Import'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.widgetWithText(FilledButton, 'Import'));
     await tester.pumpAndSettle();
 
     expect(manager.global[SettingKeys.appThemeMode], 'light');
-    expect(find.text('Settings imported. Restart the app to apply all changes.'), findsOneWidget);
+    expect(find.text('Settings imported. Restart the app to apply all changes'), findsOneWidget);
   });
 
   testWidgets('preview counts matching account settings and reports skipped accounts', (tester) async {
@@ -108,12 +108,12 @@ void main() {
       ),
     );
     await open(tester);
-    await tester.tap(find.text('Import settings'));
+    await tester.tap(find.text('Import'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.textContaining('0 app settings and 2 account settings'), findsOneWidget);
-    expect(find.textContaining('1 unmatched account will be skipped.'), findsOneWidget);
+    expect(find.textContaining('No app settings and 2 account settings'), findsOneWidget);
+    expect(find.textContaining('1 saved account without matching user settings will be skipped.'), findsOneWidget);
 
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
@@ -129,7 +129,7 @@ void main() {
       ),
     );
     await open(tester);
-    await tester.tap(find.text('Import settings'));
+    await tester.tap(find.text('Import'));
     await tester.pumpAndSettle();
 
     expect(find.byType(AlertDialog), findsNothing);
@@ -139,10 +139,10 @@ void main() {
   testWidgets('invalid backup reports an error without changing preferences', (tester) async {
     picker.file = _MemoryFile('{}');
     await open(tester);
-    await tester.tap(find.text('Import settings'));
+    await tester.tap(find.text('Import'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Choose a Yaabsa settings backup.'), findsOneWidget);
+    expect(find.text('Choose a yaabsa settings backup'), findsOneWidget);
     expect(find.text('Import settings?'), findsNothing);
     expect(manager.global[SettingKeys.appThemeMode], 'dark');
   });
@@ -150,7 +150,7 @@ void main() {
   testWidgets('cancelled file picker returns to idle without an error', (tester) async {
     picker.file = null;
     await open(tester);
-    await tester.tap(find.text('Import settings'));
+    await tester.tap(find.text('Import'));
     await tester.pumpAndSettle();
 
     expect(find.byType(AlertDialog), findsNothing);
@@ -199,7 +199,9 @@ class _BackupFilePicker extends FilePickerPlatform {
     required String mimeType,
     String? dialogTitle,
     String? initialDirectory,
+    List<String>? allowedExtensions,
     Function(FilePickerStatus)? onFileSaving,
+    DarwinOptions darwinOptions = const DarwinOptions(),
     WindowsOptions windowsOptions = const WindowsOptions(),
     LinuxOptions linuxOptions = const LinuxOptions(),
     WebOptions webOptions = const WebOptions(),

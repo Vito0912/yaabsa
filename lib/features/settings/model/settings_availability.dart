@@ -1,5 +1,7 @@
+import 'package:backend_core/backend_core.dart';
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
-import 'package:yaabsa/api/me/user.dart';
+import 'package:backend_abs/api/me/user.dart';
+import 'package:yaabsa/backend/effective_capabilities.dart';
 import 'package:yaabsa/features/settings/model/setting_definition.dart';
 import 'package:yaabsa/util/app_update_checker.dart' as app_update_checker;
 import 'package:yaabsa/util/device_capabilities.dart';
@@ -50,6 +52,7 @@ class SettingsContext {
     required this.supportsCustomDownloadLocation,
     required this.isAppUpdateCheckEligible,
     required this.currentUser,
+    required this.capabilities,
     required this.readRawGlobal,
     required this.readRawUser,
   });
@@ -62,6 +65,7 @@ class SettingsContext {
   final bool supportsCustomDownloadLocation;
   final bool isAppUpdateCheckEligible;
   final User? currentUser;
+  final EffectiveCapabilities capabilities;
   final String? Function(String key) readRawGlobal;
   final String? Function(String userId, String key) readRawUser;
 
@@ -105,9 +109,25 @@ class SettingsContext {
     required AppLocalizations l10n,
     required bool isAaos,
     required User? currentUser,
+    EffectiveCapabilities? capabilities,
     required String? Function(String key) readRawGlobal,
     required String? Function(String userId, String key) readRawUser,
   }) {
+    final resolvedCapabilities =
+        capabilities ??
+        EffectiveCapabilities(
+          backend: const BackendCapabilities(),
+          permissions: const AccountPermissions(),
+          device: AppDeviceCapabilities(
+            isWeb: kIsWeb,
+            supportsCast: false,
+            supportsCamera: false,
+            supportsShakeActions: DeviceCapabilities.supportsShakeActions,
+            supportsCustomDownloadLocation: download_destination.supportsCustomDownloadLocation,
+          ),
+          isSignedIn: currentUser != null,
+        );
+
     return SettingsContext(
       l10n: l10n,
       platform: defaultTargetPlatform,
@@ -117,6 +137,7 @@ class SettingsContext {
       supportsCustomDownloadLocation: download_destination.supportsCustomDownloadLocation,
       isAppUpdateCheckEligible: app_update_checker.isAppUpdateCheckEligible,
       currentUser: currentUser,
+      capabilities: resolvedCapabilities,
       readRawGlobal: readRawGlobal,
       readRawUser: readRawUser,
     );

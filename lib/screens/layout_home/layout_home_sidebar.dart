@@ -16,15 +16,25 @@ class LayoutHomeSidebar extends ConsumerWidget {
     required this.variant,
     required this.selectedIndex,
     required this.primaryItems,
+    required this.shelfItems,
+    required this.selectedShelfId,
+    required this.onShelfTap,
     required this.secondaryItems,
     required this.onItemTap,
+    this.expandWidth = false,
+    this.showUpdateWarning = true,
   });
 
   final SidebarVariant variant;
   final int selectedIndex;
+  final Map<String, NavigationItemConfig> shelfItems;
+  final String? selectedShelfId;
+  final ValueChanged<String> onShelfTap;
   final List<NavigationItemConfig> primaryItems;
   final List<NavigationItemConfig> secondaryItems;
   final ValueChanged<int> onItemTap;
+  final bool expandWidth;
+  final bool showUpdateWarning;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -32,30 +42,39 @@ class LayoutHomeSidebar extends ConsumerWidget {
     final showUpdate = updateInfo != null && updateInfo.isUpdateAvailable && !updateInfo.isDismissed;
 
     return Material(
-      elevation: 2.0,
-      color: Theme.of(context).colorScheme.surfaceContainer,
+      elevation: expandWidth ? 0.0 : 2.0,
+      color: expandWidth ? Colors.transparent : Theme.of(context).colorScheme.surfaceContainer,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOut,
-        width: _widthForVariant(variant),
+        width: expandWidth ? double.infinity : _widthForVariant(variant),
         child: Column(
           children: [
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.only(top: 8),
-                children: primaryItems.asMap().entries.map((entry) {
-                  final int idx = entry.key;
-                  return _buildSidebarItem(
-                    context,
-                    item: entry.value,
-                    variant: variant,
-                    isSelected: selectedIndex == idx,
-                    onTap: () => onItemTap(idx),
-                  );
-                }).toList(),
+                children: [
+                  for (final (idx, item) in primaryItems.indexed)
+                    _buildSidebarItem(
+                      context,
+                      item: item,
+                      variant: variant,
+                      isSelected: selectedIndex == idx,
+                      onTap: () => onItemTap(idx),
+                    ),
+                  if (shelfItems.isNotEmpty) const Divider(),
+                  for (final shelf in shelfItems.entries)
+                    _buildSidebarItem(
+                      context,
+                      item: shelf.value,
+                      variant: variant,
+                      isSelected: selectedShelfId == shelf.key,
+                      onTap: () => onShelfTap(shelf.key),
+                    ),
+                ],
               ),
             ),
-            if (showUpdate) ...[
+            if (showUpdate && showUpdateWarning) ...[
               ServerUpdateWarning(variant: _getWarningVariant(), latestVersion: updateInfo.latestVersion),
               const Divider(height: 1, thickness: 1),
             ],

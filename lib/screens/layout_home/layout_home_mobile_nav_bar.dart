@@ -6,6 +6,7 @@ class LayoutHomeMobileNavBar extends StatelessWidget {
 
   static const double height = 70.0;
   static const double horizontalMargin = 12.0;
+  static const double miniPlayerGap = 6.0;
   static const double floatingBottomMargin = 24.0;
 
   final List<NavigationItemConfig> items;

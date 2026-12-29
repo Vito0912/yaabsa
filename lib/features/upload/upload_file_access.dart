@@ -1,3 +1,5 @@
+import 'package:backend_core/backend_core.dart' show BookUploadFile;
+
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -76,13 +78,24 @@ class UploadFileAccess {
     required String filename,
     required CancelToken cancelToken,
   }) async {
+    final file = await uploadFile(location: location, filename: filename, cancelToken: cancelToken);
+    return MultipartFile.fromStream(() => file.openRange(0, file.length), file.length, filename: filename);
+  }
+
+  Future<BookUploadFile> uploadFile({
+    required String location,
+    required String filename,
+    required CancelToken cancelToken,
+  }) async {
     _checkCancellation(cancelToken);
     if (_isClosed) {
       throw StateError('Upload file access is closed');
     }
 
     if (Uri.tryParse(location)?.scheme != 'content') {
-      return MultipartFile.fromFile(location, filename: filename);
+      final file = File(location);
+      final length = await file.length();
+      return (name: filename, length: length, openRange: file.openRead);
     }
 
     final length = await _channel.invokeMethod<int>('fileLength', {'uri': location});
@@ -91,10 +104,15 @@ class UploadFileAccess {
       throw FileSystemException('Could not determine upload file size', location);
     }
 
-    return MultipartFile.fromStream(
-      () => _readFile(location: location, length: length, cancelToken: cancelToken),
-      length,
-      filename: filename,
+    return (
+      name: filename,
+      length: length,
+      openRange: (int start, int end) {
+        if (start != 0 || end != length) {
+          throw UnsupportedError('This document stream requires a full transfer');
+        }
+        return _readFile(location: location, length: length, cancelToken: cancelToken);
+      },
     );
   }
 

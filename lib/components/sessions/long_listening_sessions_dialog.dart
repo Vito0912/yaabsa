@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library_items/playback_session.dart';
+import 'package:backend_abs/api/library_items/playback_session.dart';
 import 'package:yaabsa/components/common/list_management_dialogs.dart';
 import 'package:yaabsa/components/sessions/listening_session_utils.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';

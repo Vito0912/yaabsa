@@ -47,7 +47,7 @@ final class PlaylistsNotifierProvider extends $AsyncNotifierProvider<PlaylistsNo
   }
 }
 
-String _$playlistsNotifierHash() => r'9d1d934f108c87cd30d26d95f2d3dde15be36f77';
+String _$playlistsNotifierHash() => r'2f465e773abba1caf418237a5366d922f3c00f05';
 
 final class PlaylistsNotifierFamily extends $Family
     with

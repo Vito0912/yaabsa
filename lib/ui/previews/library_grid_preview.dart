@@ -3,11 +3,13 @@ import 'package:flutter/widget_previews.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library_items/book_media.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/library_items/media.dart';
-import 'package:yaabsa/api/library_items/media_metadata.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/library_items/book_media.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/media.dart';
+import 'package:backend_abs/api/library_items/media_metadata.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
+import 'package:yaabsa/ui/previews/preview_fixtures.dart' show previewCapabilities;
 import 'package:yaabsa/components/app/library/library_items_grid.dart';
 import 'package:yaabsa/database/settings_manager.dart';
 import 'package:yaabsa/provider/common/item_download_status_provider.dart';
@@ -82,6 +84,8 @@ class _LibraryGridLabPreviewState extends State<LibraryGridLabPreview> {
   Widget build(BuildContext context) {
     return ProviderScope(
       overrides: [
+        activeBackendProvider.overrideWithValue(null),
+        effectiveCapabilitiesProvider.overrideWithValue(previewCapabilities),
         itemDownloadStatusesProvider.overrideWith((ref) => const Stream.empty()),
         downloadAvailabilityProvider.overrideWith((ref) => const Stream.empty()),
         globalSettingByKeyProvider(SettingKeys.libraryGridScale).overrideWith((ref) => const Stream.empty()),

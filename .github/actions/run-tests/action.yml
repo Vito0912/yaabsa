@@ -1,0 +1,35 @@
+name: Run tests
+description: Analyze backend packages and run all non-golden tests
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Flutter
+      uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+      with:
+        channel: stable
+        cache: true
+
+    - name: Install dependencies
+      shell: bash
+      run: flutter pub get
+
+    - name: Analyze standalone backend packages
+      shell: bash
+      run: |
+        set -euo pipefail
+        for pkg in packages/backend_core packages/backend_http packages/backend_abs packages/backend_audiosilo packages/backend_storyteller; do
+          echo "Analyzing $pkg..."
+          dart analyze "$pkg"
+        done
+
+    - name: Run non-golden tests
+      shell: bash
+      run: |
+        set -euo pipefail
+        mapfile -t test_files < <(find test -name '*_test.dart' ! -path 'test/ui/goldens/*' | sort)
+        if [[ ${#test_files[@]} -eq 0 ]]; then
+          echo "No non-golden test files found."
+          exit 0
+        fi
+        flutter test --no-pub "${test_files[@]}"

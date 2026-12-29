@@ -6,15 +6,17 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'package:background_downloader/background_downloader.dart';
+import 'package:backend_core/backend_core.dart' show MediaBackend, MediaItem;
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:path/path.dart' as p;
-import 'package:yaabsa/api/library_items/episode.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/me/user.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
-import 'package:yaabsa/api/routes/interceptors/bearer_auth_interceptor.dart';
-import 'package:yaabsa/api/routes/interceptors/o_auth_interceptor.dart';
+import 'package:backend_abs/api/library_items/episode.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/me/user.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
+import 'package:backend_abs/api/routes/interceptors/bearer_auth_interceptor.dart';
+import 'package:backend_abs/api/routes/interceptors/o_auth_interceptor.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/database/settings_manager.dart';
 import 'package:yaabsa/models/download_sidecar.dart';
@@ -59,10 +61,11 @@ class AutomaticDownloadTasks {
 }
 
 class _DownloadBatchProgress {
-  _DownloadBatchProgress(this.expectedFileCount, {this.item});
+  _DownloadBatchProgress(this.expectedFileCount, {this.item, this.mediaItem});
 
   int expectedFileCount;
   LibraryItem? item;
+  MediaItem? mediaItem;
   Future<String?>? coverStorage;
   final Set<String> completedTaskIds = <String>{};
 }
@@ -705,6 +708,21 @@ class DownloadHandler {
     if (await hasActiveTask(itemId, episodeId: episodeId, userId: user.id)) {
       return;
     }
+
+    final activeBackend = _ref.read(activeBackendProvider);
+    if (activeBackend != null && activeBackend.downloads != null && _ref.read(absApiProvider) == null) {
+      await _downloadFileFromBackend(
+        backend: activeBackend,
+        itemId: itemId,
+        user: user,
+        episodeId: episodeId,
+        acquisitionOrigin: acquisitionOrigin,
+        smartProfileIds: smartProfileIds,
+        requestNotificationPermission: requestNotificationPermission,
+      );
+      return;
+    }
+
     final persistenceKey = '${user.id}::$itemId::${episodeId ?? ''}';
     await Future.wait(
       _pendingDownloadPersistence.values.where((entry) => entry.key == persistenceKey).map((entry) => entry.future),
@@ -1183,6 +1201,151 @@ class DownloadHandler {
     return !kIsWeb && Platform.isAndroid && destination.saf && directoryUri != null && directoryUri.scheme == 'content';
   }
 
+  Future<MediaItem?> _resolveMediaItemForCompletedDownload({
+    required DownloadTaskMetadata metaData,
+    required _DownloadBatchProgress batch,
+  }) async {
+    if (batch.mediaItem != null) {
+      return batch.mediaItem;
+    }
+
+    final db = _ref.read(appDatabaseProvider);
+    final existing = await db.getStoredDownload(
+      metaData.itemId,
+      metaData.userId,
+      episodeId: metaData.episodeId,
+      allowIncomplete: true,
+    );
+    if (existing?.mediaItem != null) {
+      return existing!.mediaItem;
+    }
+
+    final backend = _ref.read(activeBackendProvider);
+    if (backend != null) {
+      try {
+        return await backend.libraries.getItemDetails(metaData.itemId);
+      } catch (e, s) {
+        logger(
+          'Could not resolve media item ${metaData.itemId} from backend: $e\n$s',
+          tag: 'DownloadHandler',
+          level: InfoLevel.warning,
+        );
+      }
+    }
+
+    return null;
+  }
+
+  Future<void> _downloadFileFromBackend({
+    required MediaBackend backend,
+    required String itemId,
+    required User user,
+    String? episodeId,
+    required String acquisitionOrigin,
+    required List<String> smartProfileIds,
+    required bool requestNotificationPermission,
+  }) async {
+    final downloadsService = backend.downloads;
+    if (downloadsService == null || _downloader == null) {
+      throw UnsupportedError(currentAppLocalizations().errorDownloadsUnavailableWeb);
+    }
+
+    final mediaItem = await backend.libraries.getItemDetails(itemId);
+    final descriptors = await downloadsService.resolveDownloadFiles(itemId: itemId, episodeId: episodeId);
+    if (descriptors.isEmpty) {
+      throw NoDownloadableFilesException(itemId);
+    }
+
+    await _ensureNotificationPermissionForDownloads(requestPermission: requestNotificationPermission);
+    final onlyOnWifi = _ref
+        .read(settingsManagerProvider.notifier)
+        .getUserSetting<bool>(user.id, SettingKeys.downloadOnlyOnWifi, defaultValue: true);
+    final customDownloadLocation = _ref
+        .read(settingsManagerProvider.notifier)
+        .getUserSetting<String>(user.id, SettingKeys.downloadPath, defaultValue: '');
+    final destination = await resolveDownloadTaskDestination(_downloader, customDownloadLocation, mediaItem.id);
+    final tracks = mediaItem.audio?.tracks ?? const [];
+    final server = user.server;
+    final baseHeaders = buildRequestHeaders(serverHeaders: server?.headers);
+    final downloadTasks = <Task>[];
+
+    for (final (index, descriptor) in descriptors.indexed) {
+      final matchingTrack = index < tracks.length ? tracks[index] : null;
+      final extension = p.extension(descriptor.fileName).replaceFirst('.', '');
+      final filename = sanitizeDownloadFilename(
+        descriptor.fileName,
+        fileIndex: index,
+        fallbackExtension: extension.isNotEmpty ? extension : 'mp3',
+      );
+      final taskId = _taskIdFor(descriptor.fileId, mediaItem.id, episodeId, userId: user.id);
+      final metaData = jsonEncode(
+        DownloadTaskMetadata(
+          itemId: mediaItem.id,
+          userId: user.id,
+          episodeId: episodeId,
+          backendType: backend.typeId.value,
+          track: matchingTrack == null
+              ? InternalTrack(
+                  index: index,
+                  duration: 0,
+                  url: descriptor.downloadUri,
+                  mimeType: descriptor.mimeType ?? 'audio/mpeg',
+                )
+              : InternalTrack(
+                  index: matchingTrack.index,
+                  duration: matchingTrack.durationSeconds,
+                  url: descriptor.downloadUri,
+                  mimeType: matchingTrack.mimeType ?? descriptor.mimeType ?? 'audio/mpeg',
+                  start: matchingTrack.startOffsetSeconds,
+                  end: matchingTrack.startOffsetSeconds + matchingTrack.durationSeconds,
+                ),
+          expectedFileCount: descriptors.length,
+          fileInode: descriptor.fileId,
+          fileIndex: index,
+          fileKind: 'audio',
+          fileName: filename,
+          fileMimeType: descriptor.mimeType,
+          saf: destination.saf,
+          downloadBasePath: destination.storageBasePath,
+          libraryId: mediaItem.libraryId,
+          serverUrl: server?.url,
+          serverHost: server?.host,
+          serverPort: server?.port,
+          serverSsl: server?.ssl,
+          title: mediaItem.title,
+          downloadType: 'audiobook',
+          acquisitionOrigin: acquisitionOrigin,
+          smartProfileIds: smartProfileIds,
+          estimatedBytes: descriptor.sizeBytes,
+        ).toJson(),
+      );
+
+      final mergedHeaders = <String, String>{...baseHeaders, ...descriptor.headers};
+      downloadTasks.add(
+        DownloadTask(
+          group: mediaItem.id,
+          taskId: taskId,
+          url: descriptor.downloadUri,
+          filename: filename,
+          displayName: mediaItem.title,
+          headers: mergedHeaders,
+          baseDirectory: destination.baseDirectory!,
+          directory: destination.directory!,
+          updates: Updates.statusAndProgress,
+          metaData: metaData,
+          retries: 3,
+          allowPause: true,
+          requiresWiFi: onlyOnWifi,
+          creationTime: DateTime.now().add(Duration(milliseconds: index)),
+        ),
+      );
+    }
+
+    final batchKey = _downloadBatchKey(mediaItem.id, episodeId, userId: user.id);
+    _downloadBatchProgress[batchKey] = _DownloadBatchProgress(descriptors.length, mediaItem: mediaItem);
+    await _downloader.enqueueAll(downloadTasks);
+  }
+
   Future<LibraryItem?> _resolveItemForCompletedDownload({
     required DownloadTaskMetadata metaData,
     required _DownloadBatchProgress batch,
@@ -1332,6 +1495,52 @@ class DownloadHandler {
       }
 
       if (item == null && resolvedEpisode == null) {
+        final nonAbsType = parsedMetaData.backendType;
+        if (nonAbsType != null && nonAbsType != 'abs') {
+          final mediaItem = await _resolveMediaItemForCompletedDownload(metaData: parsedMetaData, batch: batch);
+          if (mediaItem == null) {
+            logger(
+              'Deferring non-ABS download indexing for ${parsedMetaData.itemId} because media metadata is unavailable.',
+              tag: 'DownloadHandler',
+              level: InfoLevel.warning,
+            );
+            return false;
+          }
+
+          batch.mediaItem = mediaItem;
+          final storedTrackPath = await storeDownloadPath(storedTrackUrl, parsedMetaData.downloadBasePath);
+          final downloadedTrack = parsedMetaData.track?.copyWith(url: storedTrackPath);
+          final completedDownload = InternalDownload(
+            item: null,
+            episode: null,
+            mediaItem: mediaItem,
+            backendType: nonAbsType,
+            saf: parsedMetaData.saf,
+            downloadBasePath: parsedMetaData.downloadBasePath,
+            tracks: downloadedTrack == null ? const <InternalTrack>[] : <InternalTrack>[downloadedTrack],
+            expectedFileCount: parsedMetaData.expectedFileCount,
+            auxiliaryFilePaths: downloadedTrack == null
+                ? <String>[storedTrackPath ?? storedTrackUrl]
+                : const <String>[],
+            downloadType: parsedMetaData.downloadType,
+          );
+
+          await _ref
+              .read(appDatabaseProvider)
+              .addOrUpdateStoredDownloadFile(
+                itemId: parsedMetaData.itemId,
+                userId: parsedMetaData.userId,
+                episodeId: parsedMetaData.episodeId,
+                fileKey: update.task.taskId,
+                download: completedDownload,
+                downloadOrigin: parsedMetaData.acquisitionOrigin,
+                smartProfileIds: parsedMetaData.smartProfileIds,
+                managedBytes: parsedMetaData.estimatedBytes,
+                completedAt: DateTime.now().millisecondsSinceEpoch,
+              );
+          return true;
+        }
+
         logger(
           'Deferring download indexing for ${parsedMetaData.itemId} because item metadata is unavailable; kept recovery sidecar on disk.',
           tag: 'DownloadHandler',
@@ -1903,7 +2112,9 @@ class DownloadHandler {
       serverPort: metaData.serverPort,
       serverSsl: metaData.serverSsl,
       title: metaData.title ?? episode?.title ?? item?.title,
+      backendType: metaData.backendType,
       fileInode: metaData.fileInode,
+      fileId: metaData.fileInode.isNotEmpty ? metaData.fileInode : null,
       fileIndex: metaData.fileIndex,
       fileKind: metaData.fileKind,
       fileName: downloadedFileName,

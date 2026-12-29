@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library/stats/items_listened_to.dart';
-import 'package:yaabsa/api/library/stats/user_listening_stats.dart';
+import 'package:backend_abs/api/library/stats/items_listened_to.dart';
+import 'package:backend_abs/api/library/stats/user_listening_stats.dart';
 import 'package:yaabsa/features/statistics/widgets/statistics_components.dart';
 import 'package:yaabsa/models/listening_activity_stats.dart';
 import 'package:yaabsa/screens/main/stats/stats_formatters.dart';

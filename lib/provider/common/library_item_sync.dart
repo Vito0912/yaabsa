@@ -5,7 +5,7 @@ import 'package:yaabsa/util/lru_cache.dart';
 import 'package:yaabsa/provider/common/library_filter_data_provider.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/provider/common/library_item_events.dart';
 import 'package:yaabsa/provider/common/library_item_provider.dart';

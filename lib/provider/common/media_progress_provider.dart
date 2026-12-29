@@ -1,21 +1,60 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:yaabsa/api/library_items/playback_session.dart';
-import 'package:yaabsa/api/me/media_progress.dart';
-import 'package:yaabsa/api/me/user.dart';
-import 'package:yaabsa/api/me/media_item_type.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_core/backend_core.dart' show MediaBackend;
+import 'package:backend_abs/api/library_items/playback_session.dart';
+import 'package:backend_abs/api/me/media_progress.dart';
+import 'package:backend_abs/api/me/user.dart';
+import 'package:backend_abs/api/me/media_item_type.dart';
+import 'package:flutter/foundation.dart' show compute, visibleForTesting;
+import 'package:yaabsa/backend/backend_model_adapters.dart' show mediaProgressFromRecord;
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/provider/core/server_reachability_provider.dart';
 import 'package:yaabsa/util/logger.dart';
-import 'package:yaabsa/util/server_version.dart';
-import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'media_progress_provider.g.dart';
+
+const int _progressIsolateDecodeThreshold = 200;
+
+@visibleForTesting
+List<MediaProgress> decodeStoredMediaProgressJsonList(List<String> rawJsonList) {
+  final results = <MediaProgress>[];
+  for (final rawJson in rawJsonList) {
+    try {
+      final decoded = jsonDecode(rawJson);
+      if (decoded is Map<String, dynamic>) {
+        results.add(MediaProgress.fromJson(decoded));
+      } else if (decoded is Map) {
+        results.add(MediaProgress.fromJson(Map<String, dynamic>.from(decoded)));
+      }
+    } catch (_) {
+      continue;
+    }
+  }
+
+  return results;
+}
+
+@visibleForTesting
+bool shouldPersistMediaProgressChange(MediaProgress? previous, MediaProgress next) {
+  if (previous == null) {
+    return true;
+  }
+
+  return (previous.lastUpdate ?? 0) != (next.lastUpdate ?? 0) ||
+      previous.currentTime != next.currentTime ||
+      previous.progress != next.progress ||
+      previous.isFinished != next.isFinished ||
+      previous.hideFromContinueListening != next.hideFromContinueListening ||
+      previous.ebookLocation != next.ebookLocation ||
+      previous.ebookProgress != next.ebookProgress ||
+      previous.startedAt != next.startedAt ||
+      previous.finishedAt != next.finishedAt;
+}
 
 String mediaProgressKey(String libraryItemId, [String? episodeId]) {
   if (episodeId == null || episodeId.isEmpty) {
@@ -66,9 +105,7 @@ class MediaProgressRevision extends _$MediaProgressRevision {
 
 @Riverpod(keepAlive: true)
 class MediaProgressNotifier extends _$MediaProgressNotifier {
-  ABSApi? _progressFetchApi;
-  Future<List<MediaProgress>>? _progressFetch;
-  ABSApi? _progressRefreshApi;
+  MediaBackend? _progressRefreshBackend;
   String? _progressRefreshUserId;
   Ref? _progressRefreshRef;
   Future<void>? _progressRefresh;
@@ -240,11 +277,6 @@ class MediaProgressNotifier extends _$MediaProgressNotifier {
       return currentUserId;
     }
 
-    final apiUserId = ref.read(absApiProvider)?.user?.id;
-    if (apiUserId != null && apiUserId.isNotEmpty) {
-      return apiUserId;
-    }
-
     return null;
   }
 
@@ -387,15 +419,24 @@ class MediaProgressNotifier extends _$MediaProgressNotifier {
         cachedEntries = await db.getStoredMediaProgressForItem(userId: userId, itemId: itemId, episodeId: episodeId);
       }
       final Map<String, MediaProgress> cachedProgressMap = <String, MediaProgress>{};
-      for (final entry in cachedEntries) {
-        final progress = _decodeProgressJsonOrNull(
-          entry.mediaProgress,
-          source: 'storedMediaProgress:${entry.progressId}',
-        );
-        if (progress == null) {
-          continue;
+      final List<MediaProgress> decodedEntries;
+      if (cachedEntries.length > _progressIsolateDecodeThreshold) {
+        final rawJsonList = cachedEntries.map((entry) => entry.mediaProgress).toList(growable: false);
+        decodedEntries = await compute(decodeStoredMediaProgressJsonList, rawJsonList);
+      } else {
+        decodedEntries = <MediaProgress>[];
+        for (final entry in cachedEntries) {
+          final progress = _decodeProgressJsonOrNull(
+            entry.mediaProgress,
+            source: 'storedMediaProgress:${entry.progressId}',
+          );
+          if (progress != null) {
+            decodedEntries.add(progress);
+          }
         }
+      }
 
+      for (final progress in decodedEntries) {
         final key = _progressKeyFromMediaProgress(progress);
         final existing = cachedProgressMap[key];
         if (existing == null) {
@@ -478,49 +519,12 @@ class MediaProgressNotifier extends _$MediaProgressNotifier {
     }
   }
 
-  Future<List<MediaProgress>> _fetchAllRemoteProgress(ABSApi absApi) {
-    final pending = _progressFetch;
-    if (pending != null && identical(_progressFetchApi, absApi)) return pending;
-    _progressFetchApi = absApi;
-    final fetch = _requestAllRemoteProgress(absApi);
-    late final Future<List<MediaProgress>> trackedFetch;
-    trackedFetch = fetch.whenComplete(() {
-      if (identical(_progressFetch, trackedFetch)) {
-        _progressFetch = null;
-        _progressFetchApi = null;
-      }
-    });
-    _progressFetch = trackedFetch;
-    return trackedFetch;
-  }
-
-  Future<List<MediaProgress>> _requestAllRemoteProgress(ABSApi absApi) async {
-    final meApi = absApi.getMeApi();
-    const extra = <String, dynamic>{'doNotCache': true};
-
-    if (!serverSupportsMediaProgressAndBookmarkRoutes(ref.read(serverVersionProvider))) {
-      final response = await meApi.getUser(extra: extra);
-      final progress = response.data?.mediaProgress;
-      if (progress == null) {
-        throw const FormatException('Missing mediaProgress in /api/me response');
-      }
-      return progress;
-    }
-
-    final response = await meApi.getAllMediaProgress(extra: extra);
-    final progressResponse = response.data;
-    if (progressResponse == null) {
-      throw Exception('Media progress response is null.');
-    }
-    return progressResponse.mediaProgress;
-  }
-
   @override
   Future<void> build() async {
     final operationRef = ref;
     final canReachServer = ref.watch(serverReachabilityProvider);
-    final absApi = ref.watch(absApiProvider);
-    final userId = ref.watch(activeUserIdProvider).value ?? absApi?.user?.id;
+    final backend = ref.watch(activeBackendProvider);
+    final userId = ref.watch(activeUserIdProvider).value ?? ref.watch(currentUserProvider).value?.id;
     if (_store.userId != userId) {
       _store.userId = userId;
       _store.isInitialized = false;
@@ -545,12 +549,7 @@ class MediaProgressNotifier extends _$MediaProgressNotifier {
       level: InfoLevel.debug,
     );
 
-    if (absApi == null || absApi.user?.id != userId) {
-      logger(
-        'ABSApi is not available yet. Skipping remote progress fetch.',
-        tag: 'MediaProgressProvider',
-        level: InfoLevel.debug,
-      );
+    if (backend == null || ref.read(activeAccountProvider).value?.localAccountId != userId) {
       return;
     }
 
@@ -564,22 +563,22 @@ class MediaProgressNotifier extends _$MediaProgressNotifier {
     }
 
     if (!_store.startupFetchAttempted) {
-      await refreshAllProgress();
+      unawaited(refreshAllProgress());
     }
   }
 
   Future<void> refreshAllProgress({bool clearBefore = false}) {
-    final api = ref.read(absApiProvider);
+    final backend = ref.read(activeBackendProvider);
     final userId = _activeUserId();
     final pending = _progressRefresh;
     if (pending != null &&
-        identical(_progressRefreshApi, api) &&
+        identical(_progressRefreshBackend, backend) &&
         _progressRefreshUserId == userId &&
         identical(_progressRefreshRef, ref)) {
       return pending;
     }
 
-    _progressRefreshApi = api;
+    _progressRefreshBackend = backend;
     _progressRefreshUserId = userId;
     _progressRefreshRef = ref;
 
@@ -587,7 +586,7 @@ class MediaProgressNotifier extends _$MediaProgressNotifier {
     refresh = _refreshAllProgress().whenComplete(() {
       if (identical(_progressRefresh, refresh)) {
         _progressRefresh = null;
-        _progressRefreshApi = null;
+        _progressRefreshBackend = null;
         _progressRefreshUserId = null;
         _progressRefreshRef = null;
       }
@@ -609,34 +608,48 @@ class MediaProgressNotifier extends _$MediaProgressNotifier {
     final baseMap = _mergeProgressMaps(previousMap, localMap);
     _replaceProgressMap(_mergeProgressMaps(baseMap, _progressByKey));
 
-    final absApi = ref.read(absApiProvider);
-    if (absApi == null || absApi.user?.id != userId) {
-      logger(
-        'Cannot refresh progress for user $userId because its API is unavailable. Keeping $progressCount entries.',
-        tag: 'MediaProgressProvider',
-        level: InfoLevel.warning,
-      );
+    final backend = ref.read(activeBackendProvider);
+    if (backend == null ||
+        userId == null ||
+        ref.read(activeAccountProvider).value?.localAccountId != userId ||
+        !backend.capabilities.playback.supportsProgressSync ||
+        !backend.capabilities.playback.supportsBulkProgressSync) {
       return;
     }
 
     try {
-      final remoteProgress = await _fetchAllRemoteProgress(absApi);
+      final records = await backend.progress.fetchAllProgress();
       if (!operationRef.mounted || _activeUserId() != userId) {
         return;
       }
+
+      final remoteProgress = records
+          .where((record) => record.itemId.isNotEmpty)
+          .map((record) => mediaProgressFromRecord(record, userId: userId))
+          .toList(growable: false);
       if (_store.userId == userId) {
         _store.startupFetchAttempted = true;
       }
+      final previousMap = Map<String, MediaProgress>.of(_progressByKey);
       final remoteMap = _listToMap(remoteProgress);
-      final mergedMap = _mergeProgressMaps(_progressByKey, remoteMap);
+      final mergedMap = _mergeProgressMaps(previousMap, remoteMap);
       _replaceProgressMap(mergedMap);
-      await _persistProgressList(remoteMap.keys.map((key) => mergedMap[key]!));
+      final changedEntries = <MediaProgress>[];
+      for (final key in remoteMap.keys) {
+        final mergedEntry = mergedMap[key];
+        if (mergedEntry != null && shouldPersistMediaProgressChange(previousMap[key], mergedEntry)) {
+          changedEntries.add(mergedEntry);
+        }
+      }
+      if (changedEntries.isNotEmpty) {
+        await _persistProgressList(changedEntries);
+      }
       if (!operationRef.mounted || _activeUserId() != userId) {
         return;
       }
       logger(
-        'Refreshed ${remoteMap.length} progress entries for user $userId in ${elapsed.elapsedMilliseconds}ms. '
-        'Retaining $progressCount entries.',
+        'Refreshed ${remoteMap.length} progress entries (persisted ${changedEntries.length} changed) '
+        'for user $userId in ${elapsed.elapsedMilliseconds}ms. Retaining $progressCount entries.',
         tag: 'MediaProgressProvider',
         level: InfoLevel.info,
       );
@@ -691,98 +704,41 @@ class MediaProgressNotifier extends _$MediaProgressNotifier {
       return localProgress;
     }
 
-    final absApi = ref.read(absApiProvider);
-    if (absApi == null || absApi.user?.id != effectiveUserId || !ref.read(serverReachabilityProvider)) {
-      logger(
-        'ABSApi is not available yet. Skipping remote individual progress fetch for $libraryItemId.',
-        tag: 'MediaProgressProvider',
-        level: InfoLevel.debug,
-      );
+    final backend = ref.read(activeBackendProvider);
+    if (backend == null ||
+        effectiveUserId == null ||
+        ref.read(activeAccountProvider).value?.localAccountId != effectiveUserId ||
+        !backend.capabilities.playback.supportsProgressSync ||
+        !ref.read(serverReachabilityProvider)) {
       return localProgress;
     }
 
     try {
-      final meApi = absApi.getMeApi();
-      final response = await meApi.getProgress(
-        libraryItemId,
-        episodeId: episodeId,
-        extra: const <String, dynamic>{'doNotCache': true},
-      );
+      final record = await backend.progress.fetchItemProgress(itemId: libraryItemId, episodeId: episodeId);
       if (!operationRef.mounted || _activeUserId() != effectiveUserId) {
         return localProgress;
       }
-      localProgress = _progressByKey[key] ?? localProgress;
-      final remoteProgress = response.data;
-
-      if (remoteProgress == null) {
-        if (localProgress != null) {
-          logger(
-            'Remote progress was null for $key. Keeping local cached progress.',
-            tag: 'MediaProgressProvider',
-            level: InfoLevel.debug,
-          );
-          return localProgress;
-        }
-
-        _removeProgress(key);
-
-        if (effectiveUserId != null && effectiveUserId.isNotEmpty) {
-          await _deleteCachedProgress(userId: effectiveUserId, libraryItemId: libraryItemId, episodeId: episodeId);
-        }
-
+      if (_store.deletedProgressKeys.contains(key)) {
         return null;
       }
 
-      final resolvedProgress = localProgress == null
+      localProgress = _progressByKey[key] ?? localProgress;
+      if (record == null || record.progressKey != key) {
+        return localProgress;
+      }
+
+      final remoteProgress = mediaProgressFromRecord(record, userId: effectiveUserId);
+      final resolved = localProgress == null
           ? remoteProgress
           : _preferMostRecentProgress(localProgress, remoteProgress);
-
-      _setProgress(key, resolvedProgress);
-
-      if (!identical(resolvedProgress, remoteProgress)) {
-        logger(
-          'Using local progress for $key because it is newer than remote.',
-          tag: 'MediaProgressProvider',
-          level: InfoLevel.debug,
-        );
-      }
-
-      await _persistProgress(resolvedProgress);
-      return resolvedProgress;
-    } on DioException catch (e) {
-      if (!operationRef.mounted || _activeUserId() != effectiveUserId) {
-        return localProgress;
-      }
-      if (e.response?.statusCode == 404) {
-        if (localProgress != null) {
-          logger(
-            'Remote progress returned 404 for $key. Keeping local cached progress.',
-            tag: 'MediaProgressProvider',
-            level: InfoLevel.debug,
-          );
-          return localProgress;
-        }
-
-        _removeProgress(key);
-
-        if (effectiveUserId != null && effectiveUserId.isNotEmpty) {
-          await _deleteCachedProgress(userId: effectiveUserId, libraryItemId: libraryItemId, episodeId: episodeId);
-        }
-
-        return null;
-      } else {
-        logger(
-          'DioException while fetching individual MediaProgress for $libraryItemId: $e\n${e.stackTrace}',
-          tag: 'MediaProgressProvider',
-          level: InfoLevel.error,
-        );
-        return localProgress;
-      }
-    } catch (e, s) {
+      _setProgress(key, resolved);
+      await _persistProgress(resolved);
+      return resolved;
+    } catch (error, stackTrace) {
       logger(
-        'Unexpected error fetching individual media progress for $libraryItemId: $e\n$s',
+        'Backend item progress refresh failed for $libraryItemId. Keeping local progress. Cause: $error\n$stackTrace',
         tag: 'MediaProgressProvider',
-        level: InfoLevel.error,
+        level: InfoLevel.warning,
       );
       return localProgress;
     }
@@ -865,15 +821,14 @@ class MediaProgressNotifier extends _$MediaProgressNotifier {
     return null;
   }
 
-  void applyRemoteProgressUpdate(MediaProgress progress) {
+  bool applyRemoteProgressUpdate(MediaProgress progress) {
     final key = _progressKeyFromMediaProgress(progress);
     final existingProgress = _progressByKey[key];
 
     final incomingLastUpdated = _lastUpdatedMillis(progress);
     final existingLastUpdated = _lastUpdatedMillis(existingProgress);
     if (progress.userId != _activeUserId()) {
-      unawaited(_persistProgress(progress));
-      return;
+      return false;
     }
 
     if (incomingLastUpdated <= existingLastUpdated && existingProgress != null) {
@@ -884,12 +839,12 @@ class MediaProgressNotifier extends _$MediaProgressNotifier {
         level: InfoLevel.debug,
       );
 
-      unawaited(_persistProgress(progress));
-      return;
+      return false;
     }
 
     _setProgress(key, progress);
     unawaited(_persistProgress(progress));
+    return true;
   }
 
   void applyLocalEbookProgressUpdate({

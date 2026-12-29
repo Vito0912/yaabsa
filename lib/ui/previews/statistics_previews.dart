@@ -1,8 +1,8 @@
 import 'package:flutter/widget_previews.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library/stats/days_of_week.dart';
-import 'package:yaabsa/api/library/stats/year_in_review_stats.dart';
+import 'package:backend_abs/api/library/stats/days_of_week.dart';
+import 'package:backend_abs/api/library/stats/year_in_review_stats.dart';
 import 'package:yaabsa/features/statistics/widgets/statistics_components.dart';
 import 'package:yaabsa/models/advanced_listening_analytics_state.dart';
 import 'package:yaabsa/models/advanced_listening_stats.dart';

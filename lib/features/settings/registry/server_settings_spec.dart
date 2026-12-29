@@ -1,3 +1,4 @@
+import 'package:yaabsa/features/library/tools/server_operations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yaabsa/features/settings/model/setting_definition.dart';
 import 'package:yaabsa/features/settings/model/setting_definitions.dart';
@@ -62,7 +63,12 @@ SettingsPageSpec _buildServerActionsPage() {
     subtitle: (ctx) => ctx.l10n.settingsServerActionsDescription,
     requiresSignIn: true,
     availability: (ctx) {
-      if (ctx.isAaos || !ctx.hasAnyServerManagementPermission) {
+      final hasManagementCapability =
+          ctx.capabilities.canEditMetadata ||
+          ctx.capabilities.canDeleteItems ||
+          ctx.capabilities.canUpload ||
+          ctx.capabilities.backend.management.supportsBookFields;
+      if (ctx.isAaos || !hasManagementCapability) {
         return const SettingsAvailability.hidden();
       }
 
@@ -169,6 +175,31 @@ SettingsPageSpec _buildServerActionsPage() {
   );
 }
 
+SettingsAvailability _toolAvailability(bool supported) {
+  if (!supported) {
+    return const SettingsAvailability.hidden();
+  }
+
+  return const SettingsAvailability.available();
+}
+
+bool _hasExperimentalTools(SettingsContext ctx) {
+  final caps = ctx.capabilities;
+  return caps.canCleanUpAuthors ||
+      caps.canMatchAudiobookChapters ||
+      caps.canRenameSeries ||
+      caps.canManageListeningSessions ||
+      (caps.canOpenServerAdmin && caps.canEditMetadata);
+}
+
+SettingsAvailability _metadataTools(SettingsContext ctx) => _toolAvailability(ctx.capabilities.canEditMetadata);
+
+SettingsAvailability _chapterMatching(SettingsContext ctx) {
+  return _toolAvailability(
+    ctx.capabilities.canMatchAudiobookChapters && ctx.readSetting(AppSettingDefs.toolsMatchAudiobookChapters),
+  );
+}
+
 SettingsPageSpec _buildToolsPage() {
   return SettingsPageSpec(
     id: 'server.tools',
@@ -179,11 +210,10 @@ SettingsPageSpec _buildToolsPage() {
     subtitle: (ctx) => ctx.l10n.settingsToolsDescription,
     requiresSignIn: true,
     availability: (ctx) {
-      if (ctx.isAaos || !ctx.hasAnyServerManagementPermission) {
-        return const SettingsAvailability.hidden();
-      }
-
-      return const SettingsAvailability.available();
+      final caps = ctx.capabilities;
+      return _toolAvailability(
+        !ctx.isAaos && (caps.hasServerOperations || caps.canEditMetadata || _hasExperimentalTools(ctx)),
+      );
     },
     sections: [
       SettingsSectionSpec(
@@ -191,7 +221,14 @@ SettingsPageSpec _buildToolsPage() {
         title: (ctx) => ctx.l10n.headingToolSubpages,
         entries: [
           SettingsCustomEntry(
+            id: 'tools_server_operations',
+            title: (ctx) => ctx.l10n.toolsServer,
+            availability: (ctx) => _toolAvailability(ctx.capabilities.hasServerOperations),
+            builder: (context, ref, settingsContext) => const ServerOperations(),
+          ),
+          SettingsCustomEntry(
             id: 'tools_info_banner',
+            availability: (ctx) => _toolAvailability(_hasExperimentalTools(ctx)),
             title: (ctx) => ctx.l10n.settingsCategoryTools,
             searchable: false,
             builder: (context, ref, settingsContext) => SizedBox(
@@ -207,6 +244,7 @@ SettingsPageSpec _buildToolsPage() {
           ),
           SettingsNavEntry(
             id: 'tools_path_tag_genre_nav',
+            availability: _metadataTools,
             title: (ctx) => ctx.l10n.headingPathTagGenreUpdate,
             icon: Icons.route_outlined,
             targetRoute: SettingsRoutes.toolsPathTagGenreUpdate,
@@ -214,6 +252,7 @@ SettingsPageSpec _buildToolsPage() {
           ),
           SettingsNavEntry(
             id: 'tools_force_metadata_refresh_nav',
+            availability: _metadataTools,
             title: (ctx) => ctx.l10n.settingForceMetadataRefresh,
             icon: Icons.refresh_outlined,
             targetRoute: SettingsRoutes.toolsForceMetadataRefresh,
@@ -225,22 +264,18 @@ SettingsPageSpec _buildToolsPage() {
             icon: Icons.auto_fix_high_outlined,
             targetRoute: SettingsRoutes.toolsMatchAudiobookChapters,
             targetPageId: 'server.tools.match_audiobook_chapters',
-            availability: (ctx) {
-              if (!ctx.readSetting(AppSettingDefs.toolsMatchAudiobookChapters)) {
-                return const SettingsAvailability.hidden();
-              }
-
-              return const SettingsAvailability.available();
-            },
+            availability: _chapterMatching,
           ),
         ],
       ),
       SettingsSectionSpec(
         id: 'server.tools.experimental',
+        availability: (ctx) => _toolAvailability(_hasExperimentalTools(ctx)),
         title: (ctx) => ctx.l10n.headingExperimentalTools,
         entries: [
           SettingsToggleEntry(
             id: 'tools_remove_authors_without_books',
+            availability: (ctx) => _toolAvailability(ctx.capabilities.canCleanUpAuthors),
             title: (ctx) => ctx.l10n.actionRemoveAuthorsWithoutBooks,
             description: (ctx) => ctx.l10n.settingRemoveAuthorsWithoutBooksDescription,
             keywords: (l10n) => <String>[l10n.settingsCategoryTools, 'authors', 'cleanup'],
@@ -248,12 +283,15 @@ SettingsPageSpec _buildToolsPage() {
           ),
           SettingsToggleEntry(
             id: 'tools_match_audiobook_chapters',
+            availability: (ctx) => _toolAvailability(ctx.capabilities.canMatchAudiobookChapters),
             title: (ctx) => ctx.l10n.settingMatchAudiobookChapters,
             keywords: (l10n) => <String>[l10n.settingsCategoryTools, 'chapters', 'match'],
             definition: AppSettingDefs.toolsMatchAudiobookChapters,
           ),
           SettingsToggleEntry(
             id: 'tools_split_genres_tags',
+            availability: (ctx) =>
+                _toolAvailability(ctx.capabilities.canOpenServerAdmin && ctx.capabilities.canEditMetadata),
             title: (ctx) => ctx.l10n.settingSplitGenresAndTags,
             description: (ctx) => ctx.l10n.settingSplitGenresAndTagsDescription,
             keywords: (l10n) => <String>[l10n.settingsCategoryTools, 'genres', 'tags', 'split'],
@@ -261,6 +299,7 @@ SettingsPageSpec _buildToolsPage() {
           ),
           SettingsToggleEntry(
             id: 'tools_rename_series',
+            availability: (ctx) => _toolAvailability(ctx.capabilities.canRenameSeries),
             title: (ctx) => ctx.l10n.settingRenameSeries,
             description: (ctx) => ctx.l10n.settingRenameSeriesDescription,
             keywords: (l10n) => <String>[l10n.settingsCategoryTools, 'series', 'rename'],
@@ -268,6 +307,7 @@ SettingsPageSpec _buildToolsPage() {
           ),
           SettingsToggleEntry(
             id: 'tools_delete_long_listening_sessions',
+            availability: (ctx) => _toolAvailability(ctx.capabilities.canManageListeningSessions),
             title: (ctx) => ctx.l10n.settingDeleteLongListeningSessions,
             description: (ctx) => ctx.l10n.settingDeleteLongListeningSessionsDescription,
             keywords: (l10n) => <String>[l10n.settingsCategoryTools, 'sessions', 'listening', 'stats'],
@@ -288,13 +328,7 @@ SettingsPageSpec _buildPathTagGenreUpdatePage() {
     icon: Icons.route_outlined,
     title: (ctx) => ctx.l10n.headingPathTagGenreUpdate,
     requiresSignIn: true,
-    availability: (ctx) {
-      if (ctx.isAaos || !ctx.hasAnyServerManagementPermission) {
-        return const SettingsAvailability.hidden();
-      }
-
-      return const SettingsAvailability.available();
-    },
+    availability: _metadataTools,
     customPageBuilder: (context, {focusEntryId}) => const PathTagGenreUpdateSettings(),
     searchableMetadata: [
       SettingsSearchMetadata(
@@ -316,13 +350,7 @@ SettingsPageSpec _buildForceMetadataRefreshPage() {
     icon: Icons.refresh_outlined,
     title: (ctx) => ctx.l10n.settingForceMetadataRefresh,
     requiresSignIn: true,
-    availability: (ctx) {
-      if (ctx.isAaos || !ctx.hasAnyServerManagementPermission) {
-        return const SettingsAvailability.hidden();
-      }
-
-      return const SettingsAvailability.available();
-    },
+    availability: _metadataTools,
     customPageBuilder: (context, {focusEntryId}) => const ForceMetadataRefreshToolSettings(),
     searchableMetadata: [
       SettingsSearchMetadata(
@@ -343,15 +371,7 @@ SettingsPageSpec _buildMatchAudiobookChaptersPage() {
     icon: Icons.auto_fix_high_outlined,
     title: (ctx) => ctx.l10n.headingMatchAudiobookChapters,
     requiresSignIn: true,
-    availability: (ctx) {
-      if (ctx.isAaos ||
-          !ctx.hasAnyServerManagementPermission ||
-          !ctx.readSetting(AppSettingDefs.toolsMatchAudiobookChapters)) {
-        return const SettingsAvailability.hidden();
-      }
-
-      return const SettingsAvailability.available();
-    },
+    availability: _chapterMatching,
     customPageBuilder: (context, {focusEntryId}) => const MatchAudiobookChaptersToolSettings(),
     searchableMetadata: [
       SettingsSearchMetadata(

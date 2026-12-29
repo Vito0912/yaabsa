@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
-import 'package:yaabsa/api/library_items/device_info.dart';
+import 'package:backend_abs/api/library_items/device_info.dart';
 import 'package:yaabsa/database/settings_manager.dart' show settingsManagerProvider;
 import 'package:yaabsa/util/globals.dart';
 import 'package:device_info_plus/device_info_plus.dart';

@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
 
 class LibraryItemIssueIndicator extends StatelessWidget {
   const LibraryItemIssueIndicator({super.key, required this.item, this.expanded = false});

@@ -1,7 +1,7 @@
 import 'package:yaabsa/ui/components/inputs/styled_form_fields.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
-import 'package:yaabsa/api/library_items/audio_file.dart';
+import 'package:backend_abs/api/library_items/audio_file.dart';
 import 'package:yaabsa/ui/components/inputs/expressive_dropdown.dart';
 import 'package:yaabsa/util/item_formatters.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';

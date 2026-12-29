@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:yaabsa/util/l10n.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
 
 class UserSwitcherAvatar extends StatelessWidget {
@@ -27,7 +28,7 @@ class UserSwitcherAvatar extends StatelessWidget {
       avatarContent = YaabsaLoadingIndicator(
         size: avatarRadius * 2 - 8,
         color: colorScheme.onPrimary,
-        semanticLabel: 'Loading user',
+        semanticLabel: context.l10n.operationLoadUser,
       );
     } else if (displayInitial == null) {
       avatarContent = Icon(Icons.person_rounded, color: colorScheme.onPrimary, size: compact ? 18 : 20);
@@ -42,17 +43,17 @@ class UserSwitcherAvatar extends StatelessWidget {
     String indicatorTooltip;
     if (serverReachable == true) {
       indicatorColor = const Color(0xFF2E7D32);
-      indicatorTooltip = 'Server reachable';
+      indicatorTooltip = context.l10n.statusServerReachable;
     } else if (serverReachable == false) {
       indicatorColor = colorScheme.error;
-      indicatorTooltip = 'Server connection problems';
+      indicatorTooltip = context.l10n.statusServerUnreachable;
     } else {
       indicatorColor = colorScheme.outline;
-      indicatorTooltip = 'Checking server status';
+      indicatorTooltip = context.l10n.statusCheckingServer;
     }
 
     return Tooltip(
-      message: loading ? 'Loading user' : indicatorTooltip,
+      message: loading ? context.l10n.operationLoadUser : indicatorTooltip,
       waitDuration: const Duration(milliseconds: 450),
       child: Stack(
         clipBehavior: Clip.none,

@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/components/sessions/current_user_listening_sessions_tab.dart';
 import 'package:yaabsa/components/sessions/long_listening_sessions_dialog.dart';
 import 'package:yaabsa/features/settings/model/setting_definition.dart';
@@ -43,7 +44,12 @@ class _UserListeningSessionsViewState extends ConsumerState<UserListeningSession
       AppSettingDefs.toolsDeleteLongListeningSessions,
       userId: currentUser?.id,
     );
-    final showFindLongSessions = deleteLongSessionsEnabled && currentUser != null;
+    final supportsDeleteSession = ref
+        .watch(effectiveCapabilitiesProvider)
+        .backend
+        .playback
+        .supportsDeleteListeningSession;
+    final showFindLongSessions = supportsDeleteSession && deleteLongSessionsEnabled && currentUser != null;
     final horizontalPadding = context.isMobile ? 16.0 : 24.0;
 
     return Material(

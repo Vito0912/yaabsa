@@ -1,13 +1,15 @@
 import 'dart:async';
 
+import 'package:yaabsa/backend/backend_providers.dart';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library_items/audio_file.dart';
-import 'package:yaabsa/api/library_items/chapter.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/audio_file.dart';
+import 'package:backend_abs/api/library_items/chapter.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
 import 'package:yaabsa/components/app/item/editor/chapters/chapter_editor_draft.dart';
 import 'package:yaabsa/components/app/item/editor/chapters/chapter_editor_controls.dart';
 import 'package:yaabsa/components/app/item/editor/chapters/chapter_editor_preview.dart';
@@ -314,8 +316,9 @@ class LibraryItemChapterEditorState extends ConsumerState<LibraryItemChapterEdit
       return;
     }
 
+    final search = ref.read(activeBackendProvider)?.metadataSearch;
     final api = ref.read(absApiProvider);
-    if (api == null) {
+    if (api == null || search == null) {
       _setConnectionUnavailable();
       return;
     }
@@ -326,6 +329,7 @@ class LibraryItemChapterEditorState extends ConsumerState<LibraryItemChapterEdit
     });
 
     final outcome = await runChapterEditorQuickMatch(
+      search: search,
       api: api,
       itemId: widget.item.id,
       l10n: l10n,
@@ -415,11 +419,9 @@ class LibraryItemChapterEditorState extends ConsumerState<LibraryItemChapterEdit
     final rowHeight = (mobile ? 128.0 : 64.0) * (scale < 1 ? 1 : scale);
     final busy = _saving || _quickMatching;
     final currentUser = ref.watch(currentUserProvider).value;
-    final quickMatchEnabled = watchSettingDefinition(
-      ref,
-      AppSettingDefs.toolsMatchAudiobookChapters,
-      userId: currentUser?.id,
-    );
+    final quickMatchEnabled =
+        ref.watch(effectiveCapabilitiesProvider).canMatchAudiobookChapters &&
+        watchSettingDefinition(ref, AppSettingDefs.toolsMatchAudiobookChapters, userId: currentUser?.id);
 
     return CallbackShortcuts(
       bindings: {

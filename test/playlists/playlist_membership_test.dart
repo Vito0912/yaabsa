@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yaabsa/api/list/playlist_item.dart';
+import 'package:backend_abs/api/list/playlist_item.dart';
 import 'package:yaabsa/util/playlist_membership.dart';
 
 import 'playlist_test_support.dart';

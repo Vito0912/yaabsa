@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 
-import 'package:yaabsa/api/library/request/library_items_request.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/library_items/request/batch_update_library_item_request.dart';
-import 'package:yaabsa/api/library_items/request/update_library_item_media_request.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/library/request/library_items_request.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/request/batch_update_library_item_request.dart';
+import 'package:backend_abs/api/library_items/request/update_library_item_media_request.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
 import 'package:yaabsa/util/admin_item_metadata_tools.dart';
 
 const int _pathToolPageSize = 200;

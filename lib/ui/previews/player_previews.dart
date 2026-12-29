@@ -1,6 +1,7 @@
+import 'package:yaabsa/util/l10n.dart';
+import 'package:backend_core/backend_core.dart' show MediaBookmark;
 import 'package:flutter/widget_previews.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/me/bookmark.dart';
 import 'package:yaabsa/components/app/item/library_item_view_components.dart';
 import 'package:yaabsa/components/player/common/jump_button.dart';
 import 'package:yaabsa/components/player/common/seek_bar_row.dart';
@@ -561,11 +562,25 @@ class PlayerCastPreview extends StatelessWidget {
 class PlayerBookmarksPreview extends StatelessWidget {
   const PlayerBookmarksPreview({super.key});
 
-  static const _bookmark = Bookmark(
-    libraryItemId: 'preview-book',
+  static const _bookmark = MediaBookmark(
+    itemId: 'preview-book',
     title: 'The lantern appears beyond the fog',
-    time: 3438,
-    createdAt: 1735689600,
+    timeSeconds: 3438,
+    createdAtEpochMs: 1735689600,
+  );
+
+  static const _emptyBookmark = MediaBookmark(
+    itemId: 'preview-book',
+    title: '',
+    timeSeconds: 3438,
+    createdAtEpochMs: 1735689600,
+  );
+
+  static const _savingBookmark = MediaBookmark(
+    itemId: 'preview-book',
+    title: 'Saving bookmark',
+    timeSeconds: 3438,
+    createdAtEpochMs: 1735689600,
   );
 
   @override
@@ -573,7 +588,7 @@ class PlayerBookmarksPreview extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text('Bookmarks', style: Theme.of(context).textTheme.titleLarge),
+        Text(context.l10n.navBookmarks, style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 8),
         BookmarkCard(
           bookmark: _bookmark,
@@ -586,7 +601,7 @@ class PlayerBookmarksPreview extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         BookmarkCard(
-          bookmark: _bookmark.copyWith(title: ''),
+          bookmark: _emptyBookmark,
           isBusy: false,
           selectionMode: true,
           isSelected: true,
@@ -598,7 +613,7 @@ class PlayerBookmarksPreview extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         BookmarkCard(
-          bookmark: _bookmark.copyWith(title: 'Saving bookmark'),
+          bookmark: _savingBookmark,
           isBusy: true,
           onSeek: _ignorePlayerAction,
           onEdit: _ignorePlayerAction,

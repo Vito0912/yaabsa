@@ -155,6 +155,8 @@ class _UiLabState extends State<UiLab> {
         return const UploadWorkspacePreview(addToBook: true);
       case 'Add book files queue':
         return itemUploadQueuePreview();
+      case 'Book upload':
+        return const BookUploadPreview();
       case 'Upload workspace':
         return const UploadWorkspacePreview();
       case 'Upload drop zone':
@@ -193,6 +195,8 @@ class _UiLabState extends State<UiLab> {
         return libraryShortcutsPhonePreview();
       case 'Library sorting':
         return librarySortSheetPreview();
+      case 'Library facets':
+        return libraryFacetSheetPreview();
       case 'Library filters':
         return libraryFilterSheetPreview();
       case 'Description editor':
@@ -273,6 +277,7 @@ class _UiLabState extends State<UiLab> {
                       'Library shortcuts',
                       'Library sorting',
                       'Library filters',
+                      'Library facets',
                       'Description editor',
                       'Description editor / phone',
                       'Item editor',
@@ -328,6 +333,7 @@ class _UiLabState extends State<UiLab> {
                       'Statistics empty states',
                       'Statistics messages',
                       'Statistics surface cards',
+                      'Book upload',
                       'Upload workspace',
                       'Add book files',
                       'Add book files queue',

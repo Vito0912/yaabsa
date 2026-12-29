@@ -66,6 +66,7 @@ class ExpressiveExpandableCard extends StatelessWidget {
               : Text(subtitle!, style: theme.textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant)),
           children: [
             Divider(height: 1, thickness: 1, color: colorScheme.outlineVariant.withValues(alpha: 0.35)),
+            if (children.isNotEmpty) const SizedBox(height: 12),
             ...children,
           ],
         ),

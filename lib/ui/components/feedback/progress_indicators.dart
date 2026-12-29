@@ -13,30 +13,27 @@ class YaabsaLoadingIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final resolvedSize = math.max(1.0, size);
+    return SizedBox.square(
+      dimension: math.max(1.0, size),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final diameter = math.max(1.0, constraints.biggest.shortestSide);
+          if (diameter < 24) {
+            return M3EProgressIndicator.circular(
+              size: diameter,
+              color: color,
+              semanticsLabel: semanticLabel,
+              semanticsValue: semanticValue,
+            );
+          }
 
-    if (resolvedSize < 24) {
-      return FittedBox(
-        fit: BoxFit.scaleDown,
-        child: SizedBox.square(
-          dimension: resolvedSize,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
+          return M3ELoadingIndicator(
+            size: diameter,
             color: color,
-            semanticsLabel: semanticLabel,
-            semanticsValue: semanticValue,
-          ),
-        ),
-      );
-    }
-
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      child: M3ELoadingIndicator(
-        size: resolvedSize,
-        color: color,
-        semanticLabel: semanticLabel,
-        semanticValue: semanticValue,
+            semanticLabel: semanticLabel,
+            semanticValue: semanticValue,
+          );
+        },
       ),
     );
   }
@@ -68,24 +65,6 @@ class YaabsaCircularProgressIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     final indicatorSize = math.max(1.0, size ?? (value == null ? 56.0 : 40.0));
     final effectiveColor = valueColor?.value ?? color;
-
-    if (indicatorSize < 24) {
-      return FittedBox(
-        fit: BoxFit.scaleDown,
-        child: SizedBox.square(
-          dimension: indicatorSize,
-          child: CircularProgressIndicator(
-            value: value,
-            backgroundColor: backgroundColor,
-            color: effectiveColor,
-            valueColor: valueColor,
-            strokeWidth: strokeWidth ?? 2,
-            semanticsLabel: semanticsLabel,
-            semanticsValue: semanticsValue,
-          ),
-        ),
-      );
-    }
 
     if (value == null) {
       return YaabsaLoadingIndicator(

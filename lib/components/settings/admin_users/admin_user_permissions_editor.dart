@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:yaabsa/ui/components/settings/yaabsa_switch_tile.dart';
-import 'package:yaabsa/api/admin/admin_user_permissions.dart';
+import 'package:backend_abs/api/admin/admin_user_permissions.dart';
 import 'package:yaabsa/util/l10n.dart';
 
 class AdminUserPermissionsEditor extends StatelessWidget {

@@ -1,12 +1,16 @@
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yaabsa/components/app/downloads/item_download_indicator.dart';
 import 'package:go_router/go_router.dart';
-import 'package:yaabsa/api/library/request/library_filter.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/library_items/media_metadata.dart';
+import 'package:backend_abs/api/library/request/library_filter.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/media_metadata.dart';
 import 'package:yaabsa/components/app/item/item_description.dart';
 import 'package:yaabsa/components/app/item/item_detail_components.dart';
 import 'package:yaabsa/components/app/item/item_more_actions_button.dart';
+import 'package:yaabsa/components/app/item/library_item_media_sections.dart';
 import 'package:yaabsa/components/common/multi_book_entry_widget.dart';
 import 'package:yaabsa/util/item_formatters.dart';
 import 'package:yaabsa/util/globals.dart';
@@ -142,13 +146,20 @@ Widget buildItemActionButtons({
   bool showAddToCollection = false,
   bool manageMemberships = false,
   bool showDeleteItem = false,
+  bool showAlignReadAloud = false,
+  bool showMatchWorkCompanion = false,
+  bool showSendToEreader = false,
+  bool showFavourite = false,
+  bool isFavourite = false,
+  VoidCallback? onFavouriteToggle,
   bool showPinAction = false,
   bool isPinned = false,
+  bool? isMobile,
 }) {
   return LayoutBuilder(
     builder: (context, constraints) {
       final hasPrimaryActions = hasBook || hasAudio;
-      final hasSmallActions = canDownload || hasAudio || onMoreActionSelected != null;
+      final hasSmallActions = canDownload || hasAudio || showFavourite || onMoreActionSelected != null;
       final playLabel =
           playbackLabel ??
           (isLoadingCurrentItem ? 'Loading' : (isPlayingCurrentItem ? 'Pause' : (isCurrentItem ? 'Resume' : 'Play')));
@@ -202,8 +213,15 @@ Widget buildItemActionButtons({
         showAddToCollection: showAddToCollection,
         manageMemberships: manageMemberships,
         showDeleteItem: showDeleteItem,
+        showAlignReadAloud: showAlignReadAloud,
+        showMatchWorkCompanion: showMatchWorkCompanion,
+        showSendToEreader: showSendToEreader,
+        showFavourite: showFavourite,
+        isFavourite: isFavourite,
+        onFavouriteToggle: onFavouriteToggle,
         showPinAction: showPinAction,
         isPinned: isPinned,
+        isMobile: isMobile,
       );
 
       if (prominentPlayback) {
@@ -285,9 +303,17 @@ Widget _buildSmallActionButtons(
   required bool showAddToCollection,
   required bool manageMemberships,
   required bool showDeleteItem,
+  required bool showAlignReadAloud,
+  required bool showMatchWorkCompanion,
+  required bool showSendToEreader,
+  required bool showFavourite,
+  required bool isFavourite,
+  required VoidCallback? onFavouriteToggle,
   required bool showPinAction,
   required bool isPinned,
+  bool? isMobile,
 }) {
+  final effectiveIsMobile = isMobile ?? context.isMobile;
   final children = <Widget>[
     if (showDownload)
       ItemDownloadButton(
@@ -307,6 +333,18 @@ Widget _buildSmallActionButtons(
             : context.l10n.statusCurrentlyPlaying,
         onPressed: queueEnabled ? onQueueToggle : null,
       ),
+    if (showFavourite && onFavouriteToggle != null && !effectiveIsMobile)
+      YaabsaActionIconButton(
+        iconWidget: Icon(
+          isFavourite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+          size: 19,
+          color: isFavourite ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.onSecondaryContainer,
+        ),
+        variant: YaabsaActionButtonVariant.filledTonal,
+        shape: YaabsaActionButtonShape.rounded,
+        tooltip: isFavourite ? context.l10n.itemFavouriteRemove : context.l10n.itemFavouriteAdd,
+        onPressed: onFavouriteToggle,
+      ),
     if (showMoreActions && onMoreActionSelected != null)
       ItemMoreActionsButton(
         onActionSelected: onMoreActionSelected,
@@ -322,6 +360,11 @@ Widget _buildSmallActionButtons(
         showAddToCollection: showAddToCollection,
         manageMemberships: manageMemberships,
         showDeleteItem: showDeleteItem,
+        showAlignReadAloud: showAlignReadAloud,
+        showMatchWorkCompanion: showMatchWorkCompanion,
+        showSendToEreader: showSendToEreader,
+        showFavouriteAction: showFavourite && effectiveIsMobile,
+        isFavourite: isFavourite,
         showPinAction: showPinAction,
         isPinned: isPinned,
       ),
@@ -346,14 +389,22 @@ class LibraryItemTopContent extends StatelessWidget {
     required this.item,
     required this.onBack,
     required this.mediaSections,
+    this.descriptionOverride,
     this.progressValue = 0,
     this.stats,
+    this.companion,
+    this.extraSections = const <Widget>[],
+    this.isDesktop,
   });
 
   final Widget mediaSections;
+  final String? descriptionOverride;
   final double progressValue;
   final Widget? stats;
+  final Widget? companion;
+  final List<Widget> extraSections;
   final bool isLargeScreen;
+  final bool? isDesktop;
   final String title;
   final String? subtitle;
   final Widget cover;
@@ -366,10 +417,11 @@ class LibraryItemTopContent extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final hasDescription = hasText(item.media?.bookMedia?.metadata.description);
-        final description = ItemDescription(item: item, useCard: false);
+        final hasDescription = hasText(descriptionOverride ?? item.media?.bookMedia?.metadata.description);
+        final description = ItemDescription(item: item, descriptionOverride: descriptionOverride, useCard: false);
         final showSidebar = isLargeScreen && constraints.maxWidth >= 1000 && metadataRows.isNotEmpty;
-        final metadata = ItemMetadataCard(rows: metadataRows, inlineValues: !context.isDesktop, useCard: !showSidebar);
+        final effectiveIsDesktop = isDesktop ?? context.isDesktop;
+        final metadata = ItemMetadataCard(rows: metadataRows, inlineValues: !effectiveIsDesktop, useCard: !showSidebar);
         final bookMetadata = item.media?.bookMedia?.metadata;
         final byline = bookMetadata?.authors?.map((author) => author.name).join(', ');
         final duration = item.media?.duration() ?? 0;
@@ -377,65 +429,327 @@ class LibraryItemTopContent extends StatelessWidget {
           if (duration > 0) formatDurationLong(Duration(seconds: duration.round())),
           if (hasText(bookMetadata?.publishedYear)) bookMetadata!.publishedYear!,
         ].join(' · ');
-        final mainContent = Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (hasDescription) ...[description, const SizedBox(height: 12)],
-            if (!showSidebar && metadataRows.isNotEmpty) ...[metadata, const SizedBox(height: 12)],
-            mediaSections,
-            ?stats,
-          ],
+        final heroCard = ItemHeroCard(
+          compactLayout: !isLargeScreen,
+          progressValue: progressValue,
+          onBack: onBack,
+          title: title,
+          subtitle: subtitle,
+          byline: byline,
+          summary: summary,
+          cover: cover,
+          actions: actionButtons,
         );
 
-        final pageContent = Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ItemHeroCard(
-              compactLayout: !isLargeScreen,
-              progressValue: progressValue,
-              onBack: onBack,
-              title: title,
-              subtitle: subtitle,
-              byline: byline,
-              summary: summary,
-              cover: cover,
-              actions: actionButtons,
-            ),
-            const SizedBox(height: 16),
-            mainContent,
-          ],
-        );
+        final unpackedMediaSections = mediaSections is LibraryItemMediaSections
+            ? (mediaSections as LibraryItemMediaSections).buildSections(context)
+            : <Widget>[mediaSections];
 
         if (!showSidebar) {
-          return pageContent;
+          return _NonEmptySpacedColumn(
+            verticalGap: 12,
+            children: [
+              heroCard,
+              if (hasDescription) description,
+              if (metadataRows.isNotEmpty) metadata,
+              ...unpackedMediaSections,
+              ?stats,
+              ?companion,
+              ...extraSections,
+            ],
+          );
         }
 
-        return Stack(
-          children: [
-            Positioned(
-              top: 0,
-              bottom: 0,
-              right: 0,
-              width: 320,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(24),
-                ),
-              ),
+        final flowSections = <Widget>[
+          heroCard,
+          if (hasDescription) description,
+          ...unpackedMediaSections,
+          ?stats,
+          ?companion,
+          ...extraSections,
+        ];
+
+        return _SidebarFlowLayout(
+          sidebarWidth: 320,
+          horizontalGap: 16,
+          verticalGap: 12,
+          sidebarBackground: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(24),
             ),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: pageContent),
-                const SizedBox(width: 16),
-                SizedBox(width: 320, child: metadata),
-              ],
-            ),
-          ],
+          ),
+          sidebarContent: metadata,
+          sections: flowSections,
         );
       },
     );
+  }
+}
+
+class _SidebarFlowParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _SidebarFlowLayout extends MultiChildRenderObjectWidget {
+  _SidebarFlowLayout({
+    required this.sidebarWidth,
+    required this.horizontalGap,
+    required this.verticalGap,
+    required Widget sidebarBackground,
+    required Widget sidebarContent,
+    required List<Widget> sections,
+  }) : super(children: <Widget>[sidebarBackground, sidebarContent, ...sections]);
+
+  final double sidebarWidth;
+  final double horizontalGap;
+  final double verticalGap;
+
+  @override
+  _RenderSidebarFlowLayout createRenderObject(BuildContext context) {
+    return _RenderSidebarFlowLayout(sidebarWidth: sidebarWidth, horizontalGap: horizontalGap, verticalGap: verticalGap);
+  }
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderSidebarFlowLayout renderObject) {
+    renderObject
+      ..sidebarWidth = sidebarWidth
+      ..horizontalGap = horizontalGap
+      ..verticalGap = verticalGap;
+  }
+}
+
+class _RenderSidebarFlowLayout extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _SidebarFlowParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _SidebarFlowParentData> {
+  _RenderSidebarFlowLayout({required this._sidebarWidth, required this._horizontalGap, required this._verticalGap});
+
+  double _sidebarWidth;
+  double get sidebarWidth => _sidebarWidth;
+  set sidebarWidth(double value) {
+    if (_sidebarWidth == value) {
+      return;
+    }
+    _sidebarWidth = value;
+    _resetLatch();
+    markNeedsLayout();
+  }
+
+  double _horizontalGap;
+  double get horizontalGap => _horizontalGap;
+  set horizontalGap(double value) {
+    if (_horizontalGap == value) {
+      return;
+    }
+    _horizontalGap = value;
+    _resetLatch();
+    markNeedsLayout();
+  }
+
+  double _verticalGap;
+  double get verticalGap => _verticalGap;
+  set verticalGap(double value) {
+    if (_verticalGap == value) {
+      return;
+    }
+    _verticalGap = value;
+    _resetLatch();
+    markNeedsLayout();
+  }
+
+  double? _latchedWidth;
+  double? _latchedSidebarHeight;
+  int? _latchedSectionCount;
+  int? _latchedSplitCount;
+
+  void _resetLatch() {
+    _latchedWidth = null;
+    _latchedSidebarHeight = null;
+    _latchedSectionCount = null;
+    _latchedSplitCount = null;
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _SidebarFlowParentData) {
+      child.parentData = _SidebarFlowParentData();
+    }
+  }
+
+  @override
+  void performLayout() {
+    final totalWidth = constraints.maxWidth;
+    final sidebarBg = firstChild;
+    final sidebarContent = sidebarBg == null ? null : childAfter(sidebarBg);
+    if (sidebarBg == null || sidebarContent == null) {
+      size = constraints.constrain(Size.zero);
+      return;
+    }
+
+    final sections = <RenderBox>[];
+    var current = childAfter(sidebarContent);
+    while (current != null) {
+      sections.add(current);
+      current = childAfter(current);
+    }
+
+    sidebarContent.layout(BoxConstraints(minWidth: _sidebarWidth, maxWidth: _sidebarWidth), parentUsesSize: true);
+    final sidebarHeight = sidebarContent.size.height;
+    final sidebarBgPd = sidebarBg.parentData! as _SidebarFlowParentData;
+    final sidebarContentPd = sidebarContent.parentData! as _SidebarFlowParentData;
+    sidebarContentPd.offset = Offset(totalWidth - _sidebarWidth, 0);
+
+    final canLatch =
+        _latchedWidth == totalWidth &&
+        _latchedSectionCount == sections.length &&
+        _latchedSplitCount != null &&
+        _latchedSidebarHeight != null &&
+        (_latchedSidebarHeight! - sidebarHeight).abs() < 0.5;
+    final narrowWidth = math.max(0.0, totalWidth - _sidebarWidth - _horizontalGap);
+
+    var y = 0.0;
+    var narrowCount = 0;
+    var lastNarrowBottom = 0.0;
+    var switchedToFull = false;
+    var hasVisibleSection = false;
+
+    for (var i = 0; i < sections.length; i++) {
+      final section = sections[i];
+      final pd = section.parentData! as _SidebarFlowParentData;
+      final candidateY = hasVisibleSection ? y + _verticalGap : y;
+      final isNarrow = canLatch ? i < _latchedSplitCount! : (!switchedToFull && (i == 0 || candidateY < sidebarHeight));
+
+      if (isNarrow) {
+        section.layout(BoxConstraints(minWidth: narrowWidth, maxWidth: narrowWidth), parentUsesSize: true);
+        if (section.size.height <= 0) {
+          pd.offset = Offset(0, y);
+          narrowCount++;
+          continue;
+        }
+        y = candidateY;
+        pd.offset = Offset(0, y);
+        y += section.size.height;
+        lastNarrowBottom = y;
+        narrowCount++;
+        hasVisibleSection = true;
+      } else {
+        section.layout(BoxConstraints(minWidth: totalWidth, maxWidth: totalWidth), parentUsesSize: true);
+        if (section.size.height <= 0) {
+          pd.offset = Offset(0, y);
+          continue;
+        }
+        if (!switchedToFull) {
+          switchedToFull = true;
+          final alignedSidebarHeight = math.max(sidebarHeight, lastNarrowBottom);
+          y = math.max(candidateY, alignedSidebarHeight + _verticalGap);
+        } else {
+          y = candidateY;
+        }
+        pd.offset = Offset(0, y);
+        y += section.size.height;
+        hasVisibleSection = true;
+      }
+    }
+
+    if (!canLatch) {
+      _latchedWidth = totalWidth;
+      _latchedSidebarHeight = sidebarHeight;
+      _latchedSectionCount = sections.length;
+      _latchedSplitCount = narrowCount;
+    }
+
+    final alignedSidebarHeight = math.max(sidebarHeight, lastNarrowBottom);
+    sidebarBg.layout(BoxConstraints.tightFor(width: _sidebarWidth, height: alignedSidebarHeight), parentUsesSize: true);
+    sidebarBgPd.offset = Offset(totalWidth - _sidebarWidth, 0);
+
+    final totalHeight = math.max(y, alignedSidebarHeight);
+    size = constraints.constrain(Size(totalWidth, totalHeight));
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    return defaultHitTestChildren(result, position: position);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    defaultPaint(context, offset);
+  }
+}
+
+class _NonEmptySpacedColumn extends MultiChildRenderObjectWidget {
+  const _NonEmptySpacedColumn({required this.verticalGap, super.children});
+
+  final double verticalGap;
+
+  @override
+  _RenderNonEmptySpacedColumn createRenderObject(BuildContext context) {
+    return _RenderNonEmptySpacedColumn(verticalGap: verticalGap);
+  }
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderNonEmptySpacedColumn renderObject) {
+    renderObject.verticalGap = verticalGap;
+  }
+}
+
+class _RenderNonEmptySpacedColumn extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _SidebarFlowParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _SidebarFlowParentData> {
+  _RenderNonEmptySpacedColumn({required this._verticalGap});
+
+  double _verticalGap;
+  double get verticalGap => _verticalGap;
+  set verticalGap(double value) {
+    if (_verticalGap == value) {
+      return;
+    }
+    _verticalGap = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _SidebarFlowParentData) {
+      child.parentData = _SidebarFlowParentData();
+    }
+  }
+
+  @override
+  void performLayout() {
+    final totalWidth = constraints.maxWidth;
+    final childConstraints = BoxConstraints(minWidth: totalWidth, maxWidth: totalWidth);
+    var y = 0.0;
+    var hasVisibleChild = false;
+
+    var child = firstChild;
+    while (child != null) {
+      final pd = child.parentData! as _SidebarFlowParentData;
+      child.layout(childConstraints, parentUsesSize: true);
+      if (child.size.height <= 0) {
+        pd.offset = Offset(0, y);
+      } else {
+        if (hasVisibleChild) {
+          y += _verticalGap;
+        }
+        pd.offset = Offset(0, y);
+        y += child.size.height;
+        hasVisibleChild = true;
+      }
+      child = childAfter(child);
+    }
+
+    size = constraints.constrain(Size(totalWidth, y));
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    return defaultHitTestChildren(result, position: position);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    defaultPaint(context, offset);
   }
 }
 

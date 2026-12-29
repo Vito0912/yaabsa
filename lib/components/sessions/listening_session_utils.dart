@@ -1,5 +1,64 @@
-import 'package:yaabsa/api/library_items/playback_session.dart';
+import 'package:backend_abs/api/library_items/device_info.dart';
+import 'package:backend_abs/api/library_items/playback_session.dart';
+import 'package:backend_core/backend_core.dart' show ListeningSessionRecord;
+import 'package:material_ui/material_ui.dart';
 import 'package:yaabsa/screens/main/stats/stats_formatters.dart';
+import 'package:yaabsa/util/l10n.dart';
+
+PlaybackSession playbackSessionFromRecord(ListeningSessionRecord record, {required String userId}) {
+  final deviceName = record.deviceName?.trim();
+  return PlaybackSession(
+    id: record.id,
+    userId: userId,
+    libraryItemId: record.itemId,
+    episodeId: record.episodeId,
+    displayTitle: record.title.isNotEmpty ? record.title : null,
+    displayAuthor: record.author,
+    duration: record.durationSeconds > 0 ? record.durationSeconds : null,
+    timeListening: record.timeListeningSeconds,
+    startTime: record.startPositionSeconds,
+    currentTime: record.endPositionSeconds,
+    startedAt: record.startedAtEpochMs,
+    updatedAt: record.updatedAtEpochMs ?? record.endedAtEpochMs ?? record.startedAtEpochMs,
+    deviceInfo: deviceName != null && deviceName.isNotEmpty ? DeviceInfo(clientName: deviceName) : null,
+  );
+}
+
+void storeNextSessionCursor(List<String?> cursors, {required int currentPage, required String? nextCursor}) {
+  if (nextCursor == null || nextCursor.isEmpty) {
+    return;
+  }
+
+  final nextIndex = currentPage + 1;
+  if (cursors.length <= nextIndex) {
+    cursors.add(nextCursor);
+  } else {
+    cursors[nextIndex] = nextCursor;
+  }
+}
+
+Future<bool> confirmBulkDeleteSessions(BuildContext context, int count) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) {
+      return AlertDialog(
+        title: Text(dialogContext.l10n.sessionDeleteTitle),
+        content: Text(dialogContext.l10n.sessionDeletePrompt(count)),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(dialogContext.l10n.actionCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(dialogContext.l10n.actionDelete),
+          ),
+        ],
+      );
+    },
+  );
+  return confirmed == true;
+}
 
 String listeningSessionTitle(PlaybackSession session) {
   final displayTitle = session.displayTitle?.trim();

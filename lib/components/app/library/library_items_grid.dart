@@ -1,13 +1,16 @@
+import 'dart:math' as math;
+
+import 'package:backend_core/backend_core.dart' show MediaItem;
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
 import 'package:yaabsa/components/app/library/library_grid_layout_builder.dart';
 import 'package:yaabsa/components/common/cover_loading_placeholder.dart';
 import 'package:yaabsa/components/common/library_item_widget.dart';
 import 'package:yaabsa/util/audio_handler/bg_audio_handler.dart';
 import 'package:yaabsa/util/layout_sizes.dart';
 import 'package:yaabsa/util/library_view_subtitles.dart';
+import 'package:yaabsa/components/common/pinned_scroll_header.dart';
 
 const int _libraryPrefetchThreshold = 8;
 const int _libraryApproxScrollPastCount = 24;
@@ -24,6 +27,9 @@ class LibraryItemsGrid extends StatelessWidget {
     required this.hasNextPage,
     required this.api,
     required this.onEnsureLoadedForIndex,
+    this.bottomInset = 0,
+    this.header,
+    this.mediaItemsById = const {},
     this.selectionMode = false,
     this.selectedItemIds = const <String>{},
     this.onToggleSelection,
@@ -39,10 +45,13 @@ class LibraryItemsGrid extends StatelessWidget {
 
   final ScrollController scrollController;
   final List<LibraryItem> items;
+  final Map<String, MediaItem> mediaItemsById;
   final int totalItems;
   final bool hasNextPage;
-  final ABSApi api;
+  final ABSApi? api;
   final ValueChanged<int> onEnsureLoadedForIndex;
+  final double bottomInset;
+  final Widget? header;
   final bool selectionMode;
   final Set<String> selectedItemIds;
   final LibraryGridSelectionCallback? onToggleSelection;
@@ -69,48 +78,90 @@ class LibraryItemsGrid extends StatelessWidget {
           totalItems: totalItems,
           hasNextPage: hasNextPage,
         );
+        int? pendingPrefetchIndex;
+        void schedulePrefetch(int targetIndex) {
+          if (pendingPrefetchIndex != null) {
+            pendingPrefetchIndex = math.max(pendingPrefetchIndex!, targetIndex);
+            return;
+          }
+          pendingPrefetchIndex = targetIndex;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            final indexToLoad = pendingPrefetchIndex;
+            pendingPrefetchIndex = null;
+            if (indexToLoad != null) {
+              onEnsureLoadedForIndex(indexToLoad);
+            }
+          });
+        }
 
-        return AlignedGridView.count(
+        return CustomScrollView(
           controller: scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(gridLayout.horizontalPadding, 8, gridLayout.horizontalPadding, 16),
-          crossAxisCount: gridLayout.crossAxisCount,
-          mainAxisSpacing: appGridSpacing,
-          crossAxisSpacing: appGridSpacing,
-          itemCount: estimatedItemCount,
-          itemBuilder: (context, index) {
-            if (index >= loadedCount - _libraryPrefetchThreshold) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                onEnsureLoadedForIndex(index + _libraryPrefetchThreshold);
-              });
-            }
+          semanticChildCount: estimatedItemCount,
+          slivers: [
+            if (header case final header?) PinnedScrollHeader(child: header),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                gridLayout.horizontalPadding,
+                8,
+                gridLayout.horizontalPadding,
+                16 + bottomInset,
+              ),
+              sliver: SliverGrid(
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: gridLayout.crossAxisCount,
+                  mainAxisSpacing: appGridSpacing,
+                  crossAxisSpacing: appGridSpacing,
+                  mainAxisExtent: libraryGridTileExtent(
+                    context: context,
+                    coverHeight: (tileWidth - 16).clamp(1.0, tileWidth),
+                    hasSubtitle: subtitleBuilder != null,
+                  ),
+                ),
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) {
+                    if (index >= loadedCount - _libraryPrefetchThreshold) {
+                      schedulePrefetch(index + _libraryPrefetchThreshold);
+                    }
 
-            if (index >= loadedCount) {
-              return const _LibraryGridPlaceholderTile();
-            }
+                    if (index >= loadedCount) {
+                      return const _LibraryGridPlaceholderTile();
+                    }
 
-            final item = items[index];
+                    final item = items[index];
 
-            return LibraryItemWidget(
-              item,
-              api,
-              showProgress: true,
-              squareCover: true,
-              coverCacheSize: coverCacheSize,
-              subtitle: subtitleBuilder?.call(item),
-              enableHoverSelection: true,
-              playbackStateHandler: playbackStateHandler,
-              onPlay: onPlayItem == null ? null : () => onPlayItem!(item, index),
-              canEdit: canEditItems,
-              onEdit: onEditItem == null ? null : () => onEditItem!(item, index),
-              onContextMenu: onItemContextMenu == null ? null : (position) => onItemContextMenu!(item, index, position),
-              selectionMode: selectionMode,
-              isSelected: selectedItemIds.contains(item.id),
-              onToggleSelection: onToggleSelection == null ? null : () => onToggleSelection!(item.id, index),
-              onEnterSelectionMode: onEnterSelectionMode == null ? null : () => onEnterSelectionMode!(item.id, index),
-              onActivate: onOpenItem == null ? null : () => onOpenItem!(item, index),
-            );
-          },
+                    return LibraryItemWidget(
+                      item,
+                      api,
+                      mediaItem: mediaItemsById[item.id],
+                      showProgress: true,
+                      squareCover: true,
+                      coverCacheSize: coverCacheSize,
+                      subtitle: subtitleBuilder?.call(item),
+                      enableHoverSelection: onEnterSelectionMode != null || onToggleSelection != null,
+                      playbackStateHandler: playbackStateHandler,
+                      onPlay: onPlayItem == null ? null : () => onPlayItem!(item, index),
+                      canEdit: canEditItems,
+                      onEdit: onEditItem == null ? null : () => onEditItem!(item, index),
+                      onContextMenu: onItemContextMenu == null
+                          ? null
+                          : (position) => onItemContextMenu!(item, index, position),
+                      selectionMode: selectionMode,
+                      isSelected: selectedItemIds.contains(item.id),
+                      onToggleSelection: onToggleSelection == null ? null : () => onToggleSelection!(item.id, index),
+                      onEnterSelectionMode: onEnterSelectionMode == null
+                          ? null
+                          : () => onEnterSelectionMode!(item.id, index),
+                      onActivate: onOpenItem == null ? null : () => onOpenItem!(item, index),
+                    );
+                  },
+                  childCount: estimatedItemCount,
+                  addAutomaticKeepAlives: false,
+                  addRepaintBoundaries: true,
+                ),
+              ),
+            ),
+          ],
         );
       },
     );

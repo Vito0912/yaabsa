@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
-import 'package:yaabsa/api/library_items/author.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/library_items/request/update_library_item_media_request.dart';
-import 'package:yaabsa/api/library_items/series.dart';
+import 'package:backend_abs/api/library_items/author.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/request/update_library_item_media_request.dart';
+import 'package:backend_abs/api/library_items/series.dart';
 
 @immutable
 class LibraryItemEditorNamedEntity {

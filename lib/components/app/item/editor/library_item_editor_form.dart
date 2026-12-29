@@ -1,7 +1,8 @@
+import 'package:backend_core/backend_core.dart' show BookField;
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library/filter_data/library_filter_data.dart';
-import 'package:yaabsa/api/library/filter_data/library_filter_named_entity.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library/filter_data/library_filter_data.dart';
+import 'package:backend_abs/api/library/filter_data/library_filter_named_entity.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
 import 'package:yaabsa/components/app/item/editor/library_item_description_controller.dart';
 import 'package:yaabsa/components/app/item/editor/library_item_description_field.dart';
 import 'package:yaabsa/components/app/item/editor/library_item_edit_models.dart';
@@ -18,15 +19,18 @@ class LibraryItemEditorForm extends StatefulWidget {
     super.key,
     required this.item,
     required this.isSaving,
-    required this.onSave,
+    this.onSave,
+    this.bookFields,
+    this.onSaveFields,
     this.filterData,
     this.onClose,
-  });
-
+  }) : assert((onSave != null && bookFields == null) || (onSaveFields != null && bookFields != null));
+  final Map<BookField, String>? bookFields;
+  final Future<bool> Function(Map<BookField, String>)? onSaveFields;
   final LibraryItem item;
   final bool isSaving;
   final LibraryFilterData? filterData;
-  final Future<void> Function(LibraryItemEditorDiff diff) onSave;
+  final Future<void> Function(LibraryItemEditorDiff diff)? onSave;
   final VoidCallback? onClose;
 
   @override
@@ -34,6 +38,8 @@ class LibraryItemEditorForm extends StatefulWidget {
 }
 
 class _LibraryItemEditorFormState extends State<LibraryItemEditorForm> {
+  final _publicationDate = TextEditingController();
+  final _pageCount = TextEditingController();
   late final TextEditingController _titleController;
   late final TextEditingController _subtitleController;
   late final TextEditingController _podcastAuthorController;
@@ -90,6 +96,8 @@ class _LibraryItemEditorFormState extends State<LibraryItemEditorForm> {
 
   @override
   void dispose() {
+    _publicationDate.dispose();
+    _pageCount.dispose();
     _titleController.dispose();
     _subtitleController.dispose();
     _podcastAuthorController.dispose();
@@ -106,7 +114,21 @@ class _LibraryItemEditorFormState extends State<LibraryItemEditorForm> {
   }
 
   void _loadItem(LibraryItem item) {
-    final draft = LibraryItemEditorDraft.fromLibraryItem(item);
+    var draft = LibraryItemEditorDraft.fromLibraryItem(item);
+    final fields = widget.bookFields;
+    if (fields != null) {
+      final tags = fields[BookField.tags] ?? '';
+      draft = draft.copyWith(
+        title: fields[BookField.title],
+        subtitle: fields[BookField.subtitle],
+        language: fields[BookField.language],
+        descriptionHtml: fields[BookField.description],
+        releaseDate: _normalizeIsoDate(fields[BookField.releaseDate]),
+        tags: tags.isEmpty ? [] : tags.split('\n'),
+      );
+      _publicationDate.text = _normalizeIsoDate(fields[BookField.publicationDate]);
+      _pageCount.text = fields[BookField.pageCount] ?? '';
+    }
     _descriptionController.dispose();
     _descriptionController = LibraryItemDescriptionController(draft.descriptionHtml);
 
@@ -163,7 +185,53 @@ class _LibraryItemEditorFormState extends State<LibraryItemEditorForm> {
     );
   }
 
+  Future<void> _submitFields(Map<BookField, String> fields, bool pop) async {
+    final values = {
+      BookField.title: _titleController.text,
+      BookField.subtitle: _subtitleController.text,
+      BookField.language: _languageController.text,
+      BookField.description: _descriptionController.html,
+      BookField.releaseDate: _releaseDateController.text,
+      BookField.publicationDate: _publicationDate.text,
+      BookField.pageCount: _pageCount.text,
+      BookField.tags: _tags.join('\n'),
+    };
+    final changes = <BookField, String>{};
+    for (final entry in fields.entries) {
+      final updated = values[entry.key]!;
+      if (updated == entry.value) {
+        continue;
+      }
+      final text = updated.trim();
+      final valid = switch (entry.key) {
+        BookField.title => text.isNotEmpty,
+        BookField.pageCount => text.isEmpty || (int.tryParse(text) ?? 0) > 0,
+        BookField.publicationDate || BookField.releaseDate => text.isEmpty || _isValidIsoDate(text),
+        _ => true,
+      };
+      if (!valid) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.toolsInvalid)));
+        return;
+      }
+      changes[entry.key] = updated;
+    }
+    if (changes.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.statusNoChangesToSave)));
+      return;
+    }
+    final saved = await widget.onSaveFields!(Map.unmodifiable(changes));
+    if (saved && mounted && pop) {
+      widget.onClose?.call();
+    }
+  }
+
   Future<void> _submit({bool pop = false}) async {
+    final fields = widget.bookFields;
+    if (fields != null) {
+      await _submitFields(fields, pop);
+      return;
+    }
+
     if (_initialDraft.isPodcast) {
       final releaseDate = _releaseDateController.text.trim();
       if (releaseDate.isNotEmpty && !_isValidIsoDate(releaseDate)) {
@@ -199,7 +267,7 @@ class _LibraryItemEditorFormState extends State<LibraryItemEditorForm> {
       return;
     }
 
-    await widget.onSave(diff);
+    await widget.onSave!(diff);
     if (pop && mounted) {
       widget.onClose?.call();
     }
@@ -446,22 +514,23 @@ class _LibraryItemEditorFormState extends State<LibraryItemEditorForm> {
                 languageSuggestions: languageSuggestions,
                 publisherSuggestions: publisherSuggestions,
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 12),
               Divider(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.5), height: 1),
-              const SizedBox(height: 6),
-              _buildPeopleAndTaxonomySection(
-                context,
-                isPodcast: isPodcast,
-                authorsSuggestions: authorsSuggestions,
-                narratorsSuggestions: narratorsSuggestions,
-                seriesSuggestions: seriesSuggestions,
-                genresSuggestions: genresSuggestions,
-                tagsSuggestions: tagsSuggestions,
-              ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 12),
+              if (_supports(BookField.tags))
+                _buildPeopleAndTaxonomySection(
+                  context,
+                  isPodcast: isPodcast,
+                  authorsSuggestions: authorsSuggestions,
+                  narratorsSuggestions: narratorsSuggestions,
+                  seriesSuggestions: seriesSuggestions,
+                  genresSuggestions: genresSuggestions,
+                  tagsSuggestions: tagsSuggestions,
+                ),
+              const SizedBox(height: 12),
               Divider(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.5), height: 1),
-              const SizedBox(height: 6),
-              _buildDescriptionSection(context),
+              const SizedBox(height: 12),
+              if (_supports(BookField.description)) _buildDescriptionSection(context),
             ],
           ),
         ),
@@ -476,11 +545,11 @@ class _LibraryItemEditorFormState extends State<LibraryItemEditorForm> {
                 label: Text(context.l10n.actionClose),
               ),
               const Spacer(),
-              FilledButton.icon(
+              FilledButton.tonalIcon(
                 onPressed: widget.isSaving ? null : _submit,
                 icon: widget.isSaving
                     ? const SizedBox(width: 16, height: 16, child: YaabsaCircularProgressIndicator(strokeWidth: 2.2))
-                    : const Icon(Icons.save_rounded),
+                    : const Icon(Icons.save_outlined),
                 label: Text(widget.isSaving ? context.l10n.statusSaving : context.l10n.actionSave),
               ),
               const SizedBox(width: 8),
@@ -498,6 +567,34 @@ class _LibraryItemEditorFormState extends State<LibraryItemEditorForm> {
     );
   }
 
+  bool _supports(BookField field) => widget.bookFields?.containsKey(field) ?? true;
+
+  String _normalizeIsoDate(String? raw) {
+    final trimmed = (raw ?? '').trim();
+    final match = RegExp(r'^(\d{4}-\d{2}-\d{2})').firstMatch(trimmed);
+    return match != null ? match.group(1)! : trimmed;
+  }
+
+  Future<void> _pickDate(TextEditingController controller) async {
+    final now = DateTime.now();
+    final parsed = DateTime.tryParse(_normalizeIsoDate(controller.text));
+    final initialDate = parsed ?? now;
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: initialDate,
+      firstDate: DateTime(1000),
+      lastDate: DateTime(now.year + 25),
+    );
+    if (!mounted || selected == null) {
+      return;
+    }
+
+    final year = selected.year.toString().padLeft(4, '0');
+    final month = selected.month.toString().padLeft(2, '0');
+    final day = selected.day.toString().padLeft(2, '0');
+    controller.text = '$year-$month-$day';
+  }
+
   Widget _buildCoreMetadataSection(
     BuildContext context, {
     required bool isPodcast,
@@ -505,34 +602,56 @@ class _LibraryItemEditorFormState extends State<LibraryItemEditorForm> {
     required List<String> publisherSuggestions,
   }) {
     final fields = <Widget>[
-      StyledTextField(label: context.l10n.fieldTitle, controller: _titleController),
-      if (!isPodcast) StyledTextField(label: context.l10n.fieldSubtitle, controller: _subtitleController),
+      if (_supports(BookField.title)) StyledTextField(label: context.l10n.fieldTitle, controller: _titleController),
+      if (!isPodcast && _supports(BookField.subtitle))
+        StyledTextField(label: context.l10n.fieldSubtitle, controller: _subtitleController),
       if (isPodcast) StyledTextField(label: context.l10n.fieldAuthor, controller: _podcastAuthorController),
-      if (!isPodcast)
+      if (!isPodcast && widget.bookFields == null)
         StyledTextField(
           label: context.l10n.fieldPublishedYear,
           controller: _publishedYearController,
           keyboardType: TextInputType.number,
         ),
-      if (!isPodcast)
+      if (!isPodcast && widget.bookFields == null)
         StyledTextField(
           label: context.l10n.fieldPublisher,
           controller: _publisherController,
           hintText: publisherSuggestions.isEmpty ? null : publisherSuggestions.first,
         ),
-      if (isPodcast)
+      if (widget.bookFields?.containsKey(BookField.publicationDate) == true)
+        StyledTextField(
+          label: context.l10n.toolsPublicationDate,
+          controller: _publicationDate,
+          hintText: context.l10n.dateFormatIso,
+          suffixIcon: IconButton(
+            tooltip: context.l10n.toolsPublicationDate,
+            icon: const Icon(Icons.calendar_today_outlined, size: 18),
+            onPressed: widget.isSaving ? null : () => _pickDate(_publicationDate),
+          ),
+        ),
+      if (widget.bookFields?.containsKey(BookField.pageCount) == true)
+        StyledTextField(label: context.l10n.toolsPageCount, controller: _pageCount, keyboardType: TextInputType.number),
+      if (isPodcast || widget.bookFields?.containsKey(BookField.releaseDate) == true)
         StyledTextField(
           label: context.l10n.fieldReleaseDate,
           controller: _releaseDateController,
           hintText: context.l10n.dateFormatIso,
+          suffixIcon: IconButton(
+            tooltip: context.l10n.fieldReleaseDate,
+            icon: const Icon(Icons.calendar_today_outlined, size: 18),
+            onPressed: widget.isSaving ? null : () => _pickDate(_releaseDateController),
+          ),
         ),
-      StyledTextField(
-        label: context.l10n.fieldLanguage,
-        controller: _languageController,
-        hintText: languageSuggestions.isEmpty ? null : languageSuggestions.first,
-      ),
-      if (!isPodcast) StyledTextField(label: context.l10n.fieldIsbn, controller: _isbnController),
-      if (!isPodcast) StyledTextField(label: context.l10n.fieldAsin, controller: _asinController),
+      if (_supports(BookField.language))
+        StyledTextField(
+          label: context.l10n.fieldLanguage,
+          controller: _languageController,
+          hintText: languageSuggestions.isEmpty ? null : languageSuggestions.first,
+        ),
+      if (!isPodcast && widget.bookFields == null)
+        StyledTextField(label: context.l10n.fieldIsbn, controller: _isbnController),
+      if (!isPodcast && widget.bookFields == null)
+        StyledTextField(label: context.l10n.fieldAsin, controller: _asinController),
       if (isPodcast)
         StyledTextField(
           label: context.l10n.fieldFeedUrl,
@@ -549,28 +668,29 @@ class _LibraryItemEditorFormState extends State<LibraryItemEditorForm> {
             });
           },
         ),
-      _MetadataFlagsField(
-        explicit: _explicit,
-        abridged: _abridged,
-        showAbridged: !isPodcast,
-        onExplicitChanged: (value) {
-          setState(() {
-            _explicit = value;
-          });
-        },
-        onAbridgedChanged: (value) {
-          setState(() {
-            _abridged = value;
-          });
-        },
-      ),
+      if (widget.bookFields == null)
+        _MetadataFlagsField(
+          explicit: _explicit,
+          abridged: _abridged,
+          showAbridged: !isPodcast,
+          onExplicitChanged: (value) {
+            setState(() {
+              _explicit = value;
+            });
+          },
+          onAbridgedChanged: (value) {
+            setState(() {
+              _abridged = value;
+            });
+          },
+        ),
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(context.l10n.headingMetadata, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontSize: 15)),
-        const SizedBox(height: 4),
+        const SizedBox(height: 12),
         _ResponsiveEditorFields(children: fields),
       ],
     );
@@ -588,7 +708,7 @@ class _LibraryItemEditorFormState extends State<LibraryItemEditorForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (!isPodcast)
+        if (!isPodcast && widget.bookFields == null)
           _ResponsiveEditorFields(
             children: [
               StringChipListInput(
@@ -609,42 +729,54 @@ class _LibraryItemEditorFormState extends State<LibraryItemEditorForm> {
               ),
             ],
           ),
-        if (!isPodcast) const SizedBox(height: 6),
-        _ResponsiveEditorFields(
-          children: [
-            if (!isPodcast)
+        if (!isPodcast && widget.bookFields == null) const SizedBox(height: 6),
+        if (widget.bookFields != null)
+          StringChipListInput(
+            label: context.l10n.fieldTags,
+            values: _tags,
+            suggestions: tagsSuggestions,
+            onChanged: (next) {
+              setState(() {
+                _tags = next;
+              });
+            },
+          )
+        else
+          _ResponsiveEditorFields(
+            children: [
+              if (!isPodcast)
+                StringChipListInput(
+                  label: context.l10n.fieldSeries,
+                  values: _series.map((entry) => entry.name).toList(growable: false),
+                  suggestions: seriesSuggestions.map((entry) => entry.name).toList(growable: false),
+                  hintText: context.l10n.hintAddSeries,
+                  chipLabelBuilder: _seriesChipLabel,
+                  onChipTap: _editSeriesSequenceByName,
+                  onTryAdd: _prepareSeriesValue,
+                  onChanged: (next) => _updateSeriesFromNames(next, seriesSuggestions),
+                ),
               StringChipListInput(
-                label: context.l10n.fieldSeries,
-                values: _series.map((entry) => entry.name).toList(growable: false),
-                suggestions: seriesSuggestions.map((entry) => entry.name).toList(growable: false),
-                hintText: context.l10n.hintAddSeries,
-                chipLabelBuilder: _seriesChipLabel,
-                onChipTap: _editSeriesSequenceByName,
-                onTryAdd: _prepareSeriesValue,
-                onChanged: (next) => _updateSeriesFromNames(next, seriesSuggestions),
+                label: context.l10n.fieldGenres,
+                values: _genres,
+                suggestions: genresSuggestions,
+                onChanged: (next) {
+                  setState(() {
+                    _genres = next;
+                  });
+                },
               ),
-            StringChipListInput(
-              label: context.l10n.fieldGenres,
-              values: _genres,
-              suggestions: genresSuggestions,
-              onChanged: (next) {
-                setState(() {
-                  _genres = next;
-                });
-              },
-            ),
-            StringChipListInput(
-              label: context.l10n.fieldTags,
-              values: _tags,
-              suggestions: tagsSuggestions,
-              onChanged: (next) {
-                setState(() {
-                  _tags = next;
-                });
-              },
-            ),
-          ],
-        ),
+              StringChipListInput(
+                label: context.l10n.fieldTags,
+                values: _tags,
+                suggestions: tagsSuggestions,
+                onChanged: (next) {
+                  setState(() {
+                    _tags = next;
+                  });
+                },
+              ),
+            ],
+          ),
       ],
     );
   }
@@ -721,12 +853,21 @@ class _InlineSwitchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Switch.adaptive(value: value, onChanged: onChanged),
-        Text(label, style: Theme.of(context).textTheme.bodyMedium),
-      ],
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => onChanged(!value),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Switch.adaptive(value: value, onChanged: onChanged),
+            const SizedBox(width: 4),
+            Text(label, style: Theme.of(context).textTheme.bodyMedium),
+            const SizedBox(width: 4),
+          ],
+        ),
+      ),
     );
   }
 }

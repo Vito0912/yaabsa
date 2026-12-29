@@ -44,4 +44,4 @@ final class PrimaryLibraryItemsQueryProvider
   }
 }
 
-String _$primaryLibraryItemsQueryHash() => r'2320e12577d88c4a8f99ffce1c9f0cea0bbe3d3e';
+String _$primaryLibraryItemsQueryHash() => r'51c07fe1cb51578e51669d1b6995bf5dc5f37420';

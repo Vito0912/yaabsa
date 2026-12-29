@@ -171,6 +171,39 @@ final class AllStoredUsersProvider extends $FunctionalProvider<AsyncValue<List<U
 
 String _$allStoredUsersHash() => r'c35e002c643a1764bfe286132bd2760c8e260b05';
 
+@ProviderFor(storedUserBackendTypes)
+final storedUserBackendTypesProvider = StoredUserBackendTypesProvider._();
+
+final class StoredUserBackendTypesProvider
+    extends $FunctionalProvider<AsyncValue<Map<String, String>>, Map<String, String>, FutureOr<Map<String, String>>>
+    with $FutureModifier<Map<String, String>>, $FutureProvider<Map<String, String>> {
+  StoredUserBackendTypesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'storedUserBackendTypesProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$storedUserBackendTypesHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<Map<String, String>> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<Map<String, String>> create(Ref ref) {
+    return storedUserBackendTypes(ref);
+  }
+}
+
+String _$storedUserBackendTypesHash() => r'5abe82d2cb5d8463dfeddf9c6d392f41cbe817d5';
+
 @ProviderFor(absApi)
 final absApiProvider = AbsApiProvider._();
 
@@ -204,7 +237,7 @@ final class AbsApiProvider extends $FunctionalProvider<ABSApi?, ABSApi?, ABSApi?
   }
 }
 
-String _$absApiHash() => r'ce2cc1029af17343c151e8501fc0b58002051b2d';
+String _$absApiHash() => r'3b10504c18c170a293f915d7281a8376a939f196';
 
 @ProviderFor(serverVersion)
 final serverVersionProvider = ServerVersionProvider._();

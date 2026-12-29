@@ -1,13 +1,18 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:yaabsa/features/library/library_facet_selection.dart';
+
+import 'package:backend_core/backend_core.dart' show LibraryItemsQuery, MediaItem;
 import 'package:dio/dio.dart';
+import 'package:yaabsa/backend/backend_model_adapters.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/util/lru_cache.dart';
-import 'package:yaabsa/api/library/request/library_filter.dart';
-import 'package:yaabsa/api/library/request/library_items_request.dart';
-import 'package:yaabsa/api/library/request/library_sort.dart';
-import 'package:yaabsa/api/library_items/episode.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library/request/library_filter.dart';
+import 'package:backend_abs/api/library/request/library_items_request.dart';
+import 'package:backend_abs/api/library/request/library_sort.dart';
+import 'package:backend_abs/api/library_items/episode.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/database/settings_manager.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
@@ -69,8 +74,16 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
   LibrarySortSelection? _ordinarySort;
   final Map<String, LibraryItemMutation> _pendingMutations = {};
 
+  void _cancelActiveRequest(String reason) {
+    final token = _requestToken;
+    _requestToken = null;
+    if (token != null && !token.isCancelled) {
+      token.cancel(reason);
+    }
+  }
+
   int _beginRequest() {
-    _requestToken?.cancel('Library request superseded');
+    _cancelActiveRequest('Library request superseded');
     _requestToken = CancelToken();
     _pendingMutations.clear();
     _recordingMutations = true;
@@ -152,6 +165,8 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
     }
   }
 
+  String? _nextBackendCursor;
+
   Future<LibraryItemState> _fetchItems(
     String libraryId,
     int page, {
@@ -168,14 +183,66 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
       throw const LibraryItemsRequestCancelled();
     }
     final absApi = ref.read(absApiProvider);
-    if (absApi == null) {
-      throw Exception('User not authenticated or API not available.');
-    }
-
-    final requestToken = _requestToken;
     final currentVal = state.asData?.value;
     final resolvedSort = sort ?? currentVal?.sort ?? defaultLibrarySortWireValue;
     final resolvedDesc = desc ?? currentVal?.desc ?? defaultLibrarySortDesc;
+    final resolvedFilter = normalizeLibraryFilterQuery(
+      useCurrentFilterFallback ? (filter ?? currentVal?.filter) : filter,
+    );
+
+    final backend = ref.read(activeBackendProvider);
+    final requestToken = _requestToken;
+    final resolvedInclude = include ?? currentVal?.include;
+    if (backend != null && (resolvedInclude == null || resolvedInclude.isEmpty || absApi == null)) {
+      if (page == 0) {
+        _nextBackendCursor = null;
+      }
+
+      final facets = decodeLibraryFacets(resolvedFilter);
+      final rules = decodeLibraryRules(resolvedFilter);
+      final paged = await backend.libraries.listItems(
+        LibraryItemsQuery(
+          libraryId: libraryId,
+          page: page,
+          limit: _itemsPerPage,
+          cursor: page == 0 ? null : _nextBackendCursor,
+          sort: mapLegacySortToField(resolvedSort),
+          descending: resolvedDesc != 0,
+          rules: rules,
+          filter: facets.isEmpty && rules == null ? mapLegacyFilterToBackend(resolvedFilter) : null,
+          facets: facets,
+          collapseSeries: (collapseseries ?? currentVal?.collapseseries) == 1,
+        ),
+        forceRefresh: forceServer || resolvedFilter == 'issues',
+      );
+      if (!ref.mounted || requestToken?.isCancelled == true || !identical(ref.read(activeBackendProvider), backend)) {
+        throw const LibraryItemsRequestCancelled();
+      }
+
+      _nextBackendCursor = paged.nextCursor;
+      final mappedItems = paged.items.map((item) => item.toLegacyLibraryItem()).toList(growable: false);
+      final latestItems = state.asData?.value.items ?? currentVal?.items ?? const <LibraryItem>[];
+      final List<LibraryItem> newItems = page == 0 ? mappedItems : <LibraryItem>[...latestItems, ...mappedItems];
+
+      return LibraryItemState(
+        items: newItems,
+        currentPage: page,
+        hasNextPage: paged.hasMore,
+        libraryId: libraryId,
+        sort: resolvedSort,
+        desc: resolvedDesc,
+        filter: resolvedFilter,
+        collapseseries: collapseseries ?? currentVal?.collapseseries,
+        include: include ?? currentVal?.include,
+        totalItems: paged.totalCount ?? newItems.length,
+        isLoadingNextPage: false,
+      );
+    }
+
+    if (absApi == null) {
+      throw StateError('Library service unavailable.');
+    }
+
     final request = LibraryItemsRequest(
       limit: _itemsPerPage,
       page: page,
@@ -255,7 +322,7 @@ class LibraryItemsNotifier extends _$LibraryItemsNotifier {
     });
     ref.onDispose(() {
       _requestGeneration++;
-      _requestToken?.cancel('Library provider disposed');
+      _cancelActiveRequest('Library provider disposed');
     });
     ref.listen<LibraryItemMutation?>(libraryItemMutationProvider, (previous, next) {
       if (next == null) {

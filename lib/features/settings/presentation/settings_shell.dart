@@ -207,42 +207,32 @@ class _SettingsShellState extends ConsumerState<SettingsShell> {
         ? SettingsSearchEngine.search(registry: registry, ctx: settingsContext, rawQuery: trimmedQuery)
         : const <SettingsSearchResult>[];
 
-    final content = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final content = ListView(
+      padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: Center(
-            child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 700), child: _buildSearchField(context)),
-          ),
-        ),
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: 24),
-            children: [
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 700),
-                  child: isSearching
-                      ? SettingsSearchResultsView(
-                          query: trimmedQuery,
-                          results: results,
-                          onResultSelected: (result) => _openSearchResult(context, result, isTwoPane: false),
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const SettingsAccountHeader(compact: false),
-                            ...buildSinglePaneRootSections(
-                              registry: registry,
-                              settingsContext: settingsContext,
-                              onOpenPage: (page) => _openRootPage(context, page, isTwoPane: false),
-                            ),
-                          ],
-                        ),
-                ),
-              ),
-            ],
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 700),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: _buildSearchField(context)),
+                if (isSearching)
+                  SettingsSearchResultsView(
+                    query: trimmedQuery,
+                    results: results,
+                    onResultSelected: (result) => _openSearchResult(context, result, isTwoPane: false),
+                  )
+                else ...[
+                  const SettingsAccountHeader(compact: false),
+                  ...buildSinglePaneRootSections(
+                    registry: registry,
+                    settingsContext: settingsContext,
+                    onOpenPage: (page) => _openRootPage(context, page, isTwoPane: false),
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       ],
@@ -292,7 +282,7 @@ class _SettingsShellState extends ConsumerState<SettingsShell> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 8), child: _buildSearchField(context)),
+                Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: _buildSearchField(context)),
                 Expanded(
                   child: ListView(
                     controller: _leftScrollController,

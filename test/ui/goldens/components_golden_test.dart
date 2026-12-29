@@ -812,6 +812,12 @@ void main() {
         }
         final isSwitcherLoading = componentGolden.fileName.startsWith('switchers_loading_');
         if (isSwitcherLoading) {
+          final compactLoaders = find.descendant(
+            of: find.byType(AppSwitcherChip),
+            matching: find.byType(M3EProgressIndicator),
+          );
+          expect(compactLoaders, findsNWidgets(2));
+          expect(find.byType(CircularProgressIndicator), findsNothing);
           final avatar = find.byType(UserSwitcherAvatar);
           expect(find.descendant(of: avatar, matching: find.byType(YaabsaLoadingIndicator)), findsOneWidget);
           expect(find.descendant(of: avatar, matching: find.byType(Positioned)), findsNothing);
@@ -831,6 +837,8 @@ void main() {
           find.byKey(boundary),
           matchesGoldenFile(_goldenBaselinePath('${componentGolden.fileName}_$appearance.png')),
         );
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(Duration.zero);
       });
     }
 
@@ -1007,8 +1015,8 @@ void main() {
 
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.text('Progress'), findsOneWidget);
-      expect(find.text('Delete Audiobook'), findsOneWidget);
-      expect(find.text('Play History'), findsOneWidget);
+      expect(find.text('Delete'), findsOneWidget);
+      expect(find.text('Play history'), findsOneWidget);
       final menu = tester.widget<M3EMenuPopup<ItemMoreAction>>(find.byType(M3EMenuPopup<ItemMoreAction>));
       expect(menu.variant, M3EMenuVariant.baseline);
       expect(tester.takeException(), isNull);
@@ -1041,8 +1049,8 @@ void main() {
       await tester.tap(find.text('Progress'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Mark As Finished'), findsOneWidget);
-      expect(find.text('Mark As Unfinished'), findsOneWidget);
+      expect(find.text('Mark as finished'), findsOneWidget);
+      expect(find.text('Mark as unfinished'), findsOneWidget);
       expect(find.text('Set progress'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await expectLater(
@@ -1052,8 +1060,8 @@ void main() {
     });
 
     for (final state in [
-      (name: 'unstarted', showFinished: true, showUnfinished: false, expected: 'Mark As Finished'),
-      (name: 'finished', showFinished: false, showUnfinished: true, expected: 'Mark As Unfinished'),
+      (name: 'unstarted', showFinished: true, showUnfinished: false, expected: 'Mark as finished'),
+      (name: 'finished', showFinished: false, showUnfinished: true, expected: 'Mark as unfinished'),
     ]) {
       testWidgets('desktop library item progress submenu ${state.name} state $appearance', (tester) async {
         tester.view.devicePixelRatio = 1;
@@ -1083,7 +1091,7 @@ void main() {
 
         expect(find.text(state.expected), findsOneWidget);
         expect(
-          find.text(state.expected == 'Mark As Finished' ? 'Mark As Unfinished' : 'Mark As Finished'),
+          find.text(state.expected == 'Mark as finished' ? 'Mark as unfinished' : 'Mark as finished'),
           findsNothing,
         );
         expect(find.text('Set progress'), findsOneWidget);
@@ -1154,9 +1162,9 @@ void main() {
       await tester.tap(find.text('Edit'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Edit item'), findsOneWidget);
-      expect(find.text('Quick Match'), findsOneWidget);
-      expect(find.text('Manual Match'), findsOneWidget);
+      expect(find.text('Edit'), findsNWidgets(2));
+      expect(find.text('Quick match'), findsOneWidget);
+      expect(find.text('Manual match'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await expectLater(
         find.byKey(boundary),
@@ -1184,11 +1192,11 @@ void main() {
       await tester.pump();
       await tester.tap(find.byTooltip('More actions'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Add to'));
+      await tester.tap(find.text('Add'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Add To Playlist'), findsOneWidget);
-      expect(find.text('Add To Collection'), findsOneWidget);
+      expect(find.text('Add to playlist'), findsOneWidget);
+      expect(find.text('Add to collection'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await expectLater(
         find.byKey(boundary),

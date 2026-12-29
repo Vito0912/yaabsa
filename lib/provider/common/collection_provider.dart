@@ -1,9 +1,14 @@
+import 'package:backend_core/backend_core.dart'
+    show BackendCollectionManagementService, BackendNotFoundException, MediaCollection, MediaItem;
+import 'package:yaabsa/backend/backend_model_adapters.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
+
 import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:yaabsa/api/list/collection.dart';
-import 'package:yaabsa/api/list/response/library_list_page.dart';
+import 'package:backend_abs/api/list/collection.dart';
+import 'package:backend_abs/api/list/response/library_list_page.dart';
 import 'package:yaabsa/provider/common/collection_lookup_provider.dart';
 import 'package:yaabsa/provider/common/collection_state.dart';
 import 'package:yaabsa/provider/common/library_list_pagination.dart';
@@ -20,6 +25,11 @@ part 'collection_provider_sync.dart';
 
 @Riverpod(keepAlive: true)
 class CollectionsNotifier extends _$CollectionsNotifier with _CollectionMembershipMutations, _CollectionServerSync {
+  void _invalidateDetails(String id) {
+    ref.read(activeBackendProvider)?.collections?.invalidateCollection(id);
+    ref.invalidate(collectionByIdProvider(libraryId, id));
+  }
+
   @override
   int get membershipRevision => _revision;
 
@@ -93,7 +103,7 @@ class CollectionsNotifier extends _$CollectionsNotifier with _CollectionMembersh
     _revision++;
     itemRevisions.update(item.id, (revision) => revision + 1, ifAbsent: () => 1);
     _paginationDirty = true;
-    ref.invalidate(collectionByIdProvider(libraryId, item.id));
+    _invalidateDetails(item.id);
     final current = state.value;
     if (current == null) {
       return;
@@ -120,7 +130,7 @@ class CollectionsNotifier extends _$CollectionsNotifier with _CollectionMembersh
     _revision++;
     itemRevisions.update(id, (revision) => revision + 1, ifAbsent: () => 1);
     _paginationDirty = true;
-    ref.invalidate(collectionByIdProvider(libraryId, id));
+    _invalidateDetails(id);
     final current = state.value;
     if (current == null) {
       return;
@@ -294,6 +304,25 @@ class CollectionsNotifier extends _$CollectionsNotifier with _CollectionMembersh
     }
   }
 
+  @override
+  BackendCollectionManagementService? _collectionManagementOrNull() {
+    final backend = ref.read(activeBackendProvider);
+    if (backend == null || !backend.capabilities.browse.supportsCollectionManagement) {
+      return null;
+    }
+
+    return backend.collectionManagement;
+  }
+
+  @override
+  Future<Collection> _toLegacyCollectionWithItems(MediaCollection collection) async {
+    final collectionsService = ref.read(activeBackendProvider)?.collections;
+    final items = collectionsService != null
+        ? await collectionsService.getCollectionItems(collection.id, forceRefresh: true)
+        : const <MediaItem>[];
+    return collection.toLegacyCollection(fallbackLibraryId: libraryId, items: items);
+  }
+
   Future<Collection> createCollection({
     required String name,
     String? description,
@@ -301,7 +330,20 @@ class CollectionsNotifier extends _$CollectionsNotifier with _CollectionMembersh
   }) async {
     final absApi = ref.read(absApiProvider);
     if (absApi == null) {
-      throw Exception('User not authenticated or API not available.');
+      final management = _collectionManagementOrNull();
+      if (management == null) {
+        throw Exception('User not authenticated or API not available.');
+      }
+
+      final created = await management.createCollection(
+        libraryId: libraryId,
+        name: name,
+        description: description,
+        itemIds: bookIds,
+      );
+      final legacyCreated = await _toLegacyCollectionWithItems(created);
+      applyServerUpdate(legacyCreated);
+      return legacyCreated;
     }
 
     final createdResponse = await absApi.getListApi().createCollection(
@@ -323,7 +365,17 @@ class CollectionsNotifier extends _$CollectionsNotifier with _CollectionMembersh
   Future<Collection> updateCollection(String collectionId, {required String name, String? description}) async {
     final absApi = ref.read(absApiProvider);
     if (absApi == null) {
-      throw Exception('User not authenticated or API not available.');
+      final management = _collectionManagementOrNull();
+      if (management == null) {
+        throw Exception('User not authenticated or API not available.');
+      }
+
+      final updated = await management.updateCollection(collectionId, name: name, description: description);
+      final legacyUpdated = await _toLegacyCollectionWithItems(updated);
+      _invalidateDetails(collectionId);
+      _revision++;
+      await refresh(withLoading: false, forceServer: true);
+      return legacyUpdated;
     }
 
     final updatedResponse = await absApi.getListApi().updateCollection(
@@ -337,7 +389,7 @@ class CollectionsNotifier extends _$CollectionsNotifier with _CollectionMembersh
       throw Exception('No collection data returned from update request.');
     }
 
-    ref.invalidate(collectionByIdProvider(libraryId, collectionId));
+    _invalidateDetails(collectionId);
     _revision++;
     await refresh(withLoading: false, forceServer: true);
     return updated;
@@ -350,7 +402,17 @@ class CollectionsNotifier extends _$CollectionsNotifier with _CollectionMembersh
 
     final absApi = ref.read(absApiProvider);
     if (absApi == null) {
-      throw Exception('User not authenticated or API not available.');
+      final management = _collectionManagementOrNull();
+      if (management == null) {
+        throw Exception('User not authenticated or API not available.');
+      }
+
+      final updated = await management.addCollectionItems(collectionId, bookIds);
+      final legacyUpdated = await _toLegacyCollectionWithItems(updated);
+      _invalidateDetails(collectionId);
+      _revision++;
+      await refresh(withLoading: false, forceServer: true);
+      return legacyUpdated;
     }
 
     final updatedResponse = await absApi.getListApi().addBooksToCollection(collectionId, bookIds: bookIds);
@@ -360,7 +422,7 @@ class CollectionsNotifier extends _$CollectionsNotifier with _CollectionMembersh
       throw Exception('No collection data returned from add request.');
     }
 
-    ref.invalidate(collectionByIdProvider(libraryId, collectionId));
+    _invalidateDetails(collectionId);
     _revision++;
     await refresh(withLoading: false, forceServer: true);
     return updated;
@@ -373,7 +435,17 @@ class CollectionsNotifier extends _$CollectionsNotifier with _CollectionMembersh
 
     final absApi = ref.read(absApiProvider);
     if (absApi == null) {
-      throw Exception('User not authenticated or API not available.');
+      final management = _collectionManagementOrNull();
+      if (management == null) {
+        throw Exception('User not authenticated or API not available.');
+      }
+
+      final updated = await management.removeCollectionItems(collectionId, bookIds);
+      final legacyUpdated = await _toLegacyCollectionWithItems(updated);
+      _invalidateDetails(collectionId);
+      _revision++;
+      await refresh(withLoading: false, forceServer: true);
+      return legacyUpdated;
     }
 
     final updatedResponse = await absApi.getListApi().removeBooksFromCollection(collectionId, bookIds: bookIds);
@@ -383,7 +455,7 @@ class CollectionsNotifier extends _$CollectionsNotifier with _CollectionMembersh
       throw Exception('No collection data returned from remove request.');
     }
 
-    ref.invalidate(collectionByIdProvider(libraryId, collectionId));
+    _invalidateDetails(collectionId);
     _revision++;
     await refresh(withLoading: false, forceServer: true);
     return updated;
@@ -407,7 +479,17 @@ class CollectionsNotifier extends _$CollectionsNotifier with _CollectionMembersh
 
     final absApi = ref.read(absApiProvider);
     if (absApi == null) {
-      throw Exception('User not authenticated or API not available.');
+      final management = _collectionManagementOrNull();
+      if (management == null) {
+        throw Exception('User not authenticated or API not available.');
+      }
+
+      final updated = await management.replaceCollectionItems(collectionId, normalizedDesired);
+      final legacyUpdated = await _toLegacyCollectionWithItems(updated);
+      _invalidateDetails(collectionId);
+      _revision++;
+      await refresh(withLoading: false, forceServer: true);
+      return legacyUpdated;
     }
 
     final currentSet = normalizedCurrent.toSet();
@@ -426,7 +508,7 @@ class CollectionsNotifier extends _$CollectionsNotifier with _CollectionMembersh
 
     final updatedResponse = await absApi.getListApi().updateCollection(collectionId, books: normalizedDesired);
 
-    ref.invalidate(collectionByIdProvider(libraryId, collectionId));
+    _invalidateDetails(collectionId);
     _revision++;
     await refresh(withLoading: false, forceServer: true);
 
@@ -441,7 +523,16 @@ class CollectionsNotifier extends _$CollectionsNotifier with _CollectionMembersh
   Future<void> deleteCollection(String collectionId) async {
     final absApi = ref.read(absApiProvider);
     if (absApi == null) {
-      throw Exception('User not authenticated or API not available.');
+      final management = _collectionManagementOrNull();
+      if (management == null) {
+        throw Exception('User not authenticated or API not available.');
+      }
+
+      await management.deleteCollection(collectionId);
+      _invalidateDetails(collectionId);
+      _revision++;
+      await refresh(withLoading: false, forceServer: true);
+      return;
     }
 
     final deleted = await absApi.getListApi().deleteCollection(collectionId);
@@ -449,7 +540,7 @@ class CollectionsNotifier extends _$CollectionsNotifier with _CollectionMembersh
       throw Exception('Collection delete request failed.');
     }
 
-    ref.invalidate(collectionByIdProvider(libraryId, collectionId));
+    _invalidateDetails(collectionId);
     _revision++;
     await refresh(withLoading: false, forceServer: true);
   }

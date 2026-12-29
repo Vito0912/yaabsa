@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/admin/admin_user.dart';
+import 'package:backend_abs/api/admin/admin_user.dart';
 import 'package:yaabsa/components/settings/admin_users/admin_users_table_presentation.dart';
 import 'package:yaabsa/ui/previews/preview_theme.dart';
 
@@ -42,7 +42,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final editButton = find.byTooltip('Edit user').first;
+    final editButton = find.byTooltip('Edit').first;
     await tester.tap(editButton);
     await tester.pump();
 
@@ -60,15 +60,15 @@ void main() {
     await tester.pumpWidget(YaabsaPreviewApp(child: Scaffold(body: _buildTable())));
     await tester.pumpAndSettle();
 
-    final qrAction = _buttonForTooltip(tester, 'Create Authentication Code');
-    final editAction = _buttonForTooltip(tester, 'Edit user');
+    final qrAction = _buttonForTooltip(tester, 'Create authentication code');
+    final editAction = _buttonForTooltip(tester, 'Edit');
     final toggleAction = _buttonForTooltip(tester, 'Disable user');
-    final deleteAction = _buttonForTooltip(tester, 'Delete user');
+    final deleteAction = _buttonForTooltip(tester, 'Delete');
     final qrShape = qrAction.style!.shape!.resolve(const <WidgetState>{});
     final editShape = editAction.style!.shape!.resolve(const <WidgetState>{});
     final toggleShape = toggleAction.style!.shape!.resolve(const <WidgetState>{});
-    final qrIconColor = _iconColorForTooltip(tester, 'Create Authentication Code');
-    final editIconColor = _iconColorForTooltip(tester, 'Edit user');
+    final qrIconColor = _iconColorForTooltip(tester, 'Create authentication code');
+    final editIconColor = _iconColorForTooltip(tester, 'Edit');
     final toggleIconColor = _iconColorForTooltip(tester, 'Disable user');
     final colorScheme = Theme.of(tester.element(find.byType(AdminUsersTablePresentation))).colorScheme;
 
@@ -103,8 +103,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('No users match your current search.'), findsOneWidget);
-    expect(find.text('Try a different username, role, or email filter.'), findsOneWidget);
+    expect(find.text('No users match your current search'), findsOneWidget);
+    expect(find.text('Try a different username, role, or email filter'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

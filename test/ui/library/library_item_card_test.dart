@@ -152,7 +152,7 @@ void main() {
     expect(find.text('Progress'), findsOneWidget);
     await tester.tap(find.text('Progress'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Mark As Finished'));
+    await tester.tap(find.text('Mark as finished'));
     await tester.pumpAndSettle();
 
     expect(selectedAction, ItemMoreAction.markAsFinished);

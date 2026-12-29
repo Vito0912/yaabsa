@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yaabsa/api/library_items/playback_session.dart';
+import 'package:backend_abs/api/library_items/playback_session.dart';
 import 'package:yaabsa/database/settings_manager.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/provider/player/session_provider.dart';
@@ -66,6 +66,7 @@ class _Sessions extends Fake implements SessionRepository {
     double currentTime,
     double timeListened, {
     required bool canReachServer,
+    bool queuedForListeningSync = false,
     DateTime? recordedAt,
   }) async {
     positions.add(currentTime);

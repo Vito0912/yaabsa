@@ -29,6 +29,7 @@ _DownloadTaskMetadata _$DownloadTaskMetadataFromJson(Map<String, dynamic> json) 
   acquisitionOrigin: json['acquisitionOrigin'] as String? ?? 'manual',
   smartProfileIds: (json['smartProfileIds'] as List<dynamic>?)?.map((e) => e as String).toList() ?? const <String>[],
   estimatedBytes: (json['estimatedBytes'] as num?)?.toInt(),
+  backendType: json['backendType'] as String?,
 );
 
 Map<String, dynamic> _$DownloadTaskMetadataToJson(_DownloadTaskMetadata instance) => <String, dynamic>{
@@ -54,4 +55,5 @@ Map<String, dynamic> _$DownloadTaskMetadataToJson(_DownloadTaskMetadata instance
   'acquisitionOrigin': instance.acquisitionOrigin,
   'smartProfileIds': instance.smartProfileIds,
   'estimatedBytes': instance.estimatedBytes,
+  'backendType': instance.backendType,
 };

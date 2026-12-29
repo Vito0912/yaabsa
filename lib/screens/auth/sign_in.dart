@@ -1,6 +1,12 @@
+import 'package:backend_core/backend_core.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
+import 'package:yaabsa/components/app/sign_out_confirmation_dialog.dart';
+import 'package:yaabsa/components/common/backend_brand_icon.dart';
 import 'package:yaabsa/ui/components/inputs/styled_form_fields.dart';
+import 'package:yaabsa/ui/components/menus/yaabsa_context_menu_button.dart';
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:yaabsa/util/auth/account_sign_in.dart';
 import 'package:dio/dio.dart';
@@ -11,12 +17,13 @@ import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart
 import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:yaabsa/api/me/request/login_request.dart';
-import 'package:yaabsa/api/magic/magic_config.dart';
-import 'package:yaabsa/api/me/status.dart';
-import 'package:yaabsa/api/me/user.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/me/request/login_request.dart';
+import 'package:yaabsa/util/auth/magic_config.dart';
+import 'package:backend_abs/api/me/status.dart';
+import 'package:backend_abs/api/me/user.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/database/auth_secret_store.dart';
 import 'package:yaabsa/provider/core/user_scope_invalidation.dart';
@@ -29,6 +36,7 @@ import 'package:yaabsa/screens/auth/widgets/sign_in_advanced_options.dart';
 import 'package:yaabsa/screens/auth/widgets/sign_in_auth_section.dart';
 import 'package:yaabsa/screens/auth/widgets/sign_in_error_panel.dart';
 import 'package:yaabsa/screens/auth/widgets/sign_in_header_editor_dialog.dart';
+import 'package:yaabsa/screens/auth/widgets/sign_in_pairing_code_section.dart';
 import 'package:yaabsa/screens/auth/widgets/magic_config_import_dialog.dart';
 import 'package:yaabsa/screens/auth/widgets/sign_in_server_status.dart';
 import 'package:yaabsa/util/globals.dart' show audioHandler;
@@ -48,6 +56,7 @@ class SignIn extends HookConsumerWidget {
     final usernameController = useTextEditingController();
     final passwordController = useTextEditingController();
     final apiKeyController = useTextEditingController();
+    final pairingCodeController = useTextEditingController();
     final passwordFocusNode = useFocusNode(debugLabel: 'authentication-code-password');
 
     final isLoading = useState(false);
@@ -56,9 +65,11 @@ class SignIn extends HookConsumerWidget {
     final errorMessage = useState<String?>(null);
     final loginErrorDetails = useState<String?>(null);
     final status = useState<ServerStatus?>(null);
+    final probeResult = useState<ServerProbeResult?>(null);
+    final selectedBackendType = useState<String?>(null);
     final statusError = useState<String?>(null);
     final lastCheckedServer = useState<String?>(null);
-    final statusDebounce = useRef<Timer?>(null);
+    final serverFocusNode = useFocusNode(debugLabel: 'server-address');
     final statusCancelToken = useRef<CancelToken?>(null);
     final customHeaders = useState<Map<String, String>>(<String, String>{});
     final advancedOptionsExpanded = useState(false);
@@ -74,11 +85,42 @@ class SignIn extends HookConsumerWidget {
     final keyringLockedFromRoute = signInQuery['keyringLocked'] == '1';
     final isReauthenticate = signInQuery['reauthenticate'] == '1';
     final currentUserState = ref.watch(currentUserProvider);
+    final activeUser = currentUserState.value;
     final authSession = ref.watch(activeUserAuthSessionProvider);
     final keyringError = currentUserState.error;
     final keyringUnavailable = keyringLockedFromRoute || isAuthSecretsUnavailableError(keyringError);
     final needsReauthentication = isReauthenticate || authSession == AuthSessionStatus.reauthenticationRequired;
     final reauthPrefilled = useRef(false);
+
+    Future<void> handleReauthSignOut(User user) async {
+      final confirmed = await showSignOutConfirmationDialog(context: context, user: user);
+      if (!confirmed || !context.mounted) {
+        return;
+      }
+
+      try {
+        final hasRemainingUser = await removeAccountAndUpdateActiveUser(
+          db: ref.read(appDatabaseProvider),
+          ref: ref,
+          user: user,
+        );
+        if (!context.mounted) {
+          return;
+        }
+
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(context.l10n.settingsAccountRemoved(user.username))));
+        reauthPrefilled.value = false;
+        context.go(hasRemainingUser ? '/' : '/add-user');
+      } catch (_) {
+        if (!context.mounted) {
+          return;
+        }
+
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(context.l10n.settingsAccountRemovalFailed(user.username))));
+      }
+    }
 
     final oidcState = ref.watch(oidcStateProvider);
     final oidcLoading = oidcState.isLoading;
@@ -163,6 +205,7 @@ class SignIn extends HookConsumerWidget {
       customHeaders.value = nextHeaders;
 
       status.value = null;
+      probeResult.value = null;
       statusError.value = null;
       lastCheckedServer.value = null;
     }
@@ -172,6 +215,7 @@ class SignIn extends HookConsumerWidget {
       nextHeaders.remove(headerName);
       customHeaders.value = nextHeaders;
       status.value = null;
+      probeResult.value = null;
       statusError.value = null;
       lastCheckedServer.value = null;
     }
@@ -187,6 +231,7 @@ class SignIn extends HookConsumerWidget {
           statusError.value = 'Please enter a valid server address.';
         }
         status.value = null;
+        probeResult.value = null;
         lastCheckedServer.value = null;
         return null;
       }
@@ -199,6 +244,53 @@ class SignIn extends HookConsumerWidget {
       statusError.value = null;
 
       try {
+        final expectedType = selectedBackendType.value == null ? null : BackendTypeId(selectedBackendType.value!);
+        final headers = buildRequestHeaders(serverHeaders: customHeaders.value);
+        final registry = ref.read(backendRegistryProvider);
+
+        final probed = await registry.probeServer(
+          baseUrl: normalizedServer,
+          expectedType: expectedType,
+          headers: headers.isEmpty ? null : headers,
+        );
+
+        if (!identical(statusCancelToken.value, cancelToken)) {
+          return null;
+        }
+
+        if (probed != null) {
+          probeResult.value = probed;
+          if (probed.capabilities.auth.supportsMagicConfig) {
+            final absStatus = ServerStatus.fromJson(Map<String, dynamic>.from(probed.extras));
+            status.value = absStatus;
+            lastCheckedServer.value = normalizedServer;
+            statusError.value = null;
+            return absStatus;
+          }
+
+          status.value = null;
+          lastCheckedServer.value = normalizedServer;
+          statusError.value = null;
+          return null;
+        }
+
+        if (expectedType != null &&
+            ref
+                    .read(backendRegistryProvider)
+                    .descriptorFor(expectedType)
+                    ?.defaultCapabilities
+                    .auth
+                    .supportsMagicConfig !=
+                true) {
+          probeResult.value = null;
+          status.value = null;
+          lastCheckedServer.value = null;
+          if (showErrors) {
+            statusError.value = 'Could not verify a compatible server at this address.';
+          }
+          return null;
+        }
+
         final response = await buildServerApi(normalizedServer).getMeApi().getStatus(cancelToken: cancelToken);
         final fetchedStatus = response.data;
 
@@ -215,11 +307,22 @@ class SignIn extends HookConsumerWidget {
             statusError.value = 'Server is reachable, but it is not an Audiobookshelf server.';
           }
           status.value = null;
+          probeResult.value = null;
           lastCheckedServer.value = null;
           return null;
         }
 
         status.value = fetchedStatus;
+        probeResult.value = ServerProbeResult(
+          backendType: BackendTypeId.abs.value,
+          displayName: 'Audiobookshelf',
+          baseUrl: normalizedServer,
+          serverVersion: fetchedStatus.serverVersion,
+          serverName: 'Audiobookshelf',
+          isInitialized: fetchedStatus.isInit,
+          capabilities: registry.descriptorFor(BackendTypeId.abs)!.defaultCapabilities,
+          extras: fetchedStatus.toJson(),
+        );
         lastCheckedServer.value = normalizedServer;
         statusError.value = null;
         return fetchedStatus;
@@ -244,7 +347,7 @@ class SignIn extends HookConsumerWidget {
     }
 
     Future<ServerStatus?> ensureStatusForServer(String normalizedServer, {required bool showErrors}) async {
-      if (status.value != null && lastCheckedServer.value == normalizedServer) {
+      if ((status.value != null || probeResult.value != null) && lastCheckedServer.value == normalizedServer) {
         return status.value;
       }
       return fetchStatus(showErrors: showErrors);
@@ -324,6 +427,44 @@ class SignIn extends HookConsumerWidget {
       ref.read(magicConfigImportProvider.notifier).clear();
     }
 
+    Future<void> pairWatch({
+      required BackendTypeId backendType,
+      required String serverUrl,
+      required String? accessToken,
+      required String? refreshToken,
+      required Map<String, String> headers,
+    }) async {
+      if (accessToken == null || accessToken.isEmpty) {
+        setErrorMessage(currentAppLocalizations().errorWatchTokenMissing);
+        return;
+      }
+
+      final sent = await sendWearCredentialsToWatch(
+        backendType: backendType,
+        isApiKey: useApiKey.value,
+        serverUrl: serverUrl,
+        accessToken: accessToken,
+        refreshToken: refreshToken,
+        headers: headers,
+      );
+
+      if (!context.mounted) {
+        return;
+      }
+      if (!sent) {
+        setErrorMessage(currentAppLocalizations().errorWatchCredentialSendFailed);
+        return;
+      }
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.authWatchConnected), behavior: SnackBarBehavior.floating));
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go('/');
+      }
+    }
+
     Future<void> validateAndSignIn() async {
       setErrorMessage(null);
 
@@ -335,6 +476,81 @@ class SignIn extends HookConsumerWidget {
       _setControllerTextKeepingCursor(serverAddressController, normalizedServer);
 
       final currentStatus = await ensureStatusForServer(normalizedServer, showErrors: true);
+      final currentProbe = probeResult.value;
+      if (currentProbe != null && !currentProbe.isVersionSupported) {
+        return;
+      }
+      if (currentProbe != null && !currentProbe.capabilities.auth.supportsMagicConfig) {
+        isLoading.value = true;
+        var authenticationSucceeded = false;
+        try {
+          final headers = buildRequestHeaders(serverHeaders: customHeaders.value);
+          final registry = ref.read(backendRegistryProvider);
+          final dio = createNativeDio(
+            options: BaseOptions(
+              baseUrl: normalizedServer,
+              connectTimeout: const Duration(seconds: 5),
+              receiveTimeout: const Duration(seconds: 15),
+              headers: headers.isEmpty ? null : headers,
+            ),
+          );
+          final backend = registry.createUnauthenticatedBackend(
+            backendType: currentProbe.backendTypeId,
+            baseUrl: normalizedServer,
+            dio: dio,
+            capabilities: currentProbe.capabilities,
+            customHeaders: headers,
+            authToken: useApiKey.value ? apiKeyController.text.trim() : null,
+          );
+
+          try {
+            final credentials = useApiKey.value
+                ? ApiKeyCredentials(apiKey: apiKeyController.text.trim())
+                : PasswordCredentials(username: usernameController.text.trim(), password: passwordController.text);
+            final authResult = await signInToBackend(backend: backend, credentials: credentials);
+            if (isWearPairing) {
+              final tokens = authResult.tokens;
+              await pairWatch(
+                backendType: currentProbe.backendTypeId,
+                serverUrl: normalizedServer,
+                accessToken: authResult.primaryBearerToken,
+                refreshToken: tokens is SessionTokenBundle ? tokens.refreshToken : null,
+                headers: headers,
+              );
+              return;
+            }
+
+            final db = ref.read(appDatabaseProvider);
+            await storeSignedInBackendAccount(
+              db: db,
+              authResult: authResult,
+              serverUrl: normalizedServer,
+              headers: headers,
+              backend: backend,
+            );
+            ref.invalidate(allStoredUsersProvider);
+            ref.invalidate(currentUserProvider);
+            invalidateUserScopedProviders(ref);
+            authenticationSucceeded = true;
+          } finally {
+            await backend.dispose();
+          }
+        } catch (e, s) {
+          setErrorMessage(
+            'Login failed: $e',
+            details: _buildLoginErrorDetails(error: e, stackTrace: s),
+          );
+        } finally {
+          isLoading.value = false;
+        }
+
+        if (authenticationSucceeded && context.mounted) {
+          clearOfflineDownloadsBypass();
+          context.go('/');
+        }
+        return;
+      }
+
       if (currentStatus == null) {
         setErrorMessage(statusError.value ?? 'Unable to verify server status.');
         return;
@@ -492,33 +708,13 @@ class SignIn extends HookConsumerWidget {
         }
 
         if (isWearPairing) {
-          final accessToken = useApiKey.value ? loggedInUser.apiKey : (loggedInUser.accessToken ?? loggedInUser.token);
-          if (accessToken == null || accessToken.isEmpty) {
-            setErrorMessage(currentAppLocalizations().errorWatchTokenMissing);
-            return;
-          }
-
-          final sent = await sendWearCredentialsToWatch(
+          await pairWatch(
+            backendType: BackendTypeId.abs,
             serverUrl: normalizedServer,
-            accessToken: accessToken,
+            accessToken: useApiKey.value ? loggedInUser.apiKey : (loggedInUser.accessToken ?? loggedInUser.token),
             refreshToken: useApiKey.value ? null : loggedInUser.refreshToken,
             headers: buildRequestHeaders(serverHeaders: customHeaders.value),
           );
-
-          if (!context.mounted) return;
-          if (!sent) {
-            setErrorMessage(currentAppLocalizations().errorWatchCredentialSendFailed);
-            return;
-          }
-
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(context.l10n.authWatchConnected), behavior: SnackBarBehavior.floating));
-          if (context.canPop()) {
-            context.pop();
-          } else {
-            context.go('/');
-          }
           return;
         }
 
@@ -592,6 +788,304 @@ class SignIn extends HookConsumerWidget {
       }
     }
 
+    Future<BackendTypeId?> resolveBackendTypeForAction(
+      String normalizedServer, {
+      required bool Function(BackendCapabilities capabilities) matchesCapability,
+    }) async {
+      await ensureStatusForServer(normalizedServer, showErrors: false);
+
+      final activeProbe = probeResult.value;
+      if (activeProbe != null && matchesCapability(activeProbe.capabilities)) {
+        return activeProbe.backendTypeId;
+      }
+
+      final registry = ref.read(backendRegistryProvider);
+      if (selectedBackendType.value != null) {
+        final selectedType = BackendTypeId(selectedBackendType.value!);
+        final descriptor = registry.descriptorFor(selectedType);
+        if (descriptor != null && matchesCapability(descriptor.defaultCapabilities)) {
+          return selectedType;
+        }
+      }
+
+      for (final descriptor in registry.descriptors) {
+        if (matchesCapability(descriptor.defaultCapabilities)) {
+          return descriptor.typeId;
+        }
+      }
+
+      return null;
+    }
+
+    Future<void> startDemoSession() async {
+      setErrorMessage(null);
+
+      final normalizedServer = normalizeServerAddress(serverAddressController.text.trim());
+      if (normalizedServer == null) {
+        setErrorMessage(currentAppLocalizations().validationServerAddressRequired);
+        return;
+      }
+
+      isLoading.value = true;
+      var authenticationSucceeded = false;
+
+      try {
+        final backendType = await resolveBackendTypeForAction(
+          normalizedServer,
+          matchesCapability: (capabilities) => capabilities.auth.supportsDemoSession,
+        );
+        if (backendType == null) {
+          throw const BackendUnsupportedException('Demo sign-in is not supported by this server');
+        }
+
+        final headers = buildRequestHeaders(serverHeaders: customHeaders.value);
+        final registry = ref.read(backendRegistryProvider);
+        final dio = createNativeDio(
+          options: BaseOptions(
+            baseUrl: normalizedServer,
+            connectTimeout: const Duration(seconds: 5),
+            receiveTimeout: const Duration(seconds: 15),
+            headers: headers.isEmpty ? null : headers,
+          ),
+        );
+        final backend = registry.createUnauthenticatedBackend(
+          backendType: backendType,
+          baseUrl: normalizedServer,
+          dio: dio,
+          capabilities: probeResult.value?.capabilities,
+          customHeaders: headers,
+        );
+
+        try {
+          final pairing = backend.devicePairing;
+          if (pairing == null) {
+            throw const BackendUnsupportedException('Demo sign-in is not supported by this backend');
+          }
+
+          final authResult = await pairing.createDemoSession();
+          final token = authResult.primaryBearerToken;
+          if (token != null && token.isNotEmpty) {
+            backend.updateAuthToken(token);
+          }
+
+          final db = ref.read(appDatabaseProvider);
+          await storeSignedInBackendAccount(
+            db: db,
+            authResult: authResult,
+            serverUrl: normalizedServer,
+            headers: headers,
+            backend: backend,
+          );
+          ref.invalidate(allStoredUsersProvider);
+          ref.invalidate(currentUserProvider);
+          invalidateUserScopedProviders(ref);
+          authenticationSucceeded = true;
+        } finally {
+          await backend.dispose();
+        }
+      } catch (e, s) {
+        setErrorMessage(
+          'Demo sign-in failed: $e',
+          details: _buildLoginErrorDetails(error: e, stackTrace: s),
+        );
+      } finally {
+        isLoading.value = false;
+      }
+
+      if (authenticationSucceeded && context.mounted) {
+        clearOfflineDownloadsBypass();
+        context.go('/');
+      }
+    }
+
+    Future<void> startPairingCodeSignIn() async {
+      setErrorMessage(null);
+
+      final normalizedServer = normalizeServerAddress(serverAddressController.text.trim());
+      if (normalizedServer == null) {
+        setErrorMessage(currentAppLocalizations().validationServerAddressRequired);
+        return;
+      }
+
+      final code = pairingCodeController.text.trim();
+      if (code.isEmpty) {
+        setErrorMessage(currentAppLocalizations().authPairingCodeLabel);
+        return;
+      }
+
+      isLoading.value = true;
+      var authenticationSucceeded = false;
+
+      try {
+        final backendType = await resolveBackendTypeForAction(
+          normalizedServer,
+          matchesCapability: (capabilities) => capabilities.auth.supportsMethod(BackendAuthMethod.qrPairing),
+        );
+        if (backendType == null) {
+          throw const BackendUnsupportedException('Pairing code sign-in is not supported by this server');
+        }
+
+        final headers = buildRequestHeaders(serverHeaders: customHeaders.value);
+        final registry = ref.read(backendRegistryProvider);
+        final dio = createNativeDio(
+          options: BaseOptions(
+            baseUrl: normalizedServer,
+            connectTimeout: const Duration(seconds: 5),
+            receiveTimeout: const Duration(seconds: 15),
+            headers: headers.isEmpty ? null : headers,
+          ),
+        );
+        final backend = registry.createUnauthenticatedBackend(
+          backendType: backendType,
+          baseUrl: normalizedServer,
+          dio: dio,
+          capabilities: probeResult.value?.capabilities,
+          customHeaders: headers,
+        );
+
+        try {
+          final authResult = await signInWithPairingCode(backend: backend, code: code);
+          final db = ref.read(appDatabaseProvider);
+          await storeSignedInBackendAccount(
+            db: db,
+            authResult: authResult,
+            serverUrl: normalizedServer,
+            headers: headers,
+            backend: backend,
+          );
+          ref.invalidate(allStoredUsersProvider);
+          ref.invalidate(currentUserProvider);
+          invalidateUserScopedProviders(ref);
+          authenticationSucceeded = true;
+        } finally {
+          await backend.dispose();
+        }
+      } catch (e, s) {
+        setErrorMessage(
+          currentAppLocalizations().authPairingFailed(e.toString()),
+          details: _buildLoginErrorDetails(error: e, stackTrace: s),
+        );
+      } finally {
+        isLoading.value = false;
+      }
+
+      if (authenticationSucceeded && context.mounted) {
+        clearOfflineDownloadsBypass();
+        context.go('/');
+      }
+    }
+
+    Future<void> startPairingWithQrPayload(String rawPayload) async {
+      setErrorMessage(null);
+      final trimmed = rawPayload.trim();
+      if (trimmed.isEmpty) {
+        return;
+      }
+
+      final parsed = _parsePairingQrPayload(trimmed);
+      final qrServerUrl = parsed.serverUrl;
+      final qrPairingToken = parsed.pairingToken;
+      final qrCode = parsed.code;
+
+      if (qrServerUrl != null && qrServerUrl.isNotEmpty) {
+        _setControllerTextKeepingCursor(serverAddressController, qrServerUrl);
+        status.value = null;
+        probeResult.value = null;
+        statusError.value = null;
+        lastCheckedServer.value = null;
+        selectedBackendType.value = null;
+      }
+
+      if (qrCode != null && qrCode.isNotEmpty) {
+        _setControllerTextKeepingCursor(pairingCodeController, qrCode);
+        await startPairingCodeSignIn();
+        return;
+      }
+
+      if (qrPairingToken == null || qrPairingToken.isEmpty) {
+        _setControllerTextKeepingCursor(pairingCodeController, trimmed);
+        await startPairingCodeSignIn();
+        return;
+      }
+
+      final normalizedServer = normalizeServerAddress(serverAddressController.text.trim());
+      if (normalizedServer == null) {
+        setErrorMessage(currentAppLocalizations().validationServerAddressRequired);
+        return;
+      }
+
+      isLoading.value = true;
+      var authenticationSucceeded = false;
+
+      try {
+        final backendType = await resolveBackendTypeForAction(
+          normalizedServer,
+          matchesCapability: (capabilities) => capabilities.auth.supportsMethod(BackendAuthMethod.qrPairing),
+        );
+        if (backendType == null) {
+          throw const BackendUnsupportedException('QR pairing is not supported by this server');
+        }
+
+        final headers = buildRequestHeaders(serverHeaders: customHeaders.value);
+        final registry = ref.read(backendRegistryProvider);
+        final dio = createNativeDio(
+          options: BaseOptions(
+            baseUrl: normalizedServer,
+            connectTimeout: const Duration(seconds: 5),
+            receiveTimeout: const Duration(seconds: 15),
+            headers: headers.isEmpty ? null : headers,
+          ),
+        );
+        final backend = registry.createUnauthenticatedBackend(
+          backendType: backendType,
+          baseUrl: normalizedServer,
+          dio: dio,
+          capabilities: probeResult.value?.capabilities,
+          customHeaders: headers,
+        );
+
+        try {
+          final pairing = backend.devicePairing;
+          if (pairing == null) {
+            throw const BackendUnsupportedException('QR pairing is not supported by this backend');
+          }
+
+          final authResult = await pairing.exchangePairingToken(pairingToken: qrPairingToken);
+          final token = authResult.primaryBearerToken;
+          if (token != null && token.isNotEmpty) {
+            backend.updateAuthToken(token);
+          }
+
+          final db = ref.read(appDatabaseProvider);
+          await storeSignedInBackendAccount(
+            db: db,
+            authResult: authResult,
+            serverUrl: normalizedServer,
+            headers: headers,
+            backend: backend,
+          );
+          ref.invalidate(allStoredUsersProvider);
+          ref.invalidate(currentUserProvider);
+          invalidateUserScopedProviders(ref);
+          authenticationSucceeded = true;
+        } finally {
+          await backend.dispose();
+        }
+      } catch (e, s) {
+        setErrorMessage(
+          currentAppLocalizations().authPairingFailed(e.toString()),
+          details: _buildLoginErrorDetails(error: e, stackTrace: s),
+        );
+      } finally {
+        isLoading.value = false;
+      }
+
+      if (authenticationSucceeded && context.mounted) {
+        clearOfflineDownloadsBypass();
+        context.go('/');
+      }
+    }
+
     Future<void> startOpenIdConnect() async {
       setErrorMessage(null);
       ref.read(oidcStateProvider.notifier).clearError();
@@ -648,40 +1142,38 @@ class SignIn extends HookConsumerWidget {
       return null;
     }, [autoSignInAfterAuthenticationCode.value]);
 
-    useEffect(() {
-      void onServerChanged() {
-        if (importedMagicConfig.value != null) {
-          return;
-        }
+    void invalidateServerCheck() {
+      statusCancelToken.value?.cancel('Server address or type changed');
+      statusCancelToken.value = null;
+      isStatusLoading.value = false;
+      status.value = null;
+      probeResult.value = null;
+      statusError.value = null;
+      lastCheckedServer.value = null;
+    }
 
-        final normalized = normalizeServerAddress(serverAddressController.text.trim());
-
-        statusDebounce.value?.cancel();
-
-        if (normalized == null) {
-          statusCancelToken.value?.cancel('Input became invalid');
-          status.value = null;
-          statusError.value = null;
-          lastCheckedServer.value = null;
-          isStatusLoading.value = false;
-          return;
-        }
-
-        statusDebounce.value = Timer(const Duration(milliseconds: 500), () {
-          final latest = normalizeServerAddress(serverAddressController.text.trim());
-          if (latest == null) return;
-          if (latest == lastCheckedServer.value && status.value != null) return;
-          fetchStatus(showErrors: false);
-        });
+    void checkServerAfterEditing() {
+      if (serverFocusNode.hasFocus || importedMagicConfig.value != null || isStatusLoading.value || isLoading.value) {
+        return;
       }
 
-      serverAddressController.addListener(onServerChanged);
+      final address = serverAddressController.text.trim();
+      final normalized = normalizeServerAddress(address);
+      if (address.length < 5 || normalized == null) {
+        return;
+      }
+
+      unawaited(ensureStatusForServer(normalized, showErrors: false));
+    }
+
+    useEffect(() {
+      serverFocusNode.addListener(checkServerAfterEditing);
       return () {
-        serverAddressController.removeListener(onServerChanged);
-        statusDebounce.value?.cancel();
+        serverFocusNode.removeListener(checkServerAfterEditing);
         statusCancelToken.value?.cancel('Sign-in view disposed');
+        statusCancelToken.value = null;
       };
-    }, [serverAddressController]);
+    }, [serverFocusNode]);
 
     useEffect(() {
       if (!needsReauthentication || reauthPrefilled.value) {
@@ -741,7 +1233,17 @@ class SignIn extends HookConsumerWidget {
       return null;
     }, [pendingMagicConfig]);
 
+    final registry = ref.watch(backendRegistryProvider);
     final activeStatus = status.value;
+    final activeProbe = probeResult.value;
+    final isServerVersionSupported = activeProbe?.isVersionSupported ?? true;
+    final selectedDescriptor = selectedBackendType.value == null
+        ? null
+        : registry.descriptorFor(BackendTypeId(selectedBackendType.value!));
+    final probedDescriptor = activeProbe == null ? null : registry.descriptorFor(activeProbe.backendTypeId);
+    final effectiveDescriptor = selectedDescriptor ?? probedDescriptor;
+    final activeBackendName = effectiveDescriptor?.displayName ?? activeProbe?.displayName;
+    final effectiveAuthCaps = activeProbe?.capabilities.auth ?? selectedDescriptor?.defaultCapabilities.auth;
     final importedCodeNeedsPassword = importedMagicConfig.value?.isPasswordBearing == false;
     final isAutomotive = AaosService.instance.currentState.isAutomotiveDevice;
     final isForcedAaosAuth = signInQuery['authRequired'] == '1' && isAutomotive;
@@ -753,9 +1255,21 @@ class SignIn extends HookConsumerWidget {
       }
     }
 
-    final allowsLocal = activeStatus == null || activeStatus.authMethods.contains('local');
-    final allowsOpenId = (activeStatus?.authMethods.contains('openid') ?? false) && !isWearPairing;
-    const allowsApiKey = true;
+    final anySupportsApiKey = registry.descriptors.any(
+      (descriptor) => descriptor.defaultCapabilities.auth.supportsMethod(BackendAuthMethod.apiKey),
+    );
+    final anySupportsMagicConfig = registry.descriptors.any(
+      (descriptor) => descriptor.defaultCapabilities.auth.supportsMagicConfig,
+    );
+    final allowsLocal = effectiveAuthCaps != null ? effectiveAuthCaps.supportsMethod(BackendAuthMethod.password) : true;
+    final allowsOpenId = (effectiveAuthCaps?.supportsMethod(BackendAuthMethod.oidc) ?? false) && !isWearPairing;
+    final allowsApiKey = effectiveAuthCaps != null
+        ? effectiveAuthCaps.supportsMethod(BackendAuthMethod.apiKey)
+        : anySupportsApiKey;
+    final allowsPairingCode =
+        (effectiveAuthCaps?.supportsMethod(BackendAuthMethod.qrPairing) ?? false) && !isWearPairing;
+    final allowsMagicConfig = (effectiveAuthCaps?.supportsMagicConfig ?? anySupportsMagicConfig) && !isWearPairing;
+    final allowsDemoSession = !isWearPairing && (effectiveAuthCaps?.supportsDemoSession == true);
     final customMessage = activeStatus?.authFormData?.authLoginCustomMessage;
     final openIdButtonText = activeStatus?.authFormData?.authOpenIDButtonText ?? 'Continue with OpenID Connect';
     final keyringErrorMessage = keyringUnavailable
@@ -847,7 +1361,11 @@ class SignIn extends HookConsumerWidget {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              isWearPairing ? context.l10n.authSignInWear : context.l10n.authSignInServer,
+                              isWearPairing
+                                  ? context.l10n.authSignInWear
+                                  : (activeBackendName != null
+                                        ? context.l10n.authSignInNamedServer(activeBackendName)
+                                        : context.l10n.authSignInServer),
                               textAlign: TextAlign.center,
                               style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
                             ),
@@ -877,30 +1395,41 @@ class SignIn extends HookConsumerWidget {
                                         ),
                                       ],
                                     ),
-                                    if (!kIsWeb && !isAutomotive) ...[
+                                    if ((!kIsWeb && !isAutomotive) || activeUser != null) ...[
                                       const SizedBox(height: 10),
                                       Wrap(
                                         spacing: 8,
                                         runSpacing: 8,
                                         alignment: WrapAlignment.end,
                                         children: [
-                                          TextButton(
-                                            onPressed: () {
-                                              ref.invalidate(currentUserProvider);
-                                              if (serverAddressController.text.trim().isNotEmpty) {
-                                                unawaited(fetchStatus(showErrors: true));
-                                              }
-                                            },
-                                            child: Text(context.l10n.actionRetry),
-                                          ),
-                                          FilledButton.tonalIcon(
-                                            onPressed: () {
-                                              enterOfflineDownloadsBypass();
-                                              context.go('/?tab=downloads');
-                                            },
-                                            icon: const Icon(Icons.download_done_rounded, size: 18),
-                                            label: Text(context.l10n.actionViewDownloadsOffline),
-                                          ),
+                                          if (activeUser != null)
+                                            TextButton.icon(
+                                              onPressed: (isLoading.value || oidcLoading)
+                                                  ? null
+                                                  : () => unawaited(handleReauthSignOut(activeUser)),
+                                              style: TextButton.styleFrom(foregroundColor: colorScheme.error),
+                                              icon: const Icon(Icons.logout_rounded, size: 18),
+                                              label: Text(context.l10n.actionSignOut),
+                                            ),
+                                          if (!kIsWeb && !isAutomotive) ...[
+                                            TextButton(
+                                              onPressed: () {
+                                                ref.invalidate(currentUserProvider);
+                                                if (serverAddressController.text.trim().isNotEmpty) {
+                                                  unawaited(fetchStatus(showErrors: true));
+                                                }
+                                              },
+                                              child: Text(context.l10n.actionRetry),
+                                            ),
+                                            FilledButton.tonalIcon(
+                                              onPressed: () {
+                                                enterOfflineDownloadsBypass();
+                                                context.go('/?tab=downloads');
+                                              },
+                                              icon: const Icon(Icons.download_done_rounded, size: 18),
+                                              label: Text(context.l10n.actionViewDownloadsOffline),
+                                            ),
+                                          ],
                                         ],
                                       ),
                                     ],
@@ -911,16 +1440,89 @@ class SignIn extends HookConsumerWidget {
                             const SizedBox(height: 22),
                             StyledTextField(
                               controller: serverAddressController,
+                              focusNode: serverFocusNode,
+                              onChanged: (_) => invalidateServerCheck(),
                               enabled: !isLoading.value && !oidcLoading && !importedCodeNeedsPassword,
                               keyboardType: TextInputType.url,
                               label: context.l10n.fieldServerAddress,
                               hintText: context.l10n.authServerAddressHint,
-                              prefixIcon: const Icon(Icons.dns_outlined),
+                              prefixIcon: isWearPairing
+                                  ? const Icon(Icons.dns_outlined)
+                                  : YaabsaContextMenuButton<String>(
+                                      enabled: !isLoading.value && !oidcLoading && !importedCodeNeedsPassword,
+                                      tooltip: effectiveDescriptor?.displayName ?? context.l10n.authServerTypeAuto,
+                                      initialValue: selectedBackendType.value ?? '',
+                                      position: PopupMenuPosition.under,
+                                      offset: const Offset(-1, 6),
+                                      onSelected: (value) {
+                                        if (isLoading.value || oidcLoading) {
+                                          return;
+                                        }
+
+                                        final nextType = value.isEmpty ? null : value;
+                                        selectedBackendType.value = nextType;
+                                        invalidateServerCheck();
+                                        checkServerAfterEditing();
+                                      },
+                                      menuNodeBuilder: (menuContext) {
+                                        final currentSelection = selectedBackendType.value ?? '';
+                                        return <M3EMenuNode>[
+                                          M3EMenuWidget(
+                                            value: '',
+                                            selected: currentSelection.isEmpty,
+                                            semanticLabel: menuContext.l10n.authServerTypeAuto,
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                const Icon(Icons.dns_outlined, size: 20),
+                                                const SizedBox(width: 12),
+                                                Text(menuContext.l10n.authServerTypeAuto),
+                                              ],
+                                            ),
+                                          ),
+                                          const M3EMenuDivider(),
+                                          ...registry.descriptors.map((descriptor) {
+                                            return M3EMenuWidget(
+                                              value: descriptor.typeId.value,
+                                              selected: currentSelection == descriptor.typeId.value,
+                                              semanticLabel: descriptor.displayName,
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  BackendBrandIcon(descriptor: descriptor, size: 20),
+                                                  const SizedBox(width: 12),
+                                                  Text(descriptor.displayName),
+                                                ],
+                                              ),
+                                            );
+                                          }),
+                                        ];
+                                      },
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(left: 12, right: 4),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            BackendBrandIcon(
+                                              descriptor: effectiveDescriptor,
+                                              size: 20,
+                                              fallbackColor: colorScheme.onSurfaceVariant,
+                                            ),
+                                            Icon(
+                                              Icons.arrow_drop_down_rounded,
+                                              size: 18,
+                                              color: colorScheme.onSurfaceVariant,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
                             ),
                             const SizedBox(height: 8),
                             SignInServerStatus(
                               isLoading: isStatusLoading.value,
                               status: activeStatus,
+                              probeResult: activeProbe,
                               error: statusError.value,
                             ),
                             if (headersSentOverHttp) ...[
@@ -958,9 +1560,27 @@ class SignIn extends HookConsumerWidget {
                                 context.l10n.authWebSupportNote('https://github.com/Vito0912/yaabsa/discussions/59'),
                                 style: textTheme.bodyMedium?.copyWith(color: colorScheme.error),
                               ),
+                            if (allowsDemoSession) ...[
+                              const SizedBox(height: 12),
+                              FilledButton.tonalIcon(
+                                onPressed: (isLoading.value || oidcLoading || !isServerVersionSupported)
+                                    ? null
+                                    : startDemoSession,
+                                icon: const Icon(Icons.play_lesson_outlined),
+                                label: const Text('Try demo session'),
+                              ),
+                            ],
+                            if (allowsPairingCode && isServerVersionSupported)
+                              SignInPairingCodeSection(
+                                controller: pairingCodeController,
+                                isLoading: isLoading.value || oidcLoading,
+                                onSubmit: startPairingCodeSignIn,
+                                onQrScanned: (payload) => unawaited(startPairingWithQrPayload(payload)),
+                              ),
                             SignInAuthSection(
                               useApiKey: useApiKey.value,
                               isLoading: isLoading.value || oidcLoading,
+                              canSubmit: isServerVersionSupported,
                               allowsLocal: allowsLocal,
                               allowsOpenId: allowsOpenId,
                               openIdButtonText: openIdButtonText,
@@ -985,6 +1605,7 @@ class SignIn extends HookConsumerWidget {
                               onExpandedChanged: (value) => advancedOptionsExpanded.value = value,
                               isLoading: isLoading.value || oidcLoading,
                               allowsApiKey: allowsApiKey,
+                              allowsMagicConfig: allowsMagicConfig,
                               useApiKey: useApiKey.value,
                               onUseApiKeyChanged: (value) {
                                 useApiKey.value = value;
@@ -1040,11 +1661,88 @@ String _buildLoginErrorDetails({required Object error, required StackTrace stack
     ..writeln('Error: $error')
     ..writeln('Type: ${error.runtimeType}');
 
+  if (error is BackendException) {
+    final cause = error.cause;
+    if (cause != null) {
+      buffer
+        ..writeln('Cause: $cause')
+        ..writeln('Cause type: ${cause.runtimeType}');
+      if (cause is DioException) {
+        buffer
+          ..writeln('Dio type: ${cause.type}')
+          ..writeln('Dio status: ${cause.response?.statusCode}')
+          ..writeln('Dio message: ${cause.message}')
+          ..writeln('Dio error: ${cause.error}')
+          ..writeln('Dio uri: ${cause.requestOptions.uri}');
+      }
+    }
+  }
+
   buffer
     ..writeln('Stack trace:')
     ..writeln(stackTrace.toString());
 
   return buffer.toString();
+}
+
+({String? serverUrl, String? pairingToken, String? code}) _parsePairingQrPayload(String trimmed) {
+  String? qrServerUrl;
+  String? qrPairingToken;
+  String? qrCode;
+
+  if (trimmed.startsWith('{')) {
+    try {
+      final decoded = jsonDecode(trimmed);
+      if (decoded is Map<String, dynamic>) {
+        qrServerUrl = (decoded['base_url'] ?? decoded['server_url'])?.toString().trim();
+        qrPairingToken = decoded['pairing_token']?.toString().trim();
+        qrCode = decoded['code']?.toString().trim();
+      }
+    } catch (_) {}
+
+    return (serverUrl: qrServerUrl, pairingToken: qrPairingToken, code: qrCode);
+  }
+
+  final uri = Uri.tryParse(trimmed);
+  if (uri == null) {
+    return (serverUrl: null, pairingToken: null, code: null);
+  }
+
+  final params = <String, String>{};
+  if (uri.hasQuery) {
+    params.addAll(uri.queryParameters);
+  }
+
+  if (uri.hasFragment && uri.fragment.trim().isNotEmpty) {
+    final rawFragment = uri.fragment.trim();
+    final fragmentQuery = rawFragment.startsWith('?') ? rawFragment.substring(1) : rawFragment;
+    if (fragmentQuery.contains('=')) {
+      try {
+        params.addAll(Uri.splitQueryString(fragmentQuery));
+      } catch (_) {}
+    } else {
+      final fragmentUri = Uri.tryParse(rawFragment);
+      if (fragmentUri != null && fragmentUri.hasQuery) {
+        params.addAll(fragmentUri.queryParameters);
+      }
+    }
+  }
+
+  qrServerUrl = (params['url'] ?? params['server'] ?? params['base_url'])?.trim();
+  qrPairingToken = (params['token'] ?? params['pairing_token'])?.trim();
+  qrCode = params['code']?.trim();
+
+  if ((qrServerUrl == null || qrServerUrl.isEmpty) &&
+      (qrCode?.isNotEmpty == true || qrPairingToken?.isNotEmpty == true) &&
+      (uri.scheme == 'http' || uri.scheme == 'https')) {
+    final path = uri.path;
+    if (path.endsWith('/connect')) {
+      final basePath = path.substring(0, path.length - '/connect'.length);
+      qrServerUrl = uri.replace(path: basePath, query: null, fragment: null).toString();
+    }
+  }
+
+  return (serverUrl: qrServerUrl, pairingToken: qrPairingToken, code: qrCode);
 }
 
 void _setControllerTextKeepingCursor(TextEditingController controller, String text) {

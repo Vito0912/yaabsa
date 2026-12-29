@@ -8,11 +8,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:just_audio/just_audio.dart';
-import 'package:yaabsa/api/library/filter_data/library_filter_data.dart';
-import 'package:yaabsa/api/library_items/episode.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/me/media_progress.dart';
-import 'package:yaabsa/api/podcast/podcast_feed.dart';
+import 'package:backend_abs/api/library/filter_data/library_filter_data.dart';
+import 'package:backend_abs/api/library_items/episode.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/me/media_progress.dart';
+import 'package:backend_abs/api/podcast/podcast_feed.dart';
+import 'package:yaabsa/components/common/library_item_api_cover_widget.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/components/app/item/editor/open_library_item_editor_dialog.dart';
 import 'package:yaabsa/components/app/item/item_more_actions_button.dart';
 import 'package:yaabsa/components/app/item/item_progress_actions.dart';
@@ -267,8 +269,9 @@ class _LibraryItemPodcastViewState extends ConsumerState<LibraryItemPodcastView>
         libraryId != null &&
         ref.watch(pinnedShelfContainsProvider(libraryId: libraryId, itemId: widget.item.id));
     ref.watch(userSettingsWatcherProvider);
+    final capabilities = ref.watch(effectiveCapabilitiesProvider);
     final managementPreferences = readServerManagementPreferences(ref, currentUser?.id);
-    final canEditItems = (currentUser?.permissions.update ?? false) && managementPreferences.editItemsEnabled;
+    final canEditItems = capabilities.canEditMetadata && managementPreferences.editItemsEnabled;
     final showShuffleButton =
         currentUser != null &&
         ref
@@ -308,12 +311,16 @@ class _LibraryItemPodcastViewState extends ConsumerState<LibraryItemPodcastView>
         case ItemMoreAction.editItem:
         case ItemMoreAction.quickMatch:
         case ItemMoreAction.manualMatch:
+        case ItemMoreAction.alignReadAloud:
+        case ItemMoreAction.matchWorkCompanion:
+        case ItemMoreAction.sendToEreader:
         case ItemMoreAction.markAsFinished:
         case ItemMoreAction.markAsUnfinished:
         case ItemMoreAction.setProgress:
         case ItemMoreAction.addToPlaylist:
         case ItemMoreAction.addToCollection:
         case ItemMoreAction.deleteItem:
+        case ItemMoreAction.toggleFavourite:
         case ItemMoreAction.select:
           return;
       }
@@ -574,7 +581,7 @@ class _LibraryItemPodcastViewState extends ConsumerState<LibraryItemPodcastView>
                                                 _selectedEpisodeIds.addAll(visibleEpisodes.map((e) => e.id));
                                               });
                                             },
-                                            onDownloadSelected: (currentUser?.permissions.download ?? false)
+                                            onDownloadSelected: capabilities.canDownload
                                                 ? () {
                                                     _downloadSelectedEpisodes(
                                                       visibleEpisodes,
@@ -762,6 +769,9 @@ class _LibraryItemPodcastViewState extends ConsumerState<LibraryItemPodcastView>
                                         case ItemMoreAction.editItem:
                                         case ItemMoreAction.quickMatch:
                                         case ItemMoreAction.manualMatch:
+                                        case ItemMoreAction.alignReadAloud:
+                                        case ItemMoreAction.matchWorkCompanion:
+                                        case ItemMoreAction.sendToEreader:
                                           return;
                                         case ItemMoreAction.markAsFinished:
                                           await markPodcastEpisodeAsFinished(
@@ -797,6 +807,7 @@ class _LibraryItemPodcastViewState extends ConsumerState<LibraryItemPodcastView>
                                           return;
                                         case ItemMoreAction.addToCollection:
                                         case ItemMoreAction.deleteItem:
+                                        case ItemMoreAction.toggleFavourite:
                                           return;
                                         case ItemMoreAction.togglePin:
                                           if (libraryId == null) {
@@ -846,6 +857,7 @@ class _LibraryItemPodcastViewState extends ConsumerState<LibraryItemPodcastView>
                                   );
                                 },
                               ),
+                            SliverToBoxAdapter(child: SizedBox(height: MediaQuery.paddingOf(context).bottom)),
                           ],
                         );
                       },
@@ -1243,7 +1255,7 @@ class _LibraryItemPodcastViewState extends ConsumerState<LibraryItemPodcastView>
     List<InternalDownload> storedDownloads,
     List<TaskRecord> activeTasks,
   ) async {
-    if (!(ref.read(currentUserProvider).value?.permissions.download ?? false)) {
+    if (!ref.read(effectiveCapabilitiesProvider).canDownload) {
       return;
     }
     final episodesToDownload = visibleEpisodes.where((e) {

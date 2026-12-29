@@ -84,7 +84,7 @@ class _WearPairingScreenState extends State<WearPairingScreen> {
             ? const WearAmbientView()
             : WearScrollView(
                 children: [
-                  WearPageHeader(title: context.l10n.headingWelcome, subtitle: context.l10n.wearPairingSubtitle),
+                  WearPageHeader(title: context.l10n.headingWelcome, subtitle: context.l10n.authSignInServer),
                   if (_isRequesting) ...[
                     const Center(child: YaabsaCircularProgressIndicator(strokeWidth: 2, size: 32)),
                     const SizedBox(height: 8),

@@ -9,11 +9,13 @@ class LibraryUploadDropZone extends StatelessWidget {
     required this.enabled,
     required this.onChooseFiles,
     this.onChooseFolder,
+    this.serverImport,
   });
 
   final bool supportsDragDrop;
   final bool isDropHovering;
   final bool enabled;
+  final Widget? serverImport;
   final VoidCallback onChooseFiles;
   final VoidCallback? onChooseFolder;
 
@@ -31,7 +33,7 @@ class LibraryUploadDropZone extends StatelessWidget {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
@@ -59,6 +61,7 @@ class LibraryUploadDropZone extends StatelessWidget {
                 icon: const Icon(Icons.file_open_rounded),
                 label: Text(context.l10n.actionChooseFiles),
               ),
+              ?serverImport,
               if (allowsFolders)
                 OutlinedButton.icon(
                   onPressed: enabled ? onChooseFolder : null,

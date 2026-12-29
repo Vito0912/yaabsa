@@ -80,7 +80,7 @@ extension _BGAudioHandlerSource on BGAudioHandler {
         sourceLoad,
         sourceLoadError.future.then<dynamic>((error) => throw error),
       ]);
-      if (_ref.read(sessionRepositoryProvider).currentSession?.playMethod == 2) {
+      if (_ref.read(sessionRepositoryProvider).currentSessionBinding?.playMethod == PlayMethod.transcode) {
         await loadResult.timeout(
           const Duration(seconds: 15),
           onTimeout: () => throw PlayerException(1, 'Timed out waiting for transcoded stream', trackIndex),
@@ -105,11 +105,11 @@ extension _BGAudioHandlerSource on BGAudioHandler {
           await _attemptLocalStreamingFallback(error, initialPosition: initialPosition, resumePlayback: false)) {
         return;
       }
-      final session = _ref.read(sessionRepositoryProvider).currentSession;
+      final sessionBinding = _ref.read(sessionRepositoryProvider).currentSessionBinding;
       if (identical(_currentMediaItem, loadingMedia) &&
           !_isDisposing &&
           !isCastControlActive &&
-          session?.playMethod == 2 &&
+          sessionBinding?.playMethod == PlayMethod.transcode &&
           _ref.read(sessionRepositoryProvider).streamSessionId == loadingMedia.sessionId &&
           transcodeStartupAttempt < 10 &&
           _isRetryableTranscodeStartupError(error)) {
@@ -223,19 +223,12 @@ extension _BGAudioHandlerSource on BGAudioHandler {
 
   bool get _useRequestHeaderProxy => !kIsWeb && !Platform.isAndroid && !Platform.isLinux;
 
-  Map<String, String> get _currentRequestHeadersInternal {
-    final user = _ref.read(currentUserProvider).value;
-    final isHls = _currentMediaItem?.tracks.any((track) => track.mimeType.toLowerCase().contains('mpegurl')) ?? false;
-    return buildRequestHeaders(
-      serverHeaders: user?.server?.headers,
-      bearerToken: isHls ? user?.preferredAuthToken : null,
-    );
-  }
+  Map<String, String> get _currentRequestHeadersInternal => playbackRequestHeaders(_ref, _currentMediaItem);
 
-  /// Headers audio_service sends when it downloads the notification artwork;
-  /// without them a reverse proxy that requires custom headers drops it.
-  Map<String, String> get _artRequestHeadersInternal {
+  Map<String, String> get _artRequestHeadersInternal => _artRequestHeadersFor(_currentMediaItem?.coverAsset);
+
+  Map<String, String> _artRequestHeadersFor(CoverAsset? coverAsset) {
     final user = _ref.read(currentUserProvider).value;
-    return buildRequestHeaders(serverHeaders: user?.server?.headers);
+    return buildRequestHeaders(serverHeaders: user?.server?.headers, additionalHeaders: coverAsset?.headers);
   }
 }

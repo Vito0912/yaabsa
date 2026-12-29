@@ -1,3 +1,5 @@
+import 'package:yaabsa/backend/backend_providers.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -98,8 +100,9 @@ class _MatchAudiobookChaptersToolSettingsState extends ConsumerState<MatchAudiob
       return;
     }
 
+    final search = ref.read(activeBackendProvider)?.metadataSearch;
     final api = ref.read(absApiProvider);
-    if (api == null) {
+    if (api == null || search == null) {
       setState(() {
         _errorMessage = l10n.errorNoActiveApiClient;
       });
@@ -119,6 +122,7 @@ class _MatchAudiobookChaptersToolSettingsState extends ConsumerState<MatchAudiob
 
     try {
       final result = await runMatchAudiobookChaptersTool(
+        search: search,
         api: api,
         libraryId: libraryId,
         options: MatchAudiobookChaptersOptions(

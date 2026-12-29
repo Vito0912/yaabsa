@@ -1,7 +1,11 @@
+import 'package:backend_core/backend_core.dart' show BackendFeature;
+import 'package:yaabsa/backend/backend_model_adapters.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/components/common/screen_refresh_indicator.dart';
 import 'package:yaabsa/components/app/item/item_progress_actions.dart';
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:yaabsa/models/internal_download.dart';
 
@@ -9,15 +13,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:yaabsa/api/library/filter_data/library_filter_data.dart';
-import 'package:yaabsa/api/library/personalized_library.dart';
-import 'package:yaabsa/api/library_items/author.dart';
-import 'package:yaabsa/api/library_items/episode.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/library_items/series.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/library/filter_data/library_filter_data.dart';
+import 'package:backend_abs/api/library/personalized_library.dart';
+import 'package:backend_abs/api/library_items/author.dart';
+import 'package:backend_abs/api/library_items/episode.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/series.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
 import 'package:yaabsa/components/app/item/editor/library_item_edit_overlay.dart';
+import 'package:yaabsa/components/app/library/household_listening_shelf.dart';
+import 'package:yaabsa/components/app/library/library_items_grid.dart' show libraryGridCoverCacheSize;
 import 'package:yaabsa/components/app/library/library_multi_select_host.dart';
+import 'package:yaabsa/components/app/library/play_queue_shelf.dart';
+import 'package:yaabsa/components/app/library/upcoming_releases_shelf.dart';
 import 'package:yaabsa/components/common/author_card.dart';
 import 'package:yaabsa/components/common/library_item_widget.dart';
 import 'package:yaabsa/components/common/multi_book_entry_widget.dart';
@@ -67,7 +75,7 @@ class PersonalizedView extends HookConsumerWidget {
     }
 
     final currentUser = currentUserAsync.value;
-    final shelfMediaType = HomeLibraryMediaType.fromLibraryMediaType(selectedLibrary.mediaType);
+    final shelfMediaType = HomeLibraryMediaType.fromLibraryMediaType(selectedLibrary.legacyMediaType);
     final shelfSettingKey = PersonalizedShelfPreferencesCodec.settingKeyFor(shelfMediaType);
     final shelfDefaultValue = PersonalizedShelfPreferencesCodec.defaultEncodedFor(shelfMediaType);
     final shelfSettingValue = watchUserSetting<String>(
@@ -118,7 +126,7 @@ class PersonalizedView extends HookConsumerWidget {
       showShelfPlayButtonSettingValue.value,
       defaultSettings[SettingKeys.personalizedShelfShowPlayVisibleButton] as bool,
     );
-    final filterDataAsync = serverReachable
+    final filterDataAsync = (serverReachable && editingItemId.value != null)
         ? ref.watch(libraryFilterDataProvider(selectedLibrary.id))
         : const AsyncData<LibraryFilterData?>(null);
     final managementPreferences = readServerManagementPreferences(ref, currentUser?.id);
@@ -169,6 +177,11 @@ class PersonalizedView extends HookConsumerWidget {
     );
 
     Future<void> refreshPersonalizedLibrary({bool withLoading = false}) async {
+      final activeCapabilities = ref.read(effectiveCapabilitiesProvider);
+      if (activeCapabilities.backend.supportsFeature(BackendFeature.upcomingReleases)) {
+        ref.invalidate(upcomingReleasesProvider(selectedLibrary.id));
+      }
+
       await Future.wait<void>([
         _retryPersonalizedLibrary(ref: ref, libraryId: selectedLibrary.id, withLoading: withLoading),
         ref.read(mediaProgressProvider.notifier).refreshAllProgress(clearBefore: false),
@@ -204,7 +217,8 @@ class PersonalizedView extends HookConsumerWidget {
     }
 
     final api = ref.watch(absApiProvider);
-    if (api == null && !isLibraryLoading && !showOfflineLocalOnly) {
+    final backend = ref.watch(activeBackendProvider);
+    if (api == null && backend == null && !isLibraryLoading && !showOfflineLocalOnly) {
       return _PersonalizedFeedbackView(
         icon: Icons.cloud_off_rounded,
         title: context.l10n.errorConnectionUnavailable,
@@ -275,7 +289,12 @@ class PersonalizedView extends HookConsumerWidget {
       sections = _applyShelfSectionPreferences(rawSections, shelfPreferences);
     }
 
-    if (sections.isEmpty) {
+    final capabilities = ref.watch(effectiveCapabilitiesProvider);
+    final showUpcomingReleases = capabilities.backend.supportsFeature(BackendFeature.upcomingReleases);
+    final showHouseholdSharing = capabilities.backend.supportsFeature(BackendFeature.householdSharing);
+    final showServerPlayQueue = capabilities.backend.supportsFeature(BackendFeature.serverPlayQueue);
+
+    if (sections.isEmpty && !showUpcomingReleases && !showHouseholdSharing && !showServerPlayQueue) {
       return _PersonalizedFeedbackView(
         icon: Icons.view_carousel_outlined,
         title: context.l10n.statusNoPersonalizedSections,
@@ -295,12 +314,13 @@ class PersonalizedView extends HookConsumerWidget {
         final verticalPadding = width >= 1200 ? 22.0 : 14.0;
         final libraryTileWidth = appGridTileWidth;
         final visibleLibraryItems = _collectVisibleShelfLibraryItems(sections);
-        final canManageBooks = selectedLibrary.mediaType == 'book';
-        final hasUpdatePermission = currentUser?.permissions.update ?? false;
-        final hasDeletePermission = currentUser?.permissions.delete ?? false;
-        final canEditItems = hasUpdatePermission && managementPreferences.editItemsEnabled;
+        final canManageBooks = selectedLibrary.legacyMediaType == 'book';
+        final canEditItems = capabilities.canEditMetadata && managementPreferences.editItemsEnabled;
         final canQuickMatchItems =
-            canManageBooks && canEditItems && managementPreferences.allowMatchesQuickMatchesEnabled;
+            canManageBooks &&
+            canEditItems &&
+            capabilities.featureGate(BackendFeature.metadataMatch).isAllowed &&
+            managementPreferences.allowMatchesQuickMatchesEnabled;
         final editableItemIds = visibleLibraryItems
             .where((item) => item.collapsedSeries == null)
             .map((item) => item.id)
@@ -312,17 +332,29 @@ class PersonalizedView extends HookConsumerWidget {
           });
         }
 
+        final trailingShelves = <Widget>[
+          if (showHouseholdSharing) const HouseholdListeningShelf(),
+          if (showUpcomingReleases) UpcomingReleasesShelf(libraryId: selectedLibrary.id),
+        ];
+        final leadingOffset = showServerPlayQueue ? 1 : 0;
+
         return LibraryMultiSelectHost(
           scopeKey: 'shelf:${selectedLibrary.id}',
           libraryId: selectedLibrary.id,
           visibleItems: visibleLibraryItems,
-          canAddToPlaylist: currentUser != null,
-          canAddToCollection: canManageBooks && hasUpdatePermission && managementPreferences.collectionsEnabled,
+          canAddToPlaylist: canManageBooks && capabilities.canShowPlaylists && currentUser != null,
+          canAddToCollection:
+              canManageBooks &&
+              capabilities.canShowCollections &&
+              capabilities.canEditMetadata &&
+              managementPreferences.collectionsEnabled,
           canQuickMatchItems: canQuickMatchItems,
-          canDeleteItems: canManageBooks && hasDeletePermission && managementPreferences.deleteItemsEnabled,
+          canDeleteItems: canManageBooks && capabilities.canDeleteItems && managementPreferences.deleteItemsEnabled,
           currentUserId: currentUser?.id,
           onAfterDelete: () => refreshPersonalizedLibrary(withLoading: false),
           builder: (context, selection) {
+            final bottomInset = MediaQuery.paddingOf(context).bottom;
+
             return Stack(
               children: [
                 Positioned.fill(
@@ -335,16 +367,30 @@ class PersonalizedView extends HookConsumerWidget {
                           child: ListView.separated(
                             controller: scrollController,
                             physics: const AlwaysScrollableScrollPhysics(),
+                            addAutomaticKeepAlives: false,
                             padding: EdgeInsets.fromLTRB(
                               horizontalPadding,
                               verticalPadding,
                               horizontalPadding,
-                              verticalPadding,
+                              verticalPadding + bottomInset,
                             ),
-                            itemCount: sections.length,
+                            itemCount: leadingOffset + sections.length + trailingShelves.length,
                             separatorBuilder: (context, index) => const SizedBox(height: 12),
                             itemBuilder: (context, index) {
-                              final section = sections[index];
+                              if (showServerPlayQueue && index == 0) {
+                                return PlayQueueShelf(
+                                  api: api,
+                                  libraryTileWidth: libraryTileWidth,
+                                  viewportWidth: width,
+                                );
+                              }
+
+                              final sectionIndex = index - leadingOffset;
+                              if (sectionIndex >= sections.length) {
+                                return trailingShelves[sectionIndex - sections.length];
+                              }
+
+                              final section = sections[sectionIndex];
                               if (section.isShimmer) {
                                 return _ShimmerSectionRow(
                                   title: section.title,
@@ -356,7 +402,7 @@ class PersonalizedView extends HookConsumerWidget {
                               return _SectionRow(
                                 key: ValueKey(section.id),
                                 section: section,
-                                api: api!,
+                                api: api,
                                 libraryTileWidth: libraryTileWidth,
                                 viewportWidth: width,
                                 showPlayVisibleButton: showShelfPlayButton,
@@ -706,7 +752,7 @@ class _SectionRow extends HookWidget {
   });
 
   final _SectionData section;
-  final ABSApi api;
+  final ABSApi? api;
   final double libraryTileWidth;
   final double viewportWidth;
   final bool showPlayVisibleButton;
@@ -845,7 +891,7 @@ class _SectionList extends StatelessWidget {
   });
 
   final _SectionData section;
-  final ABSApi api;
+  final ABSApi? api;
   final double libraryTileWidth;
   final double viewportWidth;
   final ScrollController scrollController;
@@ -859,24 +905,53 @@ class _SectionList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final seriesTileWidth = libraryTileWidth * 1.5;
+    final coverCacheSize = libraryGridCoverCacheSize(
+      tileWidth: libraryTileWidth,
+      devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+    );
+    final textScaler = MediaQuery.textScalerOf(context);
+    final shelfHeight = switch (section.kind) {
+      _ShelfEntityKind.libraryItem => libraryGridTileExtent(
+        context: context,
+        coverHeight: (libraryTileWidth - 8).clamp(1.0, libraryTileWidth),
+        compact: true,
+        hasSubtitle: false,
+      ),
+      _ShelfEntityKind.series => libraryGridTileExtent(
+        context: context,
+        coverHeight: libraryTileWidth,
+        compact: true,
+        hasSubtitle: false,
+      ),
+      _ShelfEntityKind.author => math.max(86.0, 58.0 + textScaler.scale(16.0) * 2.2),
+      _ShelfEntityKind.episode =>
+        section.entities.firstOrNull is LibraryItem
+            ? libraryGridTileExtent(
+                context: context,
+                coverHeight: (libraryTileWidth - 8).clamp(1.0, libraryTileWidth),
+                compact: true,
+                hasSubtitle: false,
+              )
+            : math.max(124.0, 64.0 + textScaler.scale(14.0) * 4.2),
+    };
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      controller: scrollController,
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (var index = 0; index < section.entities.length; index++) ...[
-            _buildEntityTile(context, section.entities[index], seriesTileWidth),
-            if (index < section.entities.length - 1) const SizedBox(width: 8),
-          ],
-        ],
+    return SizedBox(
+      height: shelfHeight,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        controller: scrollController,
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        addAutomaticKeepAlives: false,
+        itemCount: section.entities.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          return _buildEntityTile(context, section.entities[index], seriesTileWidth, coverCacheSize);
+        },
       ),
     );
   }
 
-  Widget _buildLibraryItemTile(LibraryItem item) {
+  Widget _buildLibraryItemTile(LibraryItem item, int coverCacheSize) {
     final isPodcastEpisodeCard =
         item.mediaType == 'podcast' &&
         (item.recentEpisode != null || section.id == _newestEpisodesShelfId || section.id == 'downloads');
@@ -891,6 +966,7 @@ class _SectionList extends StatelessWidget {
         showProgress: true,
         compact: true,
         squareCover: true,
+        coverCacheSize: coverCacheSize,
         enableHoverSelection: true,
         selectionMode: selectionMode,
         isSelected: selectedItemIds.contains(libraryItemSelectionKey(item)),
@@ -903,10 +979,10 @@ class _SectionList extends StatelessWidget {
     );
   }
 
-  Widget _buildEntityTile(BuildContext context, Object entity, double seriesTileWidth) {
+  Widget _buildEntityTile(BuildContext context, Object entity, double seriesTileWidth, int coverCacheSize) {
     switch (section.kind) {
       case _ShelfEntityKind.libraryItem:
-        return _buildLibraryItemTile(entity as LibraryItem);
+        return _buildLibraryItemTile(entity as LibraryItem, coverCacheSize);
       case _ShelfEntityKind.series:
         final series = entity as Series;
         final seriesEntry = MultiBookEntryData.fromSeries(series);
@@ -914,7 +990,6 @@ class _SectionList extends StatelessWidget {
         return SizedBox(
           width: seriesTileWidth,
           child: MultiBookEntryWidget(
-            api: api,
             entry: seriesEntry,
             compact: true,
             squareCover: true,
@@ -930,7 +1005,6 @@ class _SectionList extends StatelessWidget {
         return SizedBox(
           width: viewportWidth >= 1100 ? 260 : 220,
           child: AuthorCard(
-            authorId: author.id,
             name: author.name,
             compact: true,
             onTap: () {
@@ -940,7 +1014,7 @@ class _SectionList extends StatelessWidget {
         );
       case _ShelfEntityKind.episode:
         if (entity is LibraryItem) {
-          return _buildLibraryItemTile(entity);
+          return _buildLibraryItemTile(entity, coverCacheSize);
         }
 
         final episode = entity as Episode;

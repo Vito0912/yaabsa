@@ -1,11 +1,13 @@
+import 'package:yaabsa/backend/backend_model_adapters.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:yaabsa/util/l10n.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/list/playlist.dart';
-import 'package:yaabsa/api/list/playlist_item.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/list/playlist.dart';
+import 'package:backend_abs/api/list/playlist_item.dart';
 import 'package:yaabsa/components/common/connection_issue_view.dart';
 import 'package:yaabsa/components/common/list_management_dialogs.dart';
 import 'package:yaabsa/components/common/managed_list_operations.dart';
@@ -32,12 +34,14 @@ class PlaylistView extends HookConsumerWidget {
 
     final libraryId = selectedLibrary.id;
     final api = ref.watch(absApiProvider);
-    if (api == null) {
+    final backend = ref.watch(activeBackendProvider);
+    if (api == null && backend == null) {
       return ConnectionIssueView.offline();
     }
 
     final currentUser = ref.watch(currentUserProvider).value;
-    final canCreatePlaylists = currentUser != null;
+    final canManagePlaylists = ref.watch(effectiveCapabilitiesProvider).backend.browse.supportsPlaylistManagement;
+    final canCreatePlaylists = canManagePlaylists && currentUser != null;
 
     final playlistStateAsync = ref.watch(playlistsProvider(libraryId));
 
@@ -46,7 +50,7 @@ class PlaylistView extends HookConsumerWidget {
       skipLoadingOnReload: true,
       data: (state) {
         final playlists = state.items;
-        final allowBookSelection = selectedLibrary.mediaType == 'book';
+        final allowBookSelection = selectedLibrary.legacyMediaType == 'book';
 
         final cards = playlists
             .map(
@@ -55,7 +59,8 @@ class PlaylistView extends HookConsumerWidget {
                 onTap: () {
                   context.push('/playlist/${playlist.id}', extra: MultiBookEntryData.fromPlaylist(playlist));
                 },
-                onLongPress: _canManagePlaylist(playlist: playlist, currentUserId: currentUser?.id)
+                onLongPress:
+                    canManagePlaylists && _canManagePlaylist(playlist: playlist, currentUserId: currentUser?.id)
                     ? () => _showPlaylistActionsSheet(
                         context: context,
                         ref: ref,
@@ -82,7 +87,6 @@ class PlaylistView extends HookConsumerWidget {
                 )
               : null,
           scrollController: scrollController,
-          api: api,
           cards: cards,
           hasNextPage: state.hasNextPage,
           isLoadingNextPage: state.isLoadingNextPage,

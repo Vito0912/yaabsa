@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library/filter_data/library_filter_data.dart';
+import 'package:backend_abs/api/library/filter_data/library_filter_data.dart';
 import 'package:yaabsa/components/app/library/library_filter_toolbar.dart';
 import 'package:yaabsa/components/app/series/series_detail_header.dart';
 import 'package:yaabsa/components/common/list_management_header.dart';
@@ -130,7 +130,7 @@ void main() {
     expect(sortButton, findsOneWidget);
     expect(find.text('Added At (DESC)'), findsOneWidget);
     expect(tester.getSize(sortButton).height, 48);
-    _expectSortIconUsesThemePrimary(tester, sortButton);
+    _expectSortIconUsesThemePrimary(tester, sortButton, tinted: true);
     expect(find.text('Filter'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -266,7 +266,7 @@ void main() {
   });
 }
 
-void _expectSortIconUsesThemePrimary(WidgetTester tester, Finder buttonFinder) {
+void _expectSortIconUsesThemePrimary(WidgetTester tester, Finder buttonFinder, {bool tinted = false}) {
   final iconFinder = find.descendant(of: buttonFinder, matching: find.byIcon(Icons.sort_rounded));
   final button = tester.widget<OutlinedButton>(buttonFinder);
   final colorScheme = Theme.of(tester.element(buttonFinder)).colorScheme;
@@ -274,11 +274,15 @@ void _expectSortIconUsesThemePrimary(WidgetTester tester, Finder buttonFinder) {
 
   expect(IconTheme.of(tester.element(iconFinder)).color, colorScheme.primary);
   expect(button.style?.foregroundColor?.resolve(enabledStates), colorScheme.primary);
-  expect(button.style?.side, isNull);
+  if (tinted) {
+    expect(button.style?.side?.resolve(enabledStates)?.color, colorScheme.outlineVariant);
+  } else {
+    expect(button.style?.side, isNull);
+  }
 
   final materialFinder = find.descendant(of: buttonFinder, matching: find.byType(Material));
   final material = tester.widget<Material>(materialFinder);
   final shape = material.shape! as OutlinedBorder;
-  expect(shape.side.color, colorScheme.outline);
+  expect(shape.side.color, tinted ? colorScheme.outlineVariant : colorScheme.outline);
   expect(tester.getSize(materialFinder).height, 40);
 }

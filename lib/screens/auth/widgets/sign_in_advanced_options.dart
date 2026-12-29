@@ -10,6 +10,7 @@ class SignInAdvancedOptions extends StatelessWidget {
     required this.onExpandedChanged,
     required this.isLoading,
     required this.allowsApiKey,
+    this.allowsMagicConfig = true,
     required this.useApiKey,
     required this.onUseApiKeyChanged,
     required this.onImportMagicConfig,
@@ -23,6 +24,7 @@ class SignInAdvancedOptions extends StatelessWidget {
   final ValueChanged<bool> onExpandedChanged;
   final bool isLoading;
   final bool allowsApiKey;
+  final bool allowsMagicConfig;
   final bool useApiKey;
   final ValueChanged<bool> onUseApiKeyChanged;
   final VoidCallback onImportMagicConfig;
@@ -123,14 +125,15 @@ class SignInAdvancedOptions extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: OutlinedButton.icon(
-                      onPressed: isLoading ? null : onImportMagicConfig,
-                      icon: const Icon(Icons.qr_code_2_rounded),
-                      label: Text(context.l10n.actionImport),
+                  if (allowsMagicConfig)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: OutlinedButton.icon(
+                        onPressed: isLoading ? null : onImportMagicConfig,
+                        icon: const Icon(Icons.qr_code_2_rounded),
+                        label: Text(context.l10n.actionImport),
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),

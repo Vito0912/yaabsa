@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library/library.dart';
-import 'package:yaabsa/api/library/library_folder.dart';
-import 'package:yaabsa/api/library/library_settings.dart';
-import 'package:yaabsa/api/library/request/library_folder_payload.dart';
+import 'package:backend_abs/api/library/library.dart';
+import 'package:backend_abs/api/library/library_folder.dart';
+import 'package:backend_abs/api/library/library_settings.dart';
+import 'package:backend_abs/api/library/request/library_folder_payload.dart';
 import 'package:yaabsa/components/settings/libraries/library_folder_list_editor.dart';
 import 'package:yaabsa/components/settings/libraries/library_metadata_precedence_editor.dart';
 import 'package:yaabsa/components/settings/libraries/library_upsert_form_dialog.dart';

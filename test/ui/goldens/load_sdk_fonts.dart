@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-Future<void> loadSdkFonts() async {
+Future<void> loadSdkFonts({bool includeLogFont = false}) async {
   var directory = File(Platform.resolvedExecutable).parent;
   Directory? fonts;
   while (true) {
@@ -18,7 +18,11 @@ Future<void> loadSdkFonts() async {
     directory = parent;
   }
 
-  for (final entry in {'Roboto': 'Roboto-Regular.ttf', 'MaterialIcons': 'MaterialIcons-Regular.otf'}.entries) {
+  for (final entry in {
+    'Roboto': 'Roboto-Regular.ttf',
+    'MaterialIcons': 'MaterialIcons-Regular.otf',
+    if (includeLogFont) 'monospace': 'RobotoCondensed-Regular.ttf',
+  }.entries) {
     final bytes = await File('${fonts.path}/${entry.value}').readAsBytes();
     final loader = FontLoader(entry.key);
     loader.addFont(Future.value(ByteData.sublistView(bytes)));

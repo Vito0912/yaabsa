@@ -1,10 +1,14 @@
+import 'package:backend_core/backend_core.dart';
+import 'package:yaabsa/backend/backend_model_adapters.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
+
 import 'dart:async';
 
 import 'package:flutter/widget_previews.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library/library.dart';
-import 'package:yaabsa/api/me/user.dart';
+import 'package:backend_abs/api/library/library.dart';
+import 'package:backend_abs/api/me/user.dart';
 import 'package:yaabsa/components/app/library_switcher.dart';
 import 'package:yaabsa/components/app/user_switcher.dart';
 import 'package:yaabsa/provider/common/library_provider.dart';
@@ -44,6 +48,8 @@ Widget _switchers({User? user, Library? library, bool loading = true}) {
   final displayedLibrary = library ?? previewUploadLibrary();
   return ProviderScope(
     overrides: [
+      storedUserBackendTypesProvider.overrideWith((ref) async => const <String, String>{}),
+      effectiveCapabilitiesProvider.overrideWithValue(previewCapabilities),
       currentUserProvider.overrideWith((ref) {
         if (user == null) {
           return const Stream<User?>.empty();
@@ -61,13 +67,15 @@ Widget _switchers({User? user, Library? library, bool loading = true}) {
       serverStatusProvider.overrideWith((ref) => const Stream<bool>.empty()),
       userLibrariesProvider.overrideWith((ref) {
         if (loading) {
-          return Completer<List<Library>>().future;
+          return Completer<List<MediaLibrary>>().future;
         }
 
-        return Future.value([displayedLibrary]);
+        return Future.value([displayedLibrary.toMediaLibrary(backendType: 'abs')]);
       }),
       selectedLibraryIdProvider.overrideWith(_PreviewSelectedLibraryId.new),
-      selectedLibraryProvider.overrideWith((ref) => loading ? null : displayedLibrary),
+      selectedLibraryProvider.overrideWith(
+        (ref) => loading ? null : displayedLibrary.toMediaLibrary(backendType: 'abs'),
+      ),
     ],
     child: const Center(
       child: Row(mainAxisSize: MainAxisSize.min, children: [UserSwitcher(), SizedBox(width: 6), LibrarySwitcher()]),

@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import 'package:yaabsa/api/library/library.dart';
-import 'package:yaabsa/api/json/value_parsers.dart';
+import 'package:backend_core/backend_core.dart';
+import 'package:backend_http/backend_http.dart';
 
 const libraryShortcutLimit = 3;
 const libraryShortcutIdsKey = 'launcherLibraryIds';
@@ -23,14 +23,16 @@ List<String>? decodeLibraryShortcutIds(String? raw) {
   return null;
 }
 
-List<Library> selectShortcutLibraries(List<Library> libraries, List<String>? selectedIds) {
-  final selected = <Library>[];
+List<MediaLibrary> selectShortcutLibraries(List<MediaLibrary> libraries, List<String>? selectedIds) {
+  final selected = <MediaLibrary>[];
   final seen = <String>{};
   for (final library in libraries) {
-    if (library.id.isEmpty || library.name.trim().isEmpty || !seen.add(library.id)) {
+    final id = library.id;
+    final name = library.name;
+    if (id.isEmpty || name.trim().isEmpty || !seen.add(id)) {
       continue;
     }
-    if (selectedIds != null && !selectedIds.contains(library.id)) {
+    if (selectedIds != null && !selectedIds.contains(id)) {
       continue;
     }
 
@@ -40,5 +42,5 @@ List<Library> selectShortcutLibraries(List<Library> libraries, List<String>? sel
     }
   }
 
-  return List<Library>.unmodifiable(selected);
+  return List<MediaLibrary>.unmodifiable(selected);
 }

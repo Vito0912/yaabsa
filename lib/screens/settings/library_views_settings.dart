@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/components/settings/home_navigation_preferences_editor.dart';
+import 'package:yaabsa/components/settings/server_layout_sync_section.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/screens/settings/settings_page_scaffold.dart';
 import 'package:yaabsa/util/home_navigation_preferences.dart';
@@ -15,6 +17,8 @@ class LibraryViewsSettings extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentUser = ref.watch(currentUserProvider);
+    final capabilities = ref.watch(effectiveCapabilitiesProvider).backend;
+    final layoutSyncService = ref.watch(activeBackendProvider)?.layoutSync;
 
     return SettingsPageScaffold(
       title: context.l10n.settingLibraryViews,
@@ -33,8 +37,17 @@ class LibraryViewsSettings extends ConsumerWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                HomeNavigationPreferencesEditor(userId: user.id, mediaType: HomeLibraryMediaType.book),
-                HomeNavigationPreferencesEditor(userId: user.id, mediaType: HomeLibraryMediaType.podcast),
+                if (capabilities.media.supportsAudiobooks || capabilities.media.supportsEbooks)
+                  HomeNavigationPreferencesEditor(userId: user.id, mediaType: HomeLibraryMediaType.book),
+                if (capabilities.media.supportsPodcasts)
+                  HomeNavigationPreferencesEditor(userId: user.id, mediaType: HomeLibraryMediaType.podcast),
+                if (layoutSyncService != null)
+                  ServerLayoutSyncSection(
+                    key: ObjectKey(layoutSyncService),
+                    service: layoutSyncService,
+                    showHomeSection: false,
+                    showSidebarSection: true,
+                  ),
               ],
             );
           },

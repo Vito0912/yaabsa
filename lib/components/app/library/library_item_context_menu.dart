@@ -1,8 +1,9 @@
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:yaabsa/api/library/filter_data/library_filter_data.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library/filter_data/library_filter_data.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
 import 'package:yaabsa/components/app/item/editor/library_item_edit_overlay.dart';
 import 'package:yaabsa/components/app/item/editor/open_library_item_editor_dialog.dart';
 import 'package:yaabsa/components/app/item/item_delete_actions.dart';
@@ -31,6 +32,8 @@ Future<void> showLibraryItemContextMenu({
   required VoidCallback onEdit,
   required Future<void> Function() onAfterDelete,
 }) async {
+  final capabilities = ref.read(effectiveCapabilitiesProvider);
+  final canSyncProgress = capabilities.backend.playback.supportsProgressSync;
   final libraryId = item.libraryId;
   final episode = selectablePodcastEpisode(item);
   final progressKey = libraryItemSelectionKey(item);
@@ -45,7 +48,8 @@ Future<void> showLibraryItemContextMenu({
   final currentFinishedAt = currentProgress?.finishedAt;
   final initialFinishedDate = currentFinishedAt == null ? null : DateTime.fromMillisecondsSinceEpoch(currentFinishedAt);
   final canSetProgress = duration > 0 && (supportsFinishedProgressUpdates(item) || episode != null);
-  final canPin = libraryId != null && libraryId.isNotEmpty && currentUserId != null;
+  final canPin =
+      capabilities.canShowPersonalizedShelves && libraryId != null && libraryId.isNotEmpty && currentUserId != null;
   final isPinned = canPin
       ? ref
             .read(pinnedShelfControllerProvider.notifier)
@@ -56,6 +60,10 @@ Future<void> showLibraryItemContextMenu({
     onActionSelected: (action) async {
       switch (action) {
         case ItemMoreAction.select:
+        case ItemMoreAction.toggleFavourite:
+        case ItemMoreAction.alignReadAloud:
+        case ItemMoreAction.matchWorkCompanion:
+        case ItemMoreAction.sendToEreader:
           return;
         case ItemMoreAction.editItem:
           onEdit();
@@ -149,15 +157,18 @@ Future<void> showLibraryItemContextMenu({
           return;
       }
     },
-    showMarkAction: isBulkSelectableLibraryItem(item),
+    showMarkAction: canSyncProgress && isBulkSelectableLibraryItem(item),
     showMarkAsFinished: !isFinished,
     showMarkAsUnfinished: hasProgress,
-    showSetProgress: canSetProgress,
+    showSetProgress: canSyncProgress && canSetProgress,
     showEditItem: canEdit,
     showQuickMatch: canQuickMatch && supportsFinishedProgressUpdates(item),
     showManualMatch: canQuickMatch && supportsFinishedProgressUpdates(item),
-    showAddToPlaylist: canAddLibraryItemToPlaylist(item, currentUserId),
-    showAddToCollection: canAddLibraryItemToCollection(item, canUpdate: canAddToCollection),
+    showAddToPlaylist:
+        capabilities.backend.browse.supportsPlaylistManagement && canAddLibraryItemToPlaylist(item, currentUserId),
+    showAddToCollection:
+        capabilities.backend.browse.supportsCollectionManagement &&
+        canAddLibraryItemToCollection(item, canUpdate: canAddToCollection),
     showPinAction: canPin,
     isPinned: isPinned,
     showDeleteItem: canDelete && canDeleteAudiobook(item: item, hasDeletePermission: true),

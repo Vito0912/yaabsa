@@ -80,6 +80,12 @@ SettingsPageSpec _buildAppearancePage() {
             targetRoute: SettingsRoutes.theme,
             targetPageId: 'system.appearance.theme',
           ),
+          SettingsToggleEntry(
+            id: 'mobile_navigation_drawer',
+            title: (ctx) => ctx.l10n.settingMobileNavigationDrawer,
+            keywords: (l10n) => <String>['burger', 'drawer', 'menu', 'side menu', 'mobile', 'navigation'],
+            definition: AppSettingDefs.mobileNavigationDrawer,
+          ),
         ],
       ),
       SettingsSectionSpec(

@@ -4,7 +4,7 @@ import 'package:yaabsa/components/common/screen_refresh_indicator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:yaabsa/api/admin/admin_rss_feed.dart';
+import 'package:backend_abs/api/admin/admin_rss_feed.dart';
 import 'package:yaabsa/components/common/list_management_dialogs.dart';
 import 'package:yaabsa/ui/components/inputs/styled_form_fields.dart';
 import 'package:yaabsa/components/common/tables/expressive_action_table.dart';

@@ -1,10 +1,12 @@
+import 'package:yaabsa/backend/backend_model_adapters.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:yaabsa/util/l10n.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/list/collection.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/list/collection.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/components/common/connection_issue_view.dart';
 import 'package:yaabsa/components/common/managed_list_operations.dart';
 import 'package:yaabsa/components/common/managed_multi_book_view.dart';
@@ -32,18 +34,23 @@ class CollectionView extends HookConsumerWidget {
 
     final libraryId = selectedLibrary.id;
     final api = ref.watch(absApiProvider);
-    if (api == null) {
+    final backend = ref.watch(activeBackendProvider);
+    if (api == null && backend == null) {
       return ConnectionIssueView.offline();
     }
 
     final currentUser = ref.watch(currentUserProvider).value;
+    final capabilities = ref.watch(effectiveCapabilitiesProvider);
     ref.watch(userSettingsWatcherProvider);
     final managementPreferences = readServerManagementPreferences(ref, currentUser?.id);
     final collectionsManagementEnabled = managementPreferences.collectionsEnabled;
-    final hasCollectionManagementPermission = currentUser?.permissions.update ?? false;
-    final canEditCollections = hasCollectionManagementPermission && collectionsManagementEnabled;
-    final canDeleteCollections = hasCollectionManagementPermission && collectionsManagementEnabled;
-    final canCreateCollections = canEditCollections && selectedLibrary.mediaType == 'book';
+    final canManageCollections =
+        capabilities.backend.browse.supportsCollectionManagement &&
+        (api == null || capabilities.permissions.canUpdate) &&
+        collectionsManagementEnabled;
+    final canEditCollections = canManageCollections;
+    final canDeleteCollections = canManageCollections;
+    final canCreateCollections = canEditCollections && selectedLibrary.legacyMediaType == 'book';
 
     final collectionStateAsync = ref.watch(collectionsProvider(libraryId));
 
@@ -82,7 +89,6 @@ class CollectionView extends HookConsumerWidget {
               ? () => _createCollection(context: context, ref: ref, libraryId: libraryId)
               : null,
           scrollController: scrollController,
-          api: api,
           cards: cards,
           hasNextPage: state.hasNextPage,
           isLoadingNextPage: state.isLoadingNextPage,

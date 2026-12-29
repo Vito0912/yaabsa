@@ -1,6 +1,6 @@
+import 'package:backend_core/backend_core.dart' show MediaBookmark;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yaabsa/api/me/bookmark.dart';
 import 'package:yaabsa/components/player/common/seek_bar_row.dart';
 import 'package:yaabsa/components/player/common/seek_bar_slider.dart';
 import 'package:yaabsa/database/settings_manager.dart';
@@ -90,14 +90,14 @@ class SeekBar extends ConsumerWidget {
     return '${_formatDuration(position)} - $chapterTitle';
   }
 
-  List<int> _bookmarkSecondsForItem(List<Bookmark> bookmarks, String? itemId) {
+  List<int> _bookmarkSecondsForItem(List<MediaBookmark> bookmarks, String? itemId) {
     if (itemId == null) {
       return const <int>[];
     }
 
     return <int>{
       for (final bookmark in bookmarks)
-        if (bookmark.libraryItemId == itemId && bookmark.time > 0) bookmark.time,
+        if (bookmark.itemId == itemId && bookmark.timeSeconds > 0) bookmark.timeSeconds.round(),
     }.toList(growable: false);
   }
 
@@ -135,7 +135,7 @@ class SeekBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final seekBarModeSetting = ref.watch(globalSettingByKeyProvider(SettingKeys.playerSeekBarMode));
     final markerModeSetting = ref.watch(globalSettingByKeyProvider(SettingKeys.playerSeekBarMarkerMode));
-    final bookmarks = ref.watch(userBookmarksProvider).value ?? const <Bookmark>[];
+    final bookmarks = ref.watch(userBookmarksProvider).value ?? const <MediaBookmark>[];
     final showRemainingSetting = ref.watch(globalSettingByKeyProvider(SettingKeys.playerShowRemainingTime));
     final showSleepTimerMarkerSetting = ref.watch(globalSettingByKeyProvider(SettingKeys.sleepTimerShowMarker));
     final sleepTimerDisplay = ref.watch(

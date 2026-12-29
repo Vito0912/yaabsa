@@ -1,10 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yaabsa/api/me/request/login_request.dart';
-import 'package:yaabsa/api/me/server.dart';
-import 'package:yaabsa/api/me/user.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/me/request/login_request.dart';
+import 'package:backend_abs/api/me/server.dart';
+import 'package:backend_abs/api/me/user.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
 import 'package:yaabsa/components/settings/custom_headers_editor.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/components/settings/settings_navigation_section.dart';

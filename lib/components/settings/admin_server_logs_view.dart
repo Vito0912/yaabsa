@@ -1,15 +1,22 @@
-import 'package:yaabsa/ui/components/inputs/search_field.dart';
-
 import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yaabsa/api/admin/server_log_entry.dart';
-import 'package:yaabsa/api/me/server_settings.dart';
-import 'package:yaabsa/api/socket/abs_socket_client.dart';
+import 'package:backend_abs/api/admin/server_log_entry.dart';
+import 'package:backend_abs/api/me/server_settings.dart';
+import 'package:backend_core/backend_core.dart'
+    show
+        BackendLibraryAccess,
+        BackendLogControl,
+        BackendRealtimeEvent,
+        BackendRealtimeLogSubscription,
+        BackendRealtimeService,
+        BackendServerLogsReader,
+        ServerLogEvent;
+import 'package:yaabsa/backend/backend_providers.dart';
+import 'package:yaabsa/components/settings/backend_server_logs_view.dart';
 import 'package:yaabsa/ui/components/inputs/expressive_dropdown.dart';
-import 'package:yaabsa/provider/core/socket_provider.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
 import 'package:yaabsa/util/l10n.dart';
@@ -28,9 +35,9 @@ class _AdminServerLogsViewState extends ConsumerState<AdminServerLogsView> {
   final ScrollController _scrollController = ScrollController();
   final List<ServerLogEntry> _loadedLogs = <ServerLogEntry>[];
 
-  ABSSocketClient? _socketClient;
+  BackendRealtimeService? _realtimeService;
+  StreamSubscription<BackendRealtimeEvent>? _realtimeSubscription;
   String? _activeUserId;
-  String? _socketListenerId;
   String _searchText = '';
   String _visibleLogText = '';
   bool _isLoading = true;
@@ -137,30 +144,33 @@ class _AdminServerLogsViewState extends ConsumerState<AdminServerLogsView> {
     }
   }
 
-  ABSSocketClient _ensureSocketClient() {
-    final existing = _socketClient;
-    if (existing != null) {
-      return existing;
-    }
-
-    final created = ref.read(absSocketClientProvider);
-    _socketClient = created;
-    return created;
-  }
-
   void _attachSocketListener() {
-    if (_socketListenerId != null) {
+    if (_realtimeSubscription != null) {
       return;
     }
 
-    final socketClient = _ensureSocketClient();
-    socketClient.setServerLogListenerLevel(_listenerLogLevel.value);
+    final realtime = ref.read(activeBackendProvider)?.realtime;
+    if (realtime == null) {
+      return;
+    }
 
-    _socketListenerId = socketClient.addServerLogListener((payload) {
-      final entry = _parseServerLogEntry(payload);
-      if (entry == null || !mounted) {
+    _realtimeService = realtime;
+    if (realtime is BackendRealtimeLogSubscription) {
+      unawaited((realtime as BackendRealtimeLogSubscription).setLogLevel(_listenerLogLevel.value));
+    }
+
+    _realtimeSubscription = realtime.events.listen((event) {
+      if (event is! ServerLogEvent || !mounted) {
         return;
       }
+
+      final entry = ServerLogEntry(
+        timestamp: DateTime.fromMillisecondsSinceEpoch(event.timestampEpochMs).toIso8601String(),
+        source: event.source,
+        message: event.message,
+        levelName: _levelNameFor(event.level),
+        level: event.level,
+      );
 
       setState(() {
         _loadedLogs.add(entry);
@@ -177,21 +187,30 @@ class _AdminServerLogsViewState extends ConsumerState<AdminServerLogsView> {
   }
 
   void _detachSocketListener() {
-    final socketClient = _socketClient;
-    final listenerId = _socketListenerId;
-    if (socketClient == null || listenerId == null) {
-      return;
+    final realtime = _realtimeService;
+    if (realtime is BackendRealtimeLogSubscription) {
+      unawaited((realtime as BackendRealtimeLogSubscription).setLogLevel(null));
     }
 
-    socketClient.removeServerLogListener(listenerId);
-    _socketListenerId = null;
+    unawaited(_realtimeSubscription?.cancel());
+    _realtimeSubscription = null;
+    _realtimeService = null;
   }
 
-  ServerLogEntry? _parseServerLogEntry(Map<String, dynamic> payload) {
-    try {
-      return ServerLogEntry.fromJson(payload);
-    } catch (_) {
-      return null;
+  String _levelNameFor(int level) {
+    switch (level) {
+      case 0:
+        return 'DEBUG';
+      case 1:
+        return 'INFO';
+      case 2:
+        return 'WARN';
+      case 3:
+        return 'ERROR';
+      case 4:
+        return 'FATAL';
+      default:
+        return 'LOG';
     }
   }
 
@@ -304,6 +323,32 @@ class _AdminServerLogsViewState extends ConsumerState<AdminServerLogsView> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final api = ref.watch(absApiProvider);
+    final backend = ref.watch(activeBackendProvider);
+    final capabilities = ref.watch(effectiveCapabilitiesProvider);
+
+    if (api == null) {
+      _detachSocketListener();
+      final libraries = backend?.libraries;
+      final management = capabilities.backend.management;
+      final reader = management.supportsServerLogs && libraries is BackendServerLogsReader
+          ? libraries as BackendServerLogsReader
+          : null;
+      final control = management.supportsLogLevel && libraries is BackendLogControl
+          ? libraries as BackendLogControl
+          : null;
+      if (capabilities.canOpenServerLogs && (reader != null || control != null)) {
+        return BackendServerLogsView(
+          key: ObjectKey(libraries),
+          logControl: control,
+          logsReader: reader,
+          accessService: libraries is BackendLibraryAccess ? libraries as BackendLibraryAccess : null,
+        );
+      }
+
+      return Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 0), child: Text(l10n.errorNoActiveApiClient));
+    }
+
     final currentUserAsync = ref.watch(currentUserProvider);
 
     return currentUserAsync.when(
@@ -331,98 +376,48 @@ class _AdminServerLogsViewState extends ConsumerState<AdminServerLogsView> {
         final viewportHeight = MediaQuery.sizeOf(context).height;
         final logsContainerHeight = (viewportHeight - 260).clamp(240.0, 1200.0);
 
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: YaabsaSearchField(controller: _searchController, label: l10n.fieldSearchLogs, isDense: true),
-                  ),
-                  const SizedBox(width: 12),
-                  SizedBox(
-                    width: 170,
-                    child: YaabsaExpressiveDropdownField<int>(
-                      value: _listenerLogLevel.value,
-                      decoration: InputDecoration(labelText: l10n.fieldServerLogLevel, isDense: true),
-                      options: LogLevel.values
-                          .map(
-                            (level) =>
-                                YaabsaDropdownOption<int>(value: level.value, label: l10n.logLevelName(level.name)),
-                          )
-                          .toList(growable: false),
-                      onChanged: _isUpdatingLogLevel
-                          ? null
-                          : (value) {
-                              if (value != null) {
-                                unawaited(
-                                  _updateServerLogLevel(LogLevel.values.firstWhere((level) => level.value == value)),
-                                );
-                              }
-                            },
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Checkbox(
-                    value: _autoScroll,
-                    onChanged: (value) {
-                      setState(() {
-                        _autoScroll = value ?? true;
-                      });
-                      if (_autoScroll) {
-                        _scheduleScrollToBottom(animated: false);
+        return ServerLogsPanel(
+          searchController: _searchController,
+          scrollController: _scrollController,
+          headerTrailing: SizedBox(
+            width: 170,
+            child: YaabsaExpressiveDropdownField<int>(
+              value: _listenerLogLevel.value,
+              decoration: InputDecoration(labelText: l10n.fieldServerLogLevel, isDense: true),
+              options: LogLevel.values
+                  .map((level) => YaabsaDropdownOption<int>(value: level.value, label: l10n.logLevelName(level.name)))
+                  .toList(growable: false),
+              onChanged: _isUpdatingLogLevel
+                  ? null
+                  : (value) {
+                      if (value != null) {
+                        unawaited(_updateServerLogLevel(LogLevel.values.firstWhere((level) => level.value == value)));
                       }
                     },
-                  ),
-                  Text(l10n.settingLogAutoScroll),
-                  const Spacer(),
-                  if (_isUpdatingLogLevel)
-                    const SizedBox(width: 16, height: 16, child: YaabsaCircularProgressIndicator(strokeWidth: 2)),
-                ],
-              ),
-              if (_errorMessage != null && _errorMessage!.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(_errorMessage!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                ),
-              SizedBox(
-                height: logsContainerHeight,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Theme.of(context).dividerColor.withValues(alpha: 0.6)),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: _isLoading
-                      ? const Center(child: YaabsaCircularProgressIndicator())
-                      : _visibleLogText.isEmpty
-                      ? Center(child: Text(l10n.statusNoLogsMatchSearch))
-                      : Scrollbar(
-                          controller: _scrollController,
-                          child: SingleChildScrollView(
-                            controller: _scrollController,
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                            child: SelectableText(
-                              _visibleLogText,
-                              style: TextStyle(
-                                fontFamily: 'monospace',
-                                fontSize: 11,
-                                height: 1.3,
-                                color: Theme.of(context).colorScheme.onSurface,
-                              ),
-                            ),
-                          ),
-                        ),
-                ),
-              ),
-            ],
+            ),
           ),
+          toolbarChildren: [
+            Checkbox(
+              value: _autoScroll,
+              onChanged: (value) {
+                setState(() {
+                  _autoScroll = value ?? true;
+                });
+                if (_autoScroll) {
+                  _scheduleScrollToBottom(animated: false);
+                }
+              },
+            ),
+            Text(l10n.settingLogAutoScroll),
+            const Spacer(),
+            if (_isUpdatingLogLevel)
+              const SizedBox(width: 16, height: 16, child: YaabsaCircularProgressIndicator(strokeWidth: 2)),
+          ],
+          errorMessage: _errorMessage,
+          isLoading: _isLoading,
+          visibleLogText: _visibleLogText,
+          logsContainerHeight: logsContainerHeight,
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         );
       },
       loading: () => const Padding(

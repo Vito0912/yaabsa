@@ -1,3 +1,4 @@
+import 'package:yaabsa/backend/backend_model_adapters.dart';
 import 'package:yaabsa/util/l10n.dart';
 import 'package:yaabsa/components/common/screen_refresh_indicator.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,7 +27,7 @@ class NarratorsView extends HookConsumerWidget {
       return Center(child: Text(context.l10n.errorNoLibrarySelected));
     }
 
-    if (selectedLibrary.mediaType != 'book') {
+    if (selectedLibrary.legacyMediaType != 'book') {
       return Center(child: Text(context.l10n.errorBookLibrariesOnly));
     }
 
@@ -69,7 +70,13 @@ class NarratorsView extends HookConsumerWidget {
                 child: GridView.builder(
                   controller: scrollController,
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(horizontalPadding, 12, horizontalPadding, 16),
+                  addAutomaticKeepAlives: false,
+                  padding: EdgeInsets.fromLTRB(
+                    horizontalPadding,
+                    12,
+                    horizontalPadding,
+                    16 + MediaQuery.paddingOf(context).bottom,
+                  ),
                   itemCount: sortedNarrators.length,
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: crossAxisCount,

@@ -1,3 +1,6 @@
+import 'package:backend_core/backend_core.dart';
+import 'package:yaabsa/backend/backend_model_adapters.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -5,18 +8,18 @@ import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yaabsa/api/library/library.dart';
-import 'package:yaabsa/api/library/library_settings.dart';
-import 'package:yaabsa/api/me/permissions.dart';
-import 'package:yaabsa/api/me/server.dart';
-import 'package:yaabsa/api/me/user.dart';
+import 'package:backend_abs/api/library/library.dart';
+import 'package:backend_abs/api/library/library_settings.dart';
+import 'package:backend_abs/api/me/permissions.dart';
+import 'package:backend_abs/api/me/server.dart';
+import 'package:backend_abs/api/me/user.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/provider/common/library_provider.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/util/library_shortcuts.dart';
 
 // builds one identifiable shortcut target
-Library _library(String id) {
+MediaLibrary _library(String id) {
   return Library(
     id: id,
     name: 'Library $id',
@@ -26,7 +29,7 @@ Library _library(String id) {
     provider: 'audible',
     createdAt: 0,
     settings: const LibrarySettings(),
-  );
+  ).toMediaLibrary(backendType: 'abs');
 }
 
 // locks the platform-independent activation contract
@@ -56,14 +59,27 @@ void main() {
   final selected = _library('selected');
   final target = _library('target');
 
+  test('previous ABS snapshots remain readable during the core migration', () {
+    final snapshot = jsonDecode(jsonEncode(selected.toLegacyLibrary())) as Map<String, dynamic>;
+    final restored = restoreLibrarySnapshot(snapshot);
+    expect(restored.id, selected.id);
+    expect(restored.backendTypeId, BackendTypeId.abs);
+    expect(restored.name, selected.name);
+  });
+
   // names and membership come from the server, only the order is local
   test('applies picker order without duplicating or hiding libraries', () {
     final third = _library('third');
     final libraries = [selected, target, third];
 
-    expect(orderUserLibraries(libraries, '["target","missing","target","selected"]'), [target, selected, third]);
-    expect(orderUserLibraries(libraries, null), libraries);
-    expect(orderUserLibraries(libraries, '{}'), libraries);
+    final domainLibraries = libraries;
+    expect(orderUserLibraries(domainLibraries, '["target","missing","target","selected"]'), [
+      domainLibraries[1],
+      domainLibraries[0],
+      domainLibraries[2],
+    ]);
+    expect(orderUserLibraries(domainLibraries, null), domainLibraries);
+    expect(orderUserLibraries(domainLibraries, '{}'), domainLibraries);
   });
 
   // scope binds the account and configured server even when the library id matches
@@ -114,7 +130,7 @@ void main() {
   test('rejects an account switch while libraries load', () async {
     var currentScope = activeScope;
     final fetchStarted = Completer<void>();
-    final libraries = Completer<List<Library>?>();
+    final libraries = Completer<List<MediaLibrary>?>();
 
     final activation = activateLibraryShortcut(
       libraryShortcutType(activeScope, target.id),
@@ -167,7 +183,7 @@ void main() {
   // commits the exact verified library through the selection owner
   test('accepts a current verified library after selection commits', () async {
     final target = _library('target/书:"');
-    Library? committed;
+    MediaLibrary? committed;
     bool? currentAtCommit;
 
     final accepted = await activateLibraryShortcut(
@@ -237,7 +253,14 @@ void main() {
     expect(await selection.selectFromShortcut('active', target, () => true), isTrue);
     expect((await db.getUserSetting('active', 'selectedLibraryId'))?.value, target.id);
     final snapshot = (await db.getUserSetting('active', 'selectedLibrarySnapshot'))?.value;
-    expect(Library.fromJson(jsonDecode(snapshot!) as Map<String, dynamic>), target);
+    expect(MediaLibrary.fromJson(jsonDecode(snapshot!) as Map<String, dynamic>), target);
+
+    for (final type in [BackendTypeId.audiosilo, BackendTypeId.storyteller]) {
+      final library = target.copyWith(id: 'library-${type.value}', backendType: type.value);
+      expect(await selection.selectFromShortcut('active', library, () => true), isTrue);
+      final saved = (await db.getUserSetting('active', 'selectedLibrarySnapshot'))?.value;
+      expect(restoreLibrarySnapshot(jsonDecode(saved!) as Map<String, dynamic>), library);
+    }
   });
 
   // retain the later explicit choice even when earlier shortcut verification finishes
@@ -268,7 +291,7 @@ void main() {
     expect(await selection.selectFromShortcut(user.id, target, isCurrent), isFalse);
     expect((await db.getUserSetting(user.id, 'selectedLibraryId'))?.value, selected.id);
     final snapshot = (await db.getUserSetting(user.id, 'selectedLibrarySnapshot'))?.value;
-    expect(Library.fromJson(jsonDecode(snapshot!) as Map<String, dynamic>), selected);
+    expect(MediaLibrary.fromJson(jsonDecode(snapshot!) as Map<String, dynamic>), selected);
   });
 
   test('offline membership preserves the saved selection until verified removal', () async {
@@ -293,7 +316,9 @@ void main() {
     await Future<void>(() {});
     expect((await db.getUserSetting(user.id, 'selectedLibraryId'))?.value, target.id);
 
-    final fallback = db.watchUserSetting(user.id, 'selectedLibraryId').firstWhere((entry) => entry?.value == selected.id);
+    final fallback = db
+        .watchUserSetting(user.id, 'selectedLibraryId')
+        .firstWhere((entry) => entry?.value == selected.id);
     container.read(cachedUserLibrariesProvider.notifier).acceptVerified(userId: user.id, libraries: [selected]);
     expect((await fallback.timeout(const Duration(seconds: 2)))?.value, selected.id);
   });
@@ -315,16 +340,16 @@ void main() {
 
     container.read(cachedUserLibrariesProvider.notifier).acceptVerified(userId: user.id, libraries: [selected, target]);
     final libraries = await container.read(userLibrariesProvider.future);
-    expect(libraries, [target, selected]);
+    expect(libraries.map((library) => library.id), [target.id, selected.id]);
   });
 }
 
 class _CachedLibraries extends CachedUserLibraries {
   @override
-  Future<List<Library>?> build() async => [];
+  Future<List<MediaLibrary>?> build() async => [];
 }
 
 class _OfflineLibraries extends CachedUserLibraries {
   @override
-  Future<List<Library>?> build() async => [_library('selected')];
+  Future<List<MediaLibrary>?> build() async => [_library('selected')];
 }

@@ -1,12 +1,47 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show LicenseEntryWithLineBreaks, LicenseRegistry, kIsWeb;
 import 'package:yaabsa/util/globals.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:material_ui/material_ui.dart';
 
 class LicenseSettings {
+  static bool _backendAssetLicensesRegistered = false;
+
+  static void _ensureBackendAssetLicensesRegistered() {
+    if (_backendAssetLicensesRegistered) {
+      return;
+    }
+
+    _backendAssetLicensesRegistered = true;
+    LicenseRegistry.addLicense(() async* {
+      yield const LicenseEntryWithLineBreaks(
+        <String>['Audiobookshelf logo (assets/backends/audiobookshelf.svg)'],
+        'Source: https://github.com/advplyr/audiobookshelf/blob/master/client/static/icon.svg\n'
+        'Copyright: Audiobookshelf contributors (advplyr)\n'
+        'License: GNU General Public License v3.0 (GPL-3.0)\n'
+        'Note: Inlined CSS fill classes and gradient stop colors as SVG attributes for flutter_svg compatibility.',
+      );
+      yield const LicenseEntryWithLineBreaks(
+        <String>['AudioSilo logo (assets/backends/audiosilo.svg)'],
+        'Source: https://github.com/KodeStar/audiosilo-site/blob/master/public/logo.svg\n'
+        'Copyright: AudioSilo / KodeStar contributors\n'
+        'License: GNU Affero General Public License v3.0 (AGPL-3.0-only)\n'
+        'Note: Root CSS transform replaced with an equivalent SVG <g transform> for flutter_svg compatibility.',
+      );
+      yield const LicenseEntryWithLineBreaks(
+        <String>['Storyteller logo (assets/backends/storyteller.png)'],
+        'Source: https://storyteller-platform.dev/img/Storyteller_Logo.png\n'
+        'Copyright: Storyteller platform contributors\n'
+        'License: MIT License\n'
+        'Note: Resized from 2048x2048 to 256x256 and stripped metadata for app bundle size.',
+      );
+    });
+  }
+
   static Future<void> showLicensePage({required BuildContext context, bool useRootNavigator = false}) async {
+    _ensureBackendAssetLicensesRegistered();
+
     final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
     final CapturedThemes themes = InheritedTheme.capture(from: context, to: navigator.context);
 

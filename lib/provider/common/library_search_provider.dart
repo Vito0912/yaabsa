@@ -1,6 +1,9 @@
+import 'package:backend_core/backend_core.dart';
 import 'package:dio/dio.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:yaabsa/api/library/search_library.dart';
+import 'package:backend_abs/api/library/search_library.dart';
+import 'package:yaabsa/backend/backend_model_adapters.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/provider/common/library_provider.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/util/logger.dart';
@@ -11,11 +14,26 @@ typedef LibrarySearchProviderArgs = ({String query, int? limit, String? libraryI
 
 @riverpod
 Future<SearchLibrary?> librarySearch(Ref ref, LibrarySearchProviderArgs args) async {
+  final capabilities = ref.watch(effectiveCapabilitiesProvider);
+  if (!capabilities.canSearch) {
+    return null;
+  }
+
   final api = ref.watch(absApiProvider);
   final libraryId = args.libraryId ?? ref.watch(selectedLibraryProvider)?.id;
   final trimmedQuery = args.query.trim();
-  if (api == null || libraryId == null || trimmedQuery.isEmpty) {
+  if (libraryId == null || trimmedQuery.isEmpty) {
     return null;
+  }
+
+  if (api == null) {
+    final backend = ref.watch(activeBackendProvider);
+    if (backend == null) {
+      return null;
+    }
+
+    final result = await backend.libraries.search(libraryId: libraryId, query: trimmedQuery, limit: args.limit ?? 25);
+    return result.toLegacySearchLibrary(libraryId: libraryId);
   }
 
   final cancelToken = CancelToken();
@@ -34,4 +52,18 @@ Future<SearchLibrary?> librarySearch(Ref ref, LibrarySearchProviderArgs args) as
     }
     rethrow;
   }
+}
+
+@riverpod
+Future<LibrarySearchResult> backendLibrarySearch(Ref ref, LibrarySearchProviderArgs args) async {
+  final capabilities = ref.watch(effectiveCapabilitiesProvider);
+  final backend = ref.watch(activeBackendProvider);
+  final libraryId = args.libraryId ?? ref.watch(selectedLibraryProvider)?.id;
+  final trimmedQuery = args.query.trim();
+
+  if (!capabilities.canSearch || backend == null || libraryId == null || trimmedQuery.isEmpty) {
+    return const LibrarySearchResult();
+  }
+
+  return backend.libraries.search(libraryId: libraryId, query: trimmedQuery, limit: args.limit ?? 25);
 }

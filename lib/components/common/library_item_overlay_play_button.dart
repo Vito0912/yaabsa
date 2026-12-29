@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,14 +8,14 @@ import 'package:yaabsa/components/common/library_item_issue_indicator.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:yaabsa/api/library_items/episode.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/episode.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
 import 'package:yaabsa/util/globals.dart';
 import 'package:yaabsa/util/audio_handler/bg_audio_handler.dart';
 import 'package:yaabsa/ui/components/buttons/media_play_button.dart';
 import 'package:yaabsa/util/l10n.dart';
 
-class LibraryItemOverlayPlayButton extends ConsumerWidget {
+class LibraryItemOverlayPlayButton extends ConsumerStatefulWidget {
   static const double size = 36;
 
   const LibraryItemOverlayPlayButton({
@@ -47,66 +48,125 @@ class LibraryItemOverlayPlayButton extends ConsumerWidget {
   final bool isLoading;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final resolvedLibraryItemId = libraryItem?.id ?? libraryItemId!;
-    final resolvedPlaybackStateHandler = playbackStateHandler ?? audioHandler;
+  ConsumerState<LibraryItemOverlayPlayButton> createState() => _LibraryItemOverlayPlayButtonState();
+}
 
-    if (libraryItem?.hasIssue ?? false) {
-      final download = ref.watch(storedDownloadForItemProvider(resolvedLibraryItemId, episodeId: shelfEpisode?.id));
-      final downloadType = isEbook ? 'ebook' : 'audiobook';
+class _LibraryItemOverlayPlayButtonState extends ConsumerState<LibraryItemOverlayPlayButton> {
+  StreamSubscription<bool>? _subscription;
+  late bool _isLoadingCurrentItem;
+
+  String get _resolvedLibraryItemId => widget.libraryItem?.id ?? widget.libraryItemId!;
+  BGAudioHandler get _resolvedPlaybackStateHandler => widget.playbackStateHandler ?? audioHandler;
+
+  @override
+  void initState() {
+    super.initState();
+    _isLoadingCurrentItem = _computeIsLoading(_resolvedPlaybackStateHandler.queueTransitionLoading);
+    _subscribe();
+  }
+
+  @override
+  void didUpdateWidget(covariant LibraryItemOverlayPlayButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final oldHandler = oldWidget.playbackStateHandler ?? audioHandler;
+    final newHandler = _resolvedPlaybackStateHandler;
+    final handlerChanged = !identical(oldHandler, newHandler);
+    final oldItemId = oldWidget.libraryItem?.id ?? oldWidget.libraryItemId!;
+    final targetChanged =
+        oldItemId != _resolvedLibraryItemId ||
+        oldWidget.shelfEpisode?.id != widget.shelfEpisode?.id ||
+        oldWidget.isLoading != widget.isLoading;
+
+    if (handlerChanged) {
+      unawaited(_subscription?.cancel());
+      _subscribe();
+    }
+    if (handlerChanged || targetChanged) {
+      _isLoadingCurrentItem = _computeIsLoading(newHandler.queueTransitionLoading);
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(_subscription?.cancel());
+    super.dispose();
+  }
+
+  void _subscribe() {
+    _subscription = _resolvedPlaybackStateHandler.queueTransitionLoadingStream.listen((isQueueTransitionLoading) {
+      if (!mounted) {
+        return;
+      }
+
+      final nextIsLoading = _computeIsLoading(isQueueTransitionLoading);
+      if (nextIsLoading == _isLoadingCurrentItem) {
+        return;
+      }
+
+      setState(() {
+        _isLoadingCurrentItem = nextIsLoading;
+      });
+    });
+  }
+
+  bool _computeIsLoading(bool isQueueTransitionLoading) {
+    return widget.isLoading ||
+        (isQueueTransitionLoading &&
+            _resolvedPlaybackStateHandler.isQueueTransitionForItem(
+              _resolvedLibraryItemId,
+              episodeId: widget.shelfEpisode?.id,
+            ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final resolvedLibraryItemId = _resolvedLibraryItemId;
+    final resolvedPlaybackStateHandler = _resolvedPlaybackStateHandler;
+
+    if (widget.libraryItem?.hasIssue ?? false) {
+      final download = ref.watch(
+        storedDownloadForItemProvider(resolvedLibraryItemId, episodeId: widget.shelfEpisode?.id),
+      );
+      final downloadType = widget.isEbook ? 'ebook' : 'audiobook';
       if (download == null || !download.isCompleteForType(downloadType)) {
         return SizedBox(
-          width: size,
-          height: size,
-          child: LibraryItemIssueIndicator(item: libraryItem!),
+          width: LibraryItemOverlayPlayButton.size,
+          height: LibraryItemOverlayPlayButton.size,
+          child: LibraryItemIssueIndicator(item: widget.libraryItem!),
         );
       }
     }
 
-    return StreamBuilder<bool>(
-      stream: resolvedPlaybackStateHandler.queueTransitionLoadingStream,
-      initialData: resolvedPlaybackStateHandler.queueTransitionLoading,
-      builder: (context, queueTransitionSnapshot) {
-        final isQueueTransitionLoading =
-            queueTransitionSnapshot.data ?? resolvedPlaybackStateHandler.queueTransitionLoading;
-        final isLoadingCurrentItem =
-            isLoading ||
-            (isQueueTransitionLoading &&
-                resolvedPlaybackStateHandler.isQueueTransitionForItem(
-                  resolvedLibraryItemId,
-                  episodeId: shelfEpisode?.id,
-                ));
-        final tooltip = isEbook
-            ? (isFinished ? 'Read Again' : 'Read')
-            : (isLoadingCurrentItem
-                  ? 'Loading...'
-                  : (isPlayingCurrentItem ? 'Pause' : (isFinished ? 'Replay' : 'Play')));
+    final isLoadingCurrentItem = _isLoadingCurrentItem;
+    final tooltip = widget.isEbook
+        ? (widget.isFinished ? 'Read Again' : 'Read')
+        : (isLoadingCurrentItem
+              ? 'Loading...'
+              : (widget.isPlayingCurrentItem ? 'Pause' : (widget.isFinished ? 'Replay' : 'Play')));
 
-        return YaabsaMediaPlayButton(
-          size: size,
-          tooltip: tooltip,
-          isPlaying: isPlayingCurrentItem,
-          isFinished: isFinished,
-          isLoading: !isEbook && isLoadingCurrentItem,
-          progress: showProgressRing ? progressValue : null,
-          iconOverride: isEbook && !isFinished ? Icons.book : null,
-          onPressed: isEbook || !isLoadingCurrentItem
-              ? () {
-                  if (isEbook) {
-                    _openEbook(context);
-                    return;
-                  }
+    return YaabsaMediaPlayButton(
+      size: LibraryItemOverlayPlayButton.size,
+      tooltip: tooltip,
+      isPlaying: widget.isPlayingCurrentItem,
+      isFinished: widget.isFinished,
+      isLoading: !widget.isEbook && isLoadingCurrentItem,
+      progress: widget.showProgressRing ? widget.progressValue : null,
+      iconOverride: widget.isEbook && !widget.isFinished ? Icons.book : null,
+      onPressed: widget.isEbook || !isLoadingCurrentItem
+          ? () {
+              if (widget.isEbook) {
+                _openEbook(context);
+                return;
+              }
 
-                  _playOrToggle(resolvedPlaybackStateHandler);
-                }
-              : null,
-        );
-      },
+              _playOrToggle(resolvedPlaybackStateHandler);
+            }
+          : null,
     );
   }
 
   void _openEbook(BuildContext context) {
-    final item = libraryItem;
+    final item = widget.libraryItem;
     if (item == null) {
       return;
     }
@@ -137,29 +197,29 @@ class LibraryItemOverlayPlayButton extends ConsumerWidget {
   }
 
   void _playOrToggle(BGAudioHandler playbackHandler) {
-    if (isPlayingCurrentItem) {
+    if (widget.isPlayingCurrentItem) {
       playbackHandler.pause();
       return;
     }
 
-    if (isCurrentItem) {
+    if (widget.isCurrentItem) {
       playbackHandler.play();
       return;
     }
 
-    if (onPlay != null) {
-      onPlay!();
+    if (widget.onPlay != null) {
+      widget.onPlay!();
       return;
     }
 
-    final item = libraryItem;
+    final item = widget.libraryItem;
     if (item == null) {
       return;
     }
 
     if (item.mediaType == 'podcast') {
       final podcastEpisodes = _playablePodcastEpisodes(item);
-      final episodeToPlay = shelfEpisode ?? podcastEpisodes.firstOrNull;
+      final episodeToPlay = widget.shelfEpisode ?? podcastEpisodes.firstOrNull;
       if (episodeToPlay == null) {
         return;
       }

@@ -49,7 +49,7 @@ final class LibraryAuthorsNotifierProvider extends $AsyncNotifierProvider<Librar
   }
 }
 
-String _$libraryAuthorsNotifierHash() => r'068319995b737dc1afc400b009a834e8f6af8756';
+String _$libraryAuthorsNotifierHash() => r'928ee429c5a52e8a0451a0420c34ea79925c91d8';
 
 final class LibraryAuthorsNotifierFamily extends $Family
     with
@@ -158,7 +158,7 @@ final class LibraryAuthorDetailsProvider extends $AsyncNotifierProvider<LibraryA
   }
 }
 
-String _$libraryAuthorDetailsHash() => r'5fc64254e9792d183e2f68a6e3605a6a79767e9d';
+String _$libraryAuthorDetailsHash() => r'237a2c6d7f98ffafd5ae5071715b94e5919e6ecf';
 
 final class LibraryAuthorDetailsFamily extends $Family
     with

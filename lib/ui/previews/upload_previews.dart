@@ -1,7 +1,7 @@
 import 'package:flutter/widget_previews.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/search/search_provider_option.dart';
+import 'package:backend_abs/api/search/search_provider_option.dart';
 import 'package:yaabsa/features/upload/library_upload_panel.dart';
 import 'package:yaabsa/components/app/item/library_item_upload_button.dart';
 import 'package:yaabsa/features/upload/widgets/library_upload_bulk_field.dart';
@@ -14,6 +14,11 @@ import 'package:yaabsa/features/upload/widgets/upload_path_conflict_dialog.dart'
 import 'package:yaabsa/features/upload/library_upload_models.dart';
 import 'package:yaabsa/provider/common/upload_providers.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
+
+import 'package:yaabsa/features/library/tools/server_import.dart';
+import 'package:yaabsa/features/upload/widgets/upload_workspace.dart';
+import 'package:yaabsa/provider/library/folders_provider.dart';
+import 'package:yaabsa/util/l10n.dart';
 
 import 'preview_fixtures.dart';
 import 'preview_theme.dart';
@@ -135,6 +140,7 @@ class UploadWorkspacePreview extends StatelessWidget {
     return ProviderScope(
       overrides: [
         absApiProvider.overrideWithValue(null),
+        serverFoldersProvider.overrideWithValue(null),
         currentUserProvider.overrideWith((ref) => Stream.value(previewAdminUser())),
         uploadMetadataProvidersProvider('book')
             .overrideWith((ref) async => const [SearchProviderOption(value: 'Audible.com', text: 'Audible.com')]),
@@ -332,3 +338,46 @@ void _ignoreUploadAction() {}
 void _ignoreUploadItemChange(UploadItemDraft _) {}
 
 void _ignoreQueuedFileRemoval(int itemId, UploadPickedFile file) {}
+
+@Preview(name: 'Book upload / compact', size: Size(360, 460), wrapper: yaabsaPreviewLight)
+@Preview(name: 'Book upload / wide', size: Size(1080, 420), wrapper: yaabsaPreviewDark)
+Widget bookUploadPreview() => const BookUploadPreview();
+
+class BookUploadPreview extends StatelessWidget {
+  const BookUploadPreview({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const UploadWorkspace(
+          onClose: _ignoreUploadAction,
+          fileActions: LibraryUploadDropZone(
+            supportsDragDrop: false,
+            isDropHovering: false,
+            enabled: true,
+            onChooseFiles: _ignoreUploadAction,
+            serverImport: ServerImportAction(onPressed: _ignoreUploadAction),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: OutlinedButton(
+            onPressed: () async {
+              await showDialog<void>(
+                context: context,
+                builder: (_) => ProviderScope(
+                  overrides: [serverFoldersProvider.overrideWithValue(null)],
+                  child: const ImportRuleDialog(initial: null),
+                ),
+              );
+            },
+            child: Text(context.l10n.toolsRules),
+          ),
+        ),
+      ],
+    );
+  }
+}

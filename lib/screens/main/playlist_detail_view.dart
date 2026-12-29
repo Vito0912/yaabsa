@@ -1,3 +1,5 @@
+import 'package:backend_core/backend_core.dart' show BackendNotFoundException;
+
 import 'dart:async';
 
 import 'package:dio/dio.dart';
@@ -6,10 +8,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:yaabsa/util/l10n.dart';
-import 'package:yaabsa/api/library_items/episode.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/list/playlist.dart';
-import 'package:yaabsa/api/list/playlist_item.dart';
+import 'package:backend_abs/api/library_items/episode.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/list/playlist.dart';
+import 'package:backend_abs/api/list/playlist_item.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/components/app/library/library_grid_layout_builder.dart';
 import 'package:yaabsa/components/common/connection_issue_view.dart';
 import 'package:yaabsa/components/common/list_entity_missing_view.dart';
@@ -47,7 +50,8 @@ class PlaylistDetailView extends HookConsumerWidget {
     }
 
     final api = ref.watch(absApiProvider);
-    if (api == null) {
+    final backend = ref.watch(activeBackendProvider);
+    if (api == null && backend == null) {
       return ConnectionIssueView.offline();
     }
 
@@ -63,7 +67,7 @@ class PlaylistDetailView extends HookConsumerWidget {
         return const Center(child: YaabsaCircularProgressIndicator());
       }
       final error = details.error;
-      final missing = error is DioException && error.response?.statusCode == 404;
+      final missing = error is BackendNotFoundException || (error is DioException && error.response?.statusCode == 404);
       if (details.hasError && !missing) {
         if (!serverReachable) {
           return ConnectionIssueView.offline(
@@ -88,7 +92,9 @@ class PlaylistDetailView extends HookConsumerWidget {
     final playlistItems = resolvedPlaylist.items ?? const <PlaylistItem>[];
     final displayEntries = _playlistDisplayEntries(playlistItems);
     final missingCount = (playlistItems.length - displayEntries.length).clamp(0, playlistItems.length);
-    final canManagePlaylist = _canManagePlaylist(playlist: resolvedPlaylist, currentUserId: currentUserId);
+    final canManagePlaylist =
+        ref.watch(effectiveCapabilitiesProvider).backend.browse.supportsPlaylistManagement &&
+        _canManagePlaylist(playlist: resolvedPlaylist, currentUserId: currentUserId);
     final showShuffleButton =
         currentUserId != null &&
         ref

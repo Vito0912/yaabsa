@@ -1,5 +1,5 @@
-import 'package:yaabsa/api/library/library_settings.dart';
-import 'package:yaabsa/api/search/search_provider_option.dart';
+import 'package:backend_abs/api/library/library_settings.dart';
+import 'package:backend_abs/api/search/search_provider_option.dart';
 import 'package:yaabsa/components/settings/libraries/library_folder_list_editor.dart';
 import 'package:yaabsa/components/settings/libraries/library_metadata_precedence_editor.dart';
 import 'package:yaabsa/ui/components/inputs/expressive_dropdown.dart';

@@ -1,4 +1,4 @@
-import 'package:yaabsa/api/json/value_parsers.dart';
+import 'package:backend_http/backend_http.dart';
 
 class EpubNarrationClip {
   const EpubNarrationClip({

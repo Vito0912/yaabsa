@@ -1,14 +1,17 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:backend_core/backend_core.dart' show ProgressSyncMode;
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:yaabsa/api/me/user.dart';
+import 'package:backend_abs/api/me/user.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/database/settings_manager.dart';
 import 'package:yaabsa/provider/core/server_reachability_provider.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/provider/player/session_provider.dart';
 import 'package:yaabsa/provider/library/smart_download_provider.dart';
+import 'package:yaabsa/util/audio_handler/listening_sync_outbox.dart';
 import 'package:yaabsa/util/logger.dart';
 import 'package:yaabsa/util/audio_handler/listening_session_clock.dart';
 import 'package:yaabsa/util/setting_key.dart';
@@ -378,16 +381,61 @@ class PlaybackSyncService {
           );
     }
 
-    final bool canReachServer = attemptRemoteEvenIfUnreachable || _ref.read(serverReachabilityProvider);
-    return _ref
+    final effectiveCapabilities = _ref.read(effectiveCapabilitiesProvider).backend.playback;
+    final supportsProgressSync = effectiveCapabilities.supportsProgressSync;
+    final bool canReachServer =
+        supportsProgressSync && (attemptRemoteEvenIfUnreachable || _ref.read(serverReachabilityProvider));
+
+    final activeBackend = _ref.read(activeBackendProvider);
+    final listeningSync = activeBackend?.listeningSync;
+    final userId = _ref.read(currentUserProvider).value?.id;
+    var queuedForListeningSync = false;
+
+    if (listeningSync != null &&
+        userId != null &&
+        userId == binding.session.userId &&
+        _ref.read(activeAccountProvider).value?.localAccountId == userId &&
+        effectiveCapabilities.progressSyncMode == ProgressSyncMode.listeningOutbox) {
+      final outbox = ListeningSyncOutbox(_ref.read(appDatabaseProvider));
+      final endedAt = recordedAt ?? DateTime.now();
+      final startedAt = endedAt.subtract(
+        Duration(microseconds: (listenedTime * Duration.microsecondsPerSecond).round()),
+      );
+      final fromPosition = (currentPositionSeconds - listenedTime).clamp(0.0, double.infinity);
+
+      await outbox.enqueueListenEvent(
+        userId: userId,
+        itemId: binding.itemId,
+        fromPositionSeconds: fromPosition,
+        toPositionSeconds: currentPositionSeconds,
+        durationSeconds: binding.session.duration ?? 0,
+        startedAt: startedAt,
+        endedAt: endedAt,
+      );
+
+      queuedForListeningSync = true;
+    }
+
+    final sessionSynced = await _ref
         .read(sessionRepositoryProvider)
         .syncSessionBinding(
           binding,
           currentPositionSeconds,
           listenedTime,
           canReachServer: canReachServer,
+          queuedForListeningSync: queuedForListeningSync,
           recordedAt: recordedAt,
         );
+
+    if (queuedForListeningSync &&
+        canReachServer &&
+        userId != null &&
+        listeningSync != null &&
+        identical(activeBackend, _ref.read(activeBackendProvider))) {
+      final outbox = ListeningSyncOutbox(_ref.read(appDatabaseProvider));
+      return outbox.flush(userId: userId, listeningSync: listeningSync);
+    }
+    return sessionSynced;
   }
 
   Future<bool> syncNow({bool attemptRemoteEvenIfUnreachable = false}) async {

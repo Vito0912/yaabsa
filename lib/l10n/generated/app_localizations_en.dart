@@ -538,7 +538,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shelfContinueReading => 'Continue reading';
 
   @override
-  String get shelfPinned => 'Pinned';
+  String get shelfPinned => 'Favourites';
 
   @override
   String get shelfListenAgain => 'Listen again';
@@ -2256,7 +2256,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusCopied => 'Copied';
 
   @override
+  String get statusServerUnreachable => 'Server unreachable';
+
+  @override
+  String get statusServerReachable => 'Server reachable';
+
+  @override
   String get statusCheckingServer => 'Checking server…';
+
+  @override
+  String serverVersionRequired(String version) {
+    return 'Requires $version';
+  }
 
   @override
   String get statusSigningIn => 'Signing in…';
@@ -2277,10 +2288,97 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authSignInWear => 'Sign in to connect your Wear OS watch';
 
   @override
-  String get authSignInServer => 'Sign in to your Audiobookshelf server';
+  String get authSignInServer => 'Sign in to your server';
 
   @override
-  String get authServerAddressHint => 'https://your-audiobookshelf.example';
+  String authSignInNamedServer(String serverName) {
+    return 'Sign in to your $serverName server';
+  }
+
+  @override
+  String get authServerTypeAuto => 'Auto';
+
+  @override
+  String get pairingDialogTitle => 'Pair a device';
+
+  @override
+  String get pairingTokenExpired => 'Expired';
+
+  @override
+  String get pairingScanInstructions => 'Scan this QR code on the other device to sign in';
+
+  @override
+  String get pairingCopyToken => 'Copy token';
+
+  @override
+  String get pairingTokenCopied => 'Pairing token copied';
+
+  @override
+  String get authPairingCodeTitle => 'Pairing code';
+
+  @override
+  String get authPairingCodeLabel => 'Invite or recovery code';
+
+  @override
+  String get authPairWithCode => 'Pair with code';
+
+  @override
+  String get authScanQr => 'Scan QR';
+
+  @override
+  String get authScanPairingQrTitle => 'Scan pairing QR code';
+
+  @override
+  String authPairingFailed(String error) {
+    return 'Pairing failed: $error';
+  }
+
+  @override
+  String get shelfComingUpInSeries => 'Coming up in your series';
+
+  @override
+  String get bookmarkLabelSectionTitle => 'Label';
+
+  @override
+  String get bookmarkLabelQuote => 'Quote';
+
+  @override
+  String get bookmarkLabelFavourite => 'Favourite';
+
+  @override
+  String get bookmarkLabelRelisten => 'Relisten';
+
+  @override
+  String get bookmarkLabelFunny => 'Funny';
+
+  @override
+  String get bookmarkLabelQuestion => 'Question';
+
+  @override
+  String get bookmarkLabelFellAsleep => 'Fell asleep';
+
+  @override
+  String get navFolders => 'Folders';
+
+  @override
+  String get folderEmpty => 'This folder is empty';
+
+  @override
+  String get folderRoot => 'Root';
+
+  @override
+  String authorStatFinishedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count finished', one: '1 finished');
+    return '$_temp0';
+  }
+
+  @override
+  String authorStatListenedDuration(String duration) {
+    return '$duration listened';
+  }
+
+  @override
+  String get authServerAddressHint => 'https://your-server.example';
 
   @override
   String get authHttpHeadersWarning =>
@@ -3404,10 +3502,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionAddToCollection => 'Add to collection';
 
   @override
-  String get actionPinToShelf => 'Pin to shelf';
+  String get actionPinToShelf => 'Add to favourites';
 
   @override
-  String get actionUnpinFromShelf => 'Unpin from shelf';
+  String get actionUnpinFromShelf => 'Remove from favourites';
 
   @override
   String get actionManagePlaylists => 'Manage playlists';
@@ -3520,7 +3618,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorDeleteDownload => 'Could not delete download';
 
   @override
-  String get errorUpdatePinned => 'Could not update the pinned shelf';
+  String get errorUpdatePinned => 'Could not update favourites';
 
   @override
   String get errorPodcastFeedLoad => 'Could not load podcast feed';
@@ -6830,6 +6928,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorUpdateBackupSettings => 'Could not update backup settings';
 
   @override
+  String get statusBackupRequested => 'Backup requested';
+
+  @override
   String get statusBackupCreated => 'Backup created successfully';
 
   @override
@@ -6860,6 +6961,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String promptRestoreBackup(String date) {
     return 'Restore backup from $date? This replaces the current server database and metadata cache';
   }
+
+  @override
+  String get statusBackupRestoreRequested => 'Restore requested. The server will apply the backup on its next start.';
 
   @override
   String get statusBackupRestoreStarted =>
@@ -7415,6 +7519,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get operationUpdateServerLogLevel => 'Updating the server log level';
 
   @override
+  String get messageServerLogStreamUnavailable => 'Live log streaming is not available on this server';
+
+  @override
   String get fieldSearchLogs => 'Search logs';
 
   @override
@@ -7434,6 +7541,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'info': 'Information',
       'warn': 'Warning',
       'error': 'Error',
+      'fatal': 'Fatal',
       'other': 'Unknown',
     });
     return '$_temp0';
@@ -8822,7 +8930,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String errorUpdatePinnedShelfFailed(String error) {
-    return 'Could not update Pinned: $error';
+    return 'Could not update Favourites: $error';
   }
 
   @override
@@ -9422,14 +9530,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionSetFinished => 'Set finished';
 
   @override
-  String get statusPinnedShelfAdded => 'Added to the pinned shelf';
+  String get statusPinnedShelfAdded => 'Added to favourites';
 
   @override
-  String get statusPinnedShelfRemoved => 'Removed from the pinned shelf';
+  String get statusPinnedShelfRemoved => 'Removed from favourites';
 
   @override
   String errorUndoPinnedShelfChangeFailed(String error) {
-    return 'Could not undo the pinned shelf change: $error';
+    return 'Could not undo the favourites change: $error';
   }
 
   @override
@@ -10532,4 +10640,970 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingPlayerDragOnlySeekingDescription => 'Drag the timeline to change the playback position';
+
+  @override
+  String get workCompanionTitle => 'Companion';
+
+  @override
+  String get workCompanionCharactersTab => 'Characters';
+
+  @override
+  String get workCompanionRecapsTab => 'Recaps';
+
+  @override
+  String get workCompanionEditionsTab => 'Other editions';
+
+  @override
+  String get workCompanionHideSpoilers => 'Hide spoilers';
+
+  @override
+  String get workCompanionShowSpoilers => 'Show spoilers';
+
+  @override
+  String workCompanionRevealChapter(int chapter) {
+    return 'Introduced in chapter $chapter';
+  }
+
+  @override
+  String workCompanionThroughChapter(int chapter) {
+    return 'Through chapter $chapter';
+  }
+
+  @override
+  String get workCompanionInShort => 'In short';
+
+  @override
+  String get workCompanionEnding => 'Ending';
+
+  @override
+  String get workCompanionRevealEnding => 'Reveal ending spoiler';
+
+  @override
+  String get workCompanionPreviousBooks => 'Previous in series';
+
+  @override
+  String get workCompanionCommunityDescription => 'Community summary';
+
+  @override
+  String get workCompanionNoCharacters => 'No character details available';
+
+  @override
+  String get workCompanionNoRecaps => 'No recaps available';
+
+  @override
+  String get itemRatingTitle => 'Your rating';
+
+  @override
+  String get itemRatingNoteLabel => 'Review note';
+
+  @override
+  String get itemRatingClear => 'Clear rating';
+
+  @override
+  String get itemRatingSaved => 'Rating saved';
+
+  @override
+  String get itemRatingCleared => 'Rating cleared';
+
+  @override
+  String get itemFavouriteAdd => 'Add to favourites';
+
+  @override
+  String get itemFavouriteRemove => 'Remove from favourites';
+
+  @override
+  String get shelfFavourites => 'Favourites';
+
+  @override
+  String get playQueueTitle => 'Up next';
+
+  @override
+  String get playQueueEmpty => 'Your up next queue is empty';
+
+  @override
+  String get playQueueAdd => 'Add to up next';
+
+  @override
+  String get playQueueRemove => 'Remove from up next';
+
+  @override
+  String get playQueueAdded => 'Added to up next';
+
+  @override
+  String get nextItemHeading => 'Up next';
+
+  @override
+  String get nextItemInSeries => 'Next in series';
+
+  @override
+  String get nextItemInFolder => 'Next in folder';
+
+  @override
+  String get nextItemOpen => 'Open next';
+
+  @override
+  String get statsListeningGoalTitle => 'Yearly goal';
+
+  @override
+  String statsListeningGoalProgress(int finished, int target, String year) {
+    return '$finished of $target books in $year';
+  }
+
+  @override
+  String get statsListeningGoalSet => 'Set yearly goal';
+
+  @override
+  String get statsListeningGoalEdit => 'Edit goal';
+
+  @override
+  String get statsListeningGoalClear => 'Clear goal';
+
+  @override
+  String get statsListeningGoalFieldLabel => 'Books per year';
+
+  @override
+  String statsListeningGoalEmpty(String year) {
+    return 'Set a book goal for $year';
+  }
+
+  @override
+  String get upcomingReleasesTitle => 'Upcoming releases';
+
+  @override
+  String get upcomingCalendarFeedTitle => 'Calendar feed';
+
+  @override
+  String get upcomingCalendarFeedEnable => 'Create calendar link';
+
+  @override
+  String get upcomingCalendarFeedRevoke => 'Disable calendar link';
+
+  @override
+  String get upcomingCalendarFeedCopied => 'Calendar link copied';
+
+  @override
+  String get upcomingCalendarFeedActive => 'Calendar link active';
+
+  @override
+  String get upcomingReleaseDateUnknown => 'Release date TBA';
+
+  @override
+  String get settingsConnectedDevices => 'Connected devices';
+
+  @override
+  String get connectedDeviceCurrent => 'This device';
+
+  @override
+  String get connectedDeviceRevoke => 'Sign out device';
+
+  @override
+  String connectedDeviceRevokeConfirm(String deviceName) {
+    return 'Sign out $deviceName?';
+  }
+
+  @override
+  String get connectedDeviceRevokeAlsoMembers => 'Also sign out household members on this device';
+
+  @override
+  String get connectedDevicesEmpty => 'No connected devices';
+
+  @override
+  String get settingsAccountTokens => 'Access tokens and recovery';
+
+  @override
+  String get personalApiTokensTitle => 'Personal API keys';
+
+  @override
+  String get personalApiTokenLabelField => 'Key label';
+
+  @override
+  String get personalApiTokenRevoke => 'Revoke key';
+
+  @override
+  String get personalApiTokenCreatedNotice => 'Copy this key now. It will not be shown again.';
+
+  @override
+  String get readerSyncTokensTitle => 'E-reader sync tokens';
+
+  @override
+  String get readerSyncTokenCreate => 'Create e-reader token';
+
+  @override
+  String get readerSyncTokenRevoke => 'Revoke token';
+
+  @override
+  String get readerSyncKosyncUrl => 'KOReader sync URL';
+
+  @override
+  String get readerSyncOpdsUrl => 'OPDS catalog URL';
+
+  @override
+  String get recoveryCodeTitle => 'Recovery code';
+
+  @override
+  String get recoveryCodeGenerate => 'Generate recovery code';
+
+  @override
+  String get recoveryCodeClear => 'Remove recovery code';
+
+  @override
+  String get recoveryCodeCreatedNotice => 'Save this recovery code in a safe place. It will not be shown again.';
+
+  @override
+  String get tokenCopied => 'Copied to clipboard';
+
+  @override
+  String get settingsHousehold => 'Household';
+
+  @override
+  String get householdShareListeningTitle => 'Share what I am listening to';
+
+  @override
+  String get householdShareListeningDesc => 'Other household members who opt in can see your current book';
+
+  @override
+  String get householdListeningNowTitle => 'Listening in your household';
+
+  @override
+  String get householdListeningEmpty => 'No recent household listening activity';
+
+  @override
+  String get householdMembersTitle => 'Household members';
+
+  @override
+  String get householdMemberAdd => 'Add member';
+
+  @override
+  String get householdMemberKindKid => 'Kid';
+
+  @override
+  String get householdMemberKindAdult => 'Adult';
+
+  @override
+  String get householdMemberAccessAll => 'All libraries';
+
+  @override
+  String get householdMemberAccessCollections => 'Shared collections only';
+
+  @override
+  String get householdMemberPairDevice => 'Pair device';
+
+  @override
+  String householdMemberDeleteConfirm(String name) {
+    return 'Remove $name from household?';
+  }
+
+  @override
+  String get bookmarkLabelNone => 'No label';
+
+  @override
+  String get workCommunityContentLicense => 'Community content license';
+
+  @override
+  String get workDescriptionLicense => 'Description license';
+
+  @override
+  String get workMetadataRepository => 'Metadata repository';
+
+  @override
+  String get workExternalLinkTitle => 'Open external link?';
+
+  @override
+  String workExternalLinkWarning(String host) {
+    return 'This link opens $host. yaabsa does not control the content on that site.';
+  }
+
+  @override
+  String get workExternalLinkFailed => 'Could not open the link';
+
+  @override
+  String get workCompanionWholeBookSummary => 'Whole-book summary';
+
+  @override
+  String itemRatingValue(int rating) {
+    return '$rating out of 5';
+  }
+
+  @override
+  String get actionSend => 'Send';
+
+  @override
+  String get actionAlignReadAloud => 'Align read-aloud';
+
+  @override
+  String get actionSendToEreader => 'Send to e-reader';
+
+  @override
+  String get ereaderEmailOptionalLabel => 'E-reader email (optional)';
+
+  @override
+  String get ereaderEmailOptionalHint => 'Leave empty to use server default';
+
+  @override
+  String ereaderSendSuccess(int count) {
+    return 'Sent $count ebook(s) to e-reader';
+  }
+
+  @override
+  String get serverBackupsTitle => 'Server backups';
+
+  @override
+  String get serverBackupsEmpty => 'No backups found';
+
+  @override
+  String get serverBackupsCreate => 'Create backup';
+
+  @override
+  String get serverBackupsRestore => 'Restore backup';
+
+  @override
+  String get serverBackupsDelete => 'Delete backup';
+
+  @override
+  String serverBackupsRestored(String name) {
+    return 'Restored backup $name';
+  }
+
+  @override
+  String get readAloudAlignmentStarted => 'Read-aloud alignment started';
+
+  @override
+  String readAloudAlignmentFailed(String error) {
+    return 'Alignment failed: $error';
+  }
+
+  @override
+  String get dynamicShelvesTitle => 'Custom dynamic shelves';
+
+  @override
+  String get dynamicShelvesEmpty => 'No custom shelves found';
+
+  @override
+  String get dynamicShelvesCreate => 'Create shelf';
+
+  @override
+  String get dynamicShelvesEdit => 'Edit shelf';
+
+  @override
+  String get dynamicShelvesNameLabel => 'Shelf name';
+
+  @override
+  String get dynamicShelvesDescriptionLabel => 'Description (optional)';
+
+  @override
+  String get facetTranslators => 'Translators';
+
+  @override
+  String get facetYears => 'Publication years';
+
+  @override
+  String get facetRatings => 'My ratings';
+
+  @override
+  String get facetFormats => 'Formats';
+
+  @override
+  String get facetIdentifiers => 'Identifier types';
+
+  @override
+  String get facetGrades => 'Alignment grades';
+
+  @override
+  String get facetMissing => 'No value';
+
+  @override
+  String get facetShelves => 'My shelves';
+
+  @override
+  String get facetSave => 'Save as shelf';
+
+  @override
+  String get facetFailure => 'Couldn’t load filters';
+
+  @override
+  String get facetSaveFailure => 'Couldn’t save shelf';
+
+  @override
+  String get facetEbook => 'Ebook';
+
+  @override
+  String get facetAudio => 'Audiobook';
+
+  @override
+  String get facetSynced => 'Readaloud';
+
+  @override
+  String get facetOnlyEbook => 'Ebook only';
+
+  @override
+  String get facetOnlyAudio => 'Audiobook only';
+
+  @override
+  String get facetOnlySynced => 'Readaloud only';
+
+  @override
+  String get facetNoSynced => 'Missing readaloud';
+
+  @override
+  String get facetMissingFiles => 'Missing files';
+
+  @override
+  String get facetNoMedia => 'No media';
+
+  @override
+  String get bookUploadInvalid => 'Use unique file names, supported audio files and at most one EPUB';
+
+  @override
+  String get toolsAdvanced => 'Advanced rules';
+
+  @override
+  String get toolsCondition => 'Condition';
+
+  @override
+  String get toolsGroup => 'Group';
+
+  @override
+  String get toolsAll => 'Match all';
+
+  @override
+  String get toolsAny => 'Match any';
+
+  @override
+  String get toolsNot => 'Exclude';
+
+  @override
+  String get toolsPreview => 'Preview';
+
+  @override
+  String get toolsMatches => 'Matches';
+
+  @override
+  String get toolsLimit => 'Book limit';
+
+  @override
+  String get toolsDescending => 'Descending';
+
+  @override
+  String get toolsField => 'Field';
+
+  @override
+  String get toolsComparison => 'Comparison';
+
+  @override
+  String get toolsValue => 'Value';
+
+  @override
+  String get toolsUpper => 'Upper bound';
+
+  @override
+  String get toolsInvalid => 'Check the values and try again';
+
+  @override
+  String get toolsUnsupported => 'This shelf uses rules that cannot be edited here';
+
+  @override
+  String get toolsAllAssets => 'All formats';
+
+  @override
+  String get toolsIcon => 'Icon name';
+
+  @override
+  String get toolsColor => 'Color (hex)';
+
+  @override
+  String get toolsOverall => 'Overall rating';
+
+  @override
+  String get toolsAxes => 'Rating dimensions';
+
+  @override
+  String get toolsAverage => 'Average';
+
+  @override
+  String get toolsAxis => 'Dimension';
+
+  @override
+  String get toolsOff => 'Unrated';
+
+  @override
+  String get toolsSelect => 'Select values';
+
+  @override
+  String get toolsLines => 'One value per line';
+
+  @override
+  String get toolsDate => 'Date (YYYY-MM-DD)';
+
+  @override
+  String get toolsFailed => 'Operation failed';
+
+  @override
+  String get toolsReport => 'Alignment report';
+
+  @override
+  String get toolsNoReport => 'No alignment report available';
+
+  @override
+  String get toolsPrevious => 'Previous report';
+
+  @override
+  String get toolsUnmatched => 'Unmatched sentences';
+
+  @override
+  String get toolsMissingTracks => 'Unaligned tracks';
+
+  @override
+  String get toolsScore => 'Score';
+
+  @override
+  String get toolsMetadata => 'Edit book metadata';
+
+  @override
+  String get toolsServer => 'Server operations';
+
+  @override
+  String get toolsImports => 'Import from server';
+
+  @override
+  String get toolsPaths => 'Absolute file paths, one per line';
+
+  @override
+  String get toolsMode => 'Import mode';
+
+  @override
+  String get toolsReference => 'Reference in place';
+
+  @override
+  String get toolsCopy => 'Copy into library';
+
+  @override
+  String get toolsMove => 'Move into library';
+
+  @override
+  String get toolsHardlink => 'Create hard links';
+
+  @override
+  String get toolsWatch => 'Watch folder';
+
+  @override
+  String get toolsIgnore => 'Ignore folder';
+
+  @override
+  String get toolsRules => 'Automatic import rules';
+
+  @override
+  String get toolsPath => 'Server folder';
+
+  @override
+  String get toolsConfirm => 'Confirm changes';
+
+  @override
+  String get toolsMoveWarning =>
+      'Moving files removes them from their original location. Other applications may lose access.';
+
+  @override
+  String get toolsEpub => 'EPUB 2 conversion';
+
+  @override
+  String get toolsReplace => 'Replace original file';
+
+  @override
+  String get toolsSkip => 'Skip conversion';
+
+  @override
+  String get toolsBackup => 'Back up and convert';
+
+  @override
+  String get toolsAlongside => 'Convert alongside original';
+
+  @override
+  String get toolsJobs => 'Processing jobs';
+
+  @override
+  String get toolsPause => 'Pause';
+
+  @override
+  String get toolsEmpty => 'Is empty';
+
+  @override
+  String get toolsUploaded => 'Book imported';
+
+  @override
+  String get toolsVerifying => 'Verifying files…';
+
+  @override
+  String get toolsReorder => 'Move up';
+
+  @override
+  String get toolsApplyHelp => 'Changes apply to matching books when the shelf is opened.';
+
+  @override
+  String get toolsTitle => 'Title';
+
+  @override
+  String get toolsSubtitle => 'Subtitle';
+
+  @override
+  String get toolsDescription => 'Description';
+
+  @override
+  String get toolsLanguage => 'Language';
+
+  @override
+  String get toolsReview => 'Review';
+
+  @override
+  String get toolsPageCount => 'Pages';
+
+  @override
+  String get toolsDuration => 'Duration (seconds)';
+
+  @override
+  String get toolsPublicationDate => 'Publication date';
+
+  @override
+  String get toolsReleaseDate => 'Release date';
+
+  @override
+  String get toolsAdded => 'Date added';
+
+  @override
+  String get toolsModified => 'Last modified';
+
+  @override
+  String get toolsFileSize => 'Size (bytes)';
+
+  @override
+  String get toolsFormat => 'Format';
+
+  @override
+  String get toolsTags => 'Tags';
+
+  @override
+  String get toolsCollections => 'Collections';
+
+  @override
+  String get toolsSeries => 'Series';
+
+  @override
+  String get toolsSeriesPosition => 'Series position';
+
+  @override
+  String get toolsAuthor => 'Author';
+
+  @override
+  String get toolsNarrator => 'Narrator';
+
+  @override
+  String get toolsTranslator => 'Translator';
+
+  @override
+  String get toolsIdentifiers => 'Identifier';
+
+  @override
+  String get toolsStatus => 'Status';
+
+  @override
+  String get toolsRating => 'Rating';
+
+  @override
+  String get toolsProgress => 'Progress (0–1)';
+
+  @override
+  String get toolsLastRead => 'Last read';
+
+  @override
+  String get toolsAlignmentGrade => 'Alignment grade';
+
+  @override
+  String get toolsConfidence => 'Confidence (%)';
+
+  @override
+  String get toolsSentenceCoverage => 'Sentence coverage (%)';
+
+  @override
+  String get toolsAudioCoverage => 'Audio coverage (%)';
+
+  @override
+  String get toolsAlignedAt => 'Alignment date';
+
+  @override
+  String get toolsEquals => 'Is';
+
+  @override
+  String get toolsDiffers => 'Is not';
+
+  @override
+  String get toolsContains => 'Contains';
+
+  @override
+  String get toolsExcludesText => 'Does not contain';
+
+  @override
+  String get toolsStartsWith => 'Starts with';
+
+  @override
+  String get toolsEndsWith => 'Ends with';
+
+  @override
+  String get toolsGreater => 'Greater than';
+
+  @override
+  String get toolsAtLeast => 'At least';
+
+  @override
+  String get toolsLess => 'Less than';
+
+  @override
+  String get toolsAtMost => 'At most';
+
+  @override
+  String get toolsBetween => 'Between';
+
+  @override
+  String get toolsBefore => 'Before';
+
+  @override
+  String get toolsAfter => 'After';
+
+  @override
+  String get toolsIncludes => 'Includes any';
+
+  @override
+  String get toolsIncludesAll => 'Includes all';
+
+  @override
+  String get toolsExcludes => 'Excludes';
+
+  @override
+  String get toolsPresent => 'Has a value';
+
+  @override
+  String get toolsAnyOf => 'Is any of';
+
+  @override
+  String get toolsNoneOf => 'Is none of';
+
+  @override
+  String get toolsScan => 'Scan library';
+
+  @override
+  String get toolsStopScan => 'Cancel library scan';
+
+  @override
+  String get toolsLogs => 'Server log level';
+
+  @override
+  String get toolsNoEntries => 'No entries';
+
+  @override
+  String get toolsQueued => 'Queued';
+
+  @override
+  String get toolsRunning => 'Running';
+
+  @override
+  String get toolsDone => 'Completed';
+
+  @override
+  String get toolsPaused => 'Paused';
+
+  @override
+  String get toolsError => 'Failed';
+
+  @override
+  String get toolsCanceled => 'Canceled';
+
+  @override
+  String get toolsManual => 'Manually added books';
+
+  @override
+  String get toolsConfirmRule => 'This rule can affect all files in this folder and its subfolders.';
+
+  @override
+  String get toolsClearRules => 'Remove filter rules';
+
+  @override
+  String get toolsKeep => 'Keep server default';
+
+  @override
+  String get fieldReadingStatus => 'Reading status';
+
+  @override
+  String get fieldNewReadingStatus => 'New status name';
+
+  @override
+  String get actionCreateReadingStatus => 'Create status';
+
+  @override
+  String get statusNoStatusesAvailable => 'No reading statuses available';
+
+  @override
+  String get operationLoadReadingStatuses => 'Loading reading statuses';
+
+  @override
+  String get operationUpdateReadingStatus => 'Updating reading status';
+
+  @override
+  String get operationCreateReadingStatus => 'Creating reading status';
+
+  @override
+  String get statsInProgress => 'In progress';
+
+  @override
+  String get statsFinishedThisYear => 'Finished this year';
+
+  @override
+  String get statusNoStatsAvailable => 'No statistics available';
+
+  @override
+  String get operationLoadLibraryStats => 'Loading library statistics';
+
+  @override
+  String get serverInvitesTitle => 'Invites';
+
+  @override
+  String get serverStorageImageCache => 'Image cache';
+
+  @override
+  String get serverStorageStaleUploads => 'Stale uploads';
+
+  @override
+  String get serverPathAnchor => 'Anchor path';
+
+  @override
+  String get serverPathDataDir => 'Current data directory';
+
+  @override
+  String get serverPathRewriteFrom => 'From path';
+
+  @override
+  String get serverPathRewriteTo => 'To path';
+
+  @override
+  String get accountRatingsEmpty => 'No ratings yet';
+
+  @override
+  String get actionMergeItems => 'Merge items';
+
+  @override
+  String headingMergeItems(int count) {
+    return 'Merge $count items';
+  }
+
+  @override
+  String get statusItemsMerged => 'Items merged';
+
+  @override
+  String get toolsBatchTranscode => 'Transcode all books';
+
+  @override
+  String toolsBatchTranscodeResult(int enqueued, int skipped) {
+    return 'Enqueued: $enqueued · Skipped: $skipped';
+  }
+
+  @override
+  String get bookAlignment => 'Read-aloud alignment';
+
+  @override
+  String get alignmentDecisions => 'Review alignment decisions';
+
+  @override
+  String get copyBookInternal => 'Copy to internal storage';
+
+  @override
+  String get upgradeBookEpub => 'Upgrade to EPUB 3';
+
+  @override
+  String get bookTranscoded => 'Transcoded audio';
+
+  @override
+  String get bookFileMissing => 'File unavailable';
+
+  @override
+  String get cancelBookAlignment => 'Cancel alignment';
+
+  @override
+  String get layoutServerHome => 'Server home and navigation';
+
+  @override
+  String get layoutStart => 'Getting started';
+
+  @override
+  String get layoutHero => 'Featured books';
+
+  @override
+  String get layoutStats => 'Reading statistics';
+
+  @override
+  String get layoutReading => 'Currently reading';
+
+  @override
+  String get layoutAdd => 'Add section button';
+
+  @override
+  String get settingMobileNavigationDrawer => 'Side menu navigation on mobile';
+
+  @override
+  String get settingMobileNavigationDrawerDescription =>
+      'Use a side menu with custom shelves instead of the bottom navigation bar';
+
+  @override
+  String get actionMoveUp => 'Move up';
+
+  @override
+  String get actionMoveDown => 'Move down';
+
+  @override
+  String get settingExternalCompanionMode => 'Companion metadata (AudioSilo Meta)';
+
+  @override
+  String get settingExternalCompanionModeOff => 'Off';
+
+  @override
+  String get settingExternalCompanionModeOnDetailOpen => 'Load on detail open';
+
+  @override
+  String get settingExternalCompanionModeOnExpand => 'Load when expanded';
+
+  @override
+  String get settingExternalCompanionBaseUrl => 'Companion metadata server URL';
+
+  @override
+  String get settingExternalCompanionBaseUrlDescription => 'Use a custom audiosilo-meta mirror URL';
+
+  @override
+  String get externalCompanionInvalidUrl => 'Enter a valid http or https URL';
+
+  @override
+  String get workCompanionSearchTitle => 'Match companion metadata';
+
+  @override
+  String get workCompanionChangeMatch => 'Change companion match';
+
+  @override
+  String get workCompanionNotThisBook => 'Not this book';
+
+  @override
+  String get workCompanionDismissedMessage => 'Companion match dismissed for this book';
+
+  @override
+  String get workCompanionNoMatchFound => 'No companion metadata found for this book';
+
+  @override
+  String get workCompanionSearchManually => 'Search manually';
+
+  @override
+  String get workCompanionSearchNoResults => 'No matching works found';
+
+  @override
+  String get workCompanionSearchError => 'Could not search companion metadata';
+
+  @override
+  String get settingExternalCompanionPrivacyTitle => 'Enable companion metadata?';
+
+  @override
+  String settingExternalCompanionPrivacyMessage(String host) {
+    return 'When enabled, yaabsa sends book titles and identifiers to $host. The provider of $host could track your activity and see which books you have depending on when and what books you open.';
+  }
 }

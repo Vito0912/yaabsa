@@ -103,6 +103,8 @@ class WearMainActivity : AudioServiceActivity() {
                         request.credentials = mapOf(
                             "serverUrl" to serverUrl,
                             "accessToken" to accessToken,
+                            "backendType" to json.optString("backendType").ifBlank { null },
+                            "isApiKey" to json.optBoolean("isApiKey", false),
                             "refreshToken" to json.optString("refreshToken").ifEmpty { null },
                             "headers" to headers,
                         )

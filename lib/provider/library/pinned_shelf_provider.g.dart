@@ -41,7 +41,7 @@ final class PinnedShelfControllerProvider
   }
 }
 
-String _$pinnedShelfControllerHash() => r'bd85df5b135372defaf87d9c105911783f335951';
+String _$pinnedShelfControllerHash() => r'54cc1ed2522397442f0e75eb6718325edd536141';
 
 abstract class _$PinnedShelfController extends $Notifier<Map<String, List<PinnedShelfEntry>>> {
   Map<String, List<PinnedShelfEntry>> build();
@@ -117,7 +117,7 @@ final class PinnedShelfContainsProvider extends $FunctionalProvider<bool, bool, 
   }
 }
 
-String _$pinnedShelfContainsHash() => r'c45abf8aa75f7794f7058545df7171892d32527b';
+String _$pinnedShelfContainsHash() => r'27e774ab01bdb8c292457b0bc22be0fc18e02dcc';
 
 final class PinnedShelfContainsFamily extends $Family
     with $FunctionalFamilyOverride<bool, ({String libraryId, String itemId, String? episodeId})> {
@@ -183,7 +183,7 @@ final class PinnedShelfItemsProvider
   }
 }
 
-String _$pinnedShelfItemsHash() => r'11140f1747ab9583f7108f348daeb06cd1c7a401';
+String _$pinnedShelfItemsHash() => r'950094232fe44c140258a46c2f14865e6d48cc49';
 
 final class PinnedShelfItemsFamily extends $Family with $FunctionalFamilyOverride<FutureOr<List<LibraryItem>>, String> {
   PinnedShelfItemsFamily._()

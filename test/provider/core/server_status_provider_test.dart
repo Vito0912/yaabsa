@@ -1,10 +1,14 @@
 import 'dart:async';
 
+import 'package:backend_core/backend_core.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yaabsa/api/library_items/playback_session.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/library_items/playback_session.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
+import 'package:yaabsa/backend/account_record.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
+import 'package:yaabsa/backend/effective_capabilities.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/provider/core/server_reachability_provider.dart';
 import 'package:yaabsa/provider/core/server_status_provider.dart';
@@ -104,11 +108,31 @@ void main() {
     ));
   }
   final sessions = _Sessions(db, user.id);
-  final container = ProviderContainer(overrides: [
-    appDatabaseProvider.overrideWithValue(db),
-    absApiProvider.overrideWithValue(ABSApi(dio: Dio(), user: user)),
-    sessionRepositoryProvider.overrideWithValue(sessions),
-  ]);
+  final account = LocalAccountRecord.fromStoredUser(user: user, rawBackendType: BackendTypeId.abs.value);
+  const capabilities = EffectiveCapabilities(
+    backend: BackendCapabilities(
+      playback: PlaybackCapabilities(supportsProgressSync: true, supportsBookmarks: true),
+    ),
+    permissions: AccountPermissions(),
+    device: AppDeviceCapabilities(
+      isWeb: false,
+      supportsCamera: false,
+      supportsCast: false,
+      supportsCustomDownloadLocation: false,
+      supportsShakeActions: false,
+    ),
+    isSignedIn: true,
+  );
+  final container = ProviderContainer(
+    overrides: [
+      appDatabaseProvider.overrideWithValue(db),
+      activeAccountProvider.overrideWith((ref) async => account),
+      effectiveCapabilitiesProvider.overrideWithValue(capabilities),
+      activeBackendProvider.overrideWithValue(null),
+      absApiProvider.overrideWithValue(ABSApi(dio: Dio(), user: user)),
+      sessionRepositoryProvider.overrideWithValue(sessions),
+    ],
+  );
   addTearDown(container.dispose);
   return (container, db, sessions);
 }

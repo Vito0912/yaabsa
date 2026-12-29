@@ -71,6 +71,12 @@ class AppSystemSettingDefs {
     defaultValue: 'system',
   );
 
+  static const mobileNavigationDrawer = SettingDefinition<bool>(
+    key: SettingKeys.mobileNavigationDrawer,
+    scope: SettingScope.app,
+    defaultValue: false,
+  );
+
   static const caching = SettingDefinition<bool>(key: SettingKeys.caching, scope: SettingScope.app, defaultValue: true);
 
   static const boostLoading = SettingDefinition<bool>(

@@ -30,8 +30,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('New Yaabsa release'), findsOneWidget);
-    expect(find.text('Version 1.12.0 is available. You are using 1.11.0.'), findsOneWidget);
+    expect(find.text('New yaabsa release'), findsOneWidget);
+    expect(find.text('Version 1.12.0 is available. You are using 1.11.0'), findsOneWidget);
     expect(find.text('View release'), findsOneWidget);
     expect(find.text('Later'), findsOneWidget);
     expect(find.text('Install'), findsNothing);
@@ -42,6 +42,6 @@ void main() {
     await tester.pumpAndSettle();
     await resultFuture;
 
-    expect(find.text('New Yaabsa release'), findsNothing);
+    expect(find.text('New yaabsa release'), findsNothing);
   });
 }

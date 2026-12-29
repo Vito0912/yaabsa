@@ -1,20 +1,23 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:backend_core/backend_core.dart';
 import 'package:crypto/crypto.dart';
-import 'package:dio/dio.dart';
-import 'package:yaabsa/api/library/library.dart';
-import 'package:yaabsa/api/me/user.dart';
+import 'package:backend_abs/api/library/library.dart';
+import 'package:backend_abs/api/me/user.dart';
+import 'package:yaabsa/backend/backend_model_adapters.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/provider/core/server_reachability_provider.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/util/logger.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'library_provider.g.dart';
 
-final Map<String, Library> _selectedLibraryCacheByUserId = {};
-final Map<String, List<Library>> _userLibrariesCacheByUserId = {};
+final Map<String, MediaLibrary> _selectedLibraryCacheByUserId = {};
+final Map<String, List<MediaLibrary>> _userLibrariesCacheByUserId = {};
 final Set<String> _selectedLibrarySnapshotHydratedUserIds = <String>{};
 
 const String _selectedLibrarySnapshotSettingKey = 'selectedLibrarySnapshot';
@@ -51,7 +54,7 @@ Stream<String?> userLibrariesOrder(Ref ref, String userId) {
 }
 
 @riverpod
-Future<List<Library>> userLibraries(Ref ref) async {
+Future<List<MediaLibrary>> userLibraries(Ref ref) async {
   final userId = ref.watch(currentUserProvider).value?.id;
   final order = userId == null ? null : ref.watch(userLibrariesOrderProvider(userId)).value;
   final libraries = await ref.watch(cachedUserLibrariesProvider.future);
@@ -65,42 +68,41 @@ class CachedUserLibraries extends _$CachedUserLibraries {
   bool get hasVerifiedCatalog => _hasVerifiedCatalog;
 
   @override
-  Future<List<Library>?> build() async {
+  Future<List<MediaLibrary>?> build() async {
     _hasVerifiedCatalog = false;
     final requestRef = ref;
+    final activeUserId = ref.watch(activeUserIdProvider).value;
     final userId = ref.watch(currentUserProvider).value?.id;
-    final api = ref.watch(absApiProvider);
+    final backend = ref.watch(activeBackendProvider);
     ref.listen<bool>(serverReachabilityProvider, (previous, next) {
       if (previous == false && next) {
         Future.microtask(ref.invalidateSelf);
       }
     });
 
-    if (userId == null) {
+    if (userId == null || (activeUserId != null && activeUserId != userId)) {
       return null;
     }
 
-    if (api != null) {
+    if (backend != null) {
       try {
-        final response = await api.getLibraryApi().getLibraries(extra: const {'cacheFallbackOnNetworkErrorOnly': true});
+        final libraries = await backend.libraries.listLibraries();
         if (!requestRef.mounted) {
           return null;
         }
 
-        final libraries = response.data?.libraries;
-        if (libraries != null) {
-          final snapshot = List<Library>.unmodifiable(libraries);
-          _hasVerifiedCatalog = response.extra['yaabsaFromCache'] != true;
-          _userLibrariesCacheByUserId[userId] = snapshot;
-          return snapshot;
-        }
+        final snapshot = List<MediaLibrary>.unmodifiable(libraries);
+        _hasVerifiedCatalog = ref.read(serverReachabilityProvider);
+        _userLibrariesCacheByUserId[userId] = snapshot;
+        return snapshot;
       } catch (error, stack) {
-        logger('Error fetching libraries: $error\n$stack', tag: 'UserLibrariesProvider');
         if (!requestRef.mounted) {
           return null;
         }
 
-        if (error is DioException && error.response?.statusCode == 403) {
+        logger('Error fetching libraries: $error\n$stack', tag: 'UserLibrariesProvider');
+
+        if (error is BackendException && error.statusCode == 403) {
           _hasVerifiedCatalog = true;
           _userLibrariesCacheByUserId.remove(userId);
           return const [];
@@ -111,12 +113,12 @@ class CachedUserLibraries extends _$CachedUserLibraries {
     return _userLibrariesCacheByUserId[userId];
   }
 
-  bool acceptVerified({required String userId, required List<Library> libraries}) {
+  bool acceptVerified({required String userId, required List<MediaLibrary> libraries}) {
     if (!ref.mounted || ref.read(currentUserProvider).value?.id != userId) {
       return false;
     }
 
-    final snapshot = List<Library>.unmodifiable(libraries);
+    final snapshot = List<MediaLibrary>.unmodifiable(libraries);
     _hasVerifiedCatalog = true;
     _userLibrariesCacheByUserId[userId] = snapshot;
     state = AsyncData(snapshot);
@@ -124,7 +126,7 @@ class CachedUserLibraries extends _$CachedUserLibraries {
   }
 }
 
-List<Library> orderUserLibraries(List<Library> libraries, String? customOrderRaw) {
+List<MediaLibrary> orderUserLibraries(List<MediaLibrary> libraries, String? customOrderRaw) {
   if (customOrderRaw == null || customOrderRaw.trim().isEmpty || libraries.isEmpty) {
     return libraries;
   }
@@ -132,14 +134,14 @@ List<Library> orderUserLibraries(List<Library> libraries, String? customOrderRaw
   try {
     final order = jsonDecode(customOrderRaw) as List<dynamic>;
     final remaining = {for (final library in libraries) library.id: library};
-    final ordered = <Library>[];
+    final ordered = <MediaLibrary>[];
     for (final id in order) {
       final library = remaining.remove(id.toString());
       if (library != null) {
         ordered.add(library);
       }
     }
-    return List<Library>.unmodifiable([...ordered, ...remaining.values]);
+    return List<MediaLibrary>.unmodifiable([...ordered, ...remaining.values]);
   } catch (e, s) {
     logger('Error applying custom library order: $e\n$s', tag: 'UserLibrariesProvider', level: InfoLevel.warning);
     return libraries;
@@ -151,8 +153,7 @@ class SelectedLibraryId extends _$SelectedLibraryId {
   @override
   Stream<String?> build() {
     final db = ref.watch(appDatabaseProvider);
-    final userId = ref.watch(currentUserProvider).value?.id;
-    final librariesAsync = ref.watch(userLibrariesProvider);
+    final userId = ref.watch(currentUserProvider.select((user) => user.value?.id));
 
     if (userId == null) {
       _selectedLibraryCacheByUserId.clear();
@@ -167,20 +168,21 @@ class SelectedLibraryId extends _$SelectedLibraryId {
 
     final stream = db.watchUserSetting(userId, 'selectedLibraryId').map((e) => e?.value);
 
-    if (librariesAsync.hasValue && !librariesAsync.isLoading) {
-      final libraries = librariesAsync.value ?? const <Library>[];
-      unawaited(
-        Future<void>(() async {
-          await _ensureSelectionForLibraries(userId: userId, libraries: libraries);
-        }),
-      );
-    }
+    final selectionZone = Zone.current;
+    ref.listen<AsyncValue<List<MediaLibrary>?>>(userLibrariesProvider, (previous, next) {
+      if (next.hasValue && !next.isLoading) {
+        final libraries = next.value ?? const <MediaLibrary>[];
+        selectionZone.scheduleMicrotask(() {
+          unawaited(_ensureSelectionForLibraries(userId: userId, libraries: libraries));
+        });
+      }
+    }, fireImmediately: true);
 
     logger('SelectedLibraryIdProvider: Watching selected library ID for user $userId.', tag: 'SelectedLibraryId');
     return stream;
   }
 
-  Future<void> _ensureSelectionForLibraries({required String userId, required List<Library> libraries}) async {
+  Future<void> _ensureSelectionForLibraries({required String userId, required List<MediaLibrary> libraries}) async {
     if (!ref.mounted) {
       return;
     }
@@ -249,7 +251,8 @@ class SelectedLibraryId extends _$SelectedLibraryId {
         return;
       }
 
-      final library = Library.fromJson(Map<String, dynamic>.from(decoded));
+      final json = Map<String, dynamic>.from(decoded);
+      final library = restoreLibrarySnapshot(json);
       if (!ref.mounted || ref.read(currentUserProvider).value?.id != userId) {
         return;
       }
@@ -268,7 +271,7 @@ class SelectedLibraryId extends _$SelectedLibraryId {
     }
   }
 
-  Future<void> _persistSelectedLibrarySnapshot({required String userId, required Library library}) async {
+  Future<void> _persistSelectedLibrarySnapshot({required String userId, required MediaLibrary library}) async {
     final db = ref.read(appDatabaseProvider);
     final encodedSnapshot = jsonEncode(library.toJson());
 
@@ -288,7 +291,7 @@ class SelectedLibraryId extends _$SelectedLibraryId {
     }
   }
 
-  Future<bool> selectFromShortcut(String userId, Library library, bool Function() isCurrent) async {
+  Future<bool> selectFromShortcut(String userId, MediaLibrary library, bool Function() isCurrent) async {
     final db = ref.read(appDatabaseProvider);
     final retired = Object();
     try {
@@ -330,7 +333,7 @@ class SelectedLibraryId extends _$SelectedLibraryId {
     );
     await db.setUserSetting(userId, 'selectedLibraryId', libraryId);
 
-    final libraries = ref.read(userLibrariesProvider).value ?? const <Library>[];
+    final libraries = ref.read(userLibrariesProvider).value ?? const <MediaLibrary>[];
     for (final library in libraries) {
       if (library.id == libraryId) {
         _selectedLibraryCacheByUserId[userId] = library;
@@ -342,7 +345,7 @@ class SelectedLibraryId extends _$SelectedLibraryId {
 }
 
 @Riverpod(keepAlive: true)
-Library? selectedLibrary(Ref ref) {
+MediaLibrary? selectedLibrary(Ref ref) {
   final activeUserId = ref.watch(currentUserProvider).value?.id;
   if (activeUserId == null) {
     _selectedLibraryCacheByUserId.clear();
@@ -427,4 +430,13 @@ Library? selectedLibrary(Ref ref) {
     );
     return null;
   }
+}
+
+@riverpod
+Library? selectedAbsLibrary(Ref ref) {
+  if (ref.watch(absApiProvider) == null) {
+    return null;
+  }
+
+  return ref.watch(selectedLibraryProvider)?.toLegacyLibrary();
 }

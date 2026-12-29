@@ -185,6 +185,7 @@ extension BGAudioHandlerCasting on BGAudioHandler {
       position: position,
       autoPlay: autoPlay,
       api: _ref.read(absApiProvider),
+      backend: _ref.read(activeBackendProvider),
       headers: currentRequestHeaders,
       supportedMimeTypes: await casting.supportedMimeTypes(device),
       castDeviceId: '${device.protocol.name}:${device.id}',

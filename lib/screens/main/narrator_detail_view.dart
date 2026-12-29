@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:yaabsa/api/library/request/library_filter.dart';
+import 'package:backend_abs/api/library/request/library_filter.dart';
 import 'package:yaabsa/screens/main/library_view.dart';
 
 class NarratorDetailView extends StatelessWidget {

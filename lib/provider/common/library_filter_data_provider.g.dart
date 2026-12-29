@@ -56,7 +56,7 @@ final class LibraryFilterDataProvider
   }
 }
 
-String _$libraryFilterDataHash() => r'58c73ce05b2275aa63a8486bd22301ddf5096a1f';
+String _$libraryFilterDataHash() => r'3a1b5dd1db16e30b90510e2bbbd69acaf56e562b';
 
 final class LibraryFilterDataFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<LibraryFilterData?>, String> {

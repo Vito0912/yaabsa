@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:yaabsa/features/library/tools/server_admin_tools.dart';
 import 'package:yaabsa/features/settings/model/setting_definition.dart';
 import 'package:yaabsa/features/settings/model/settings_availability.dart';
 import 'package:yaabsa/features/settings/model/settings_spec.dart';
@@ -17,7 +18,15 @@ import 'package:yaabsa/screens/settings/admin_server_sessions_settings.dart';
 import 'package:yaabsa/screens/settings/admin_server_users_settings.dart';
 
 SettingsAvailability _adminServerAvailability(SettingsContext ctx) {
-  if (ctx.isAaos || !ctx.isAdminUser) {
+  if (ctx.isAaos || !ctx.capabilities.canOpenServerAdmin) {
+    return const SettingsAvailability.hidden();
+  }
+
+  return const SettingsAvailability.available();
+}
+
+SettingsAvailability _adminServerHubAvailability(SettingsContext ctx) {
+  if (ctx.isAaos || !ctx.capabilities.hasAnyAdminServerSettings) {
     return const SettingsAvailability.hidden();
   }
 
@@ -43,6 +52,13 @@ List<SettingsPageSpec> buildAdminServerSettingsPages() {
       title: (ctx) => ctx.l10n.navServerConfiguration,
       customPageBuilder: (context, {focusEntryId}) => const AdminServerConfigurationSettings(),
       metaId: 'admin_configuration_meta',
+      availability: (ctx) {
+        if (ctx.isAaos || !ctx.capabilities.canOpenServerConfiguration) {
+          return const SettingsAvailability.hidden();
+        }
+
+        return const SettingsAvailability.available();
+      },
       keywords: (l10n) => <String>[
         l10n.headingAdminServerSettings,
         l10n.navServerConfiguration,
@@ -81,6 +97,13 @@ List<SettingsPageSpec> buildAdminServerSettingsPages() {
       title: (ctx) => ctx.l10n.settingsCategoryLogs,
       customPageBuilder: (context, {focusEntryId}) => const AdminServerLogsSettings(),
       metaId: 'admin_logs_meta',
+      availability: (ctx) {
+        if (ctx.isAaos || !ctx.capabilities.canOpenServerLogs) {
+          return const SettingsAvailability.hidden();
+        }
+
+        return const SettingsAvailability.available();
+      },
       keywords: (l10n) => <String>[
         l10n.headingAdminServerSettings,
         l10n.settingsCategoryLogs,
@@ -98,6 +121,13 @@ List<SettingsPageSpec> buildAdminServerSettingsPages() {
       title: (ctx) => ctx.l10n.navBackups,
       customPageBuilder: (context, {focusEntryId}) => const AdminServerBackupsSettings(),
       metaId: 'admin_backups_meta',
+      availability: (ctx) {
+        if (ctx.isAaos || !ctx.capabilities.canOpenServerBackups) {
+          return const SettingsAvailability.hidden();
+        }
+
+        return const SettingsAvailability.available();
+      },
       keywords: (l10n) => <String>[
         l10n.headingAdminServerSettings,
         l10n.navBackups,
@@ -115,6 +145,13 @@ List<SettingsPageSpec> buildAdminServerSettingsPages() {
       title: (ctx) => ctx.l10n.labelUsers,
       customPageBuilder: (context, {focusEntryId}) => const AdminServerUsersSettings(),
       metaId: 'admin_users_meta',
+      availability: (ctx) {
+        if (ctx.isAaos || !ctx.capabilities.canOpenServerUsers) {
+          return const SettingsAvailability.hidden();
+        }
+
+        return const SettingsAvailability.available();
+      },
       keywords: (l10n) => <String>[
         l10n.headingAdminServerSettings,
         l10n.labelUsers,
@@ -264,7 +301,7 @@ SettingsPageSpec _buildAdminServerHubPage() {
     subtitle: (ctx) => ctx.l10n.settingsAdminServerDescription(_managedServerLabel(ctx)),
     requiresSignIn: true,
     registerRoute: true,
-    availability: _adminServerAvailability,
+    availability: _adminServerHubAvailability,
     searchableMetadata: [
       SettingsSearchMetadata(
         id: 'admin_server_meta',
@@ -293,6 +330,9 @@ SettingsPageSpec _buildAdminServerHubPage() {
             icon: Icons.settings_outlined,
             targetRoute: SettingsRoutes.adminServerConfiguration,
             targetPageId: 'server.admin.configuration',
+            availability: (ctx) => !ctx.isAaos && ctx.capabilities.canOpenServerConfiguration
+                ? const SettingsAvailability.available()
+                : const SettingsAvailability.hidden(),
           ),
           SettingsNavEntry(
             id: 'admin_libraries_nav',
@@ -300,6 +340,7 @@ SettingsPageSpec _buildAdminServerHubPage() {
             icon: Icons.library_add_outlined,
             targetRoute: SettingsRoutes.adminServerLibraries,
             targetPageId: 'server.admin.libraries',
+            availability: _adminServerAvailability,
           ),
           SettingsNavEntry(
             id: 'admin_logs_nav',
@@ -307,6 +348,9 @@ SettingsPageSpec _buildAdminServerHubPage() {
             icon: Icons.receipt_long_outlined,
             targetRoute: SettingsRoutes.adminServerLogs,
             targetPageId: 'server.admin.logs',
+            availability: (ctx) => !ctx.isAaos && ctx.capabilities.canOpenServerLogs
+                ? const SettingsAvailability.available()
+                : const SettingsAvailability.hidden(),
           ),
           SettingsNavEntry(
             id: 'admin_backups_nav',
@@ -314,6 +358,9 @@ SettingsPageSpec _buildAdminServerHubPage() {
             icon: Icons.backup_table_outlined,
             targetRoute: SettingsRoutes.adminServerBackups,
             targetPageId: 'server.admin.backups',
+            availability: (ctx) => !ctx.isAaos && ctx.capabilities.canOpenServerBackups
+                ? const SettingsAvailability.available()
+                : const SettingsAvailability.hidden(),
           ),
           SettingsNavEntry(
             id: 'admin_users_nav',
@@ -321,6 +368,9 @@ SettingsPageSpec _buildAdminServerHubPage() {
             icon: Icons.group_outlined,
             targetRoute: SettingsRoutes.adminServerUsers,
             targetPageId: 'server.admin.users',
+            availability: (ctx) => !ctx.isAaos && ctx.capabilities.canOpenServerUsers
+                ? const SettingsAvailability.available()
+                : const SettingsAvailability.hidden(),
           ),
           SettingsNavEntry(
             id: 'admin_api_keys_nav',
@@ -328,6 +378,7 @@ SettingsPageSpec _buildAdminServerHubPage() {
             icon: Icons.key_outlined,
             targetRoute: SettingsRoutes.adminServerApiKeys,
             targetPageId: 'server.admin.api_keys',
+            availability: _adminServerAvailability,
           ),
           SettingsNavEntry(
             id: 'admin_sessions_nav',
@@ -335,6 +386,7 @@ SettingsPageSpec _buildAdminServerHubPage() {
             icon: Icons.query_stats_rounded,
             targetRoute: SettingsRoutes.adminServerSessions,
             targetPageId: 'server.admin.sessions',
+            availability: _adminServerAvailability,
           ),
           SettingsNavEntry(
             id: 'admin_rss_feeds_nav',
@@ -342,6 +394,7 @@ SettingsPageSpec _buildAdminServerHubPage() {
             icon: Icons.rss_feed_rounded,
             targetRoute: SettingsRoutes.adminServerRssFeeds,
             targetPageId: 'server.admin.rss_feeds',
+            availability: _adminServerAvailability,
           ),
           SettingsNavEntry(
             id: 'admin_email_nav',
@@ -349,6 +402,7 @@ SettingsPageSpec _buildAdminServerHubPage() {
             icon: Icons.alternate_email_rounded,
             targetRoute: SettingsRoutes.adminServerEmail,
             targetPageId: 'server.admin.email',
+            availability: _adminServerAvailability,
           ),
           SettingsNavEntry(
             id: 'admin_authentication_nav',
@@ -356,6 +410,7 @@ SettingsPageSpec _buildAdminServerHubPage() {
             icon: Icons.verified_user_outlined,
             targetRoute: SettingsRoutes.adminServerAuthentication,
             targetPageId: 'server.admin.authentication',
+            availability: _adminServerAvailability,
           ),
           SettingsNavEntry(
             id: 'admin_item_metadata_utils_nav',
@@ -363,6 +418,7 @@ SettingsPageSpec _buildAdminServerHubPage() {
             icon: Icons.category_outlined,
             targetRoute: SettingsRoutes.adminItemMetadataUtils,
             targetPageId: 'server.admin.item_metadata_utils',
+            availability: _adminServerAvailability,
           ),
           SettingsNavEntry(
             id: 'admin_library_stats_nav',
@@ -370,6 +426,24 @@ SettingsPageSpec _buildAdminServerHubPage() {
             icon: Icons.insert_chart_outlined_rounded,
             targetRoute: SettingsRoutes.adminServerLibraryStats,
             targetPageId: 'server.admin.library_stats',
+            availability: _adminServerAvailability,
+          ),
+        ],
+      ),
+      SettingsSectionSpec(
+        id: 'server.admin.tools',
+        title: (ctx) => ctx.l10n.settingsCategoryTools,
+        availability: (ctx) => !ctx.isAaos && ctx.capabilities.hasServerAdminTools
+            ? const SettingsAvailability.available()
+            : const SettingsAvailability.hidden(),
+        entries: [
+          SettingsCustomEntry(
+            id: 'admin_server_tools',
+            title: (ctx) => ctx.l10n.headingAdminServerSettings,
+            availability: (ctx) => !ctx.isAaos && ctx.capabilities.hasServerAdminTools
+                ? const SettingsAvailability.available()
+                : const SettingsAvailability.hidden(),
+            builder: (context, ref, settingsContext) => const ServerAdminTools(),
           ),
         ],
       ),
@@ -385,6 +459,7 @@ SettingsPageSpec _buildAdminSubpage({
   required Widget Function(BuildContext context, {String? focusEntryId}) customPageBuilder,
   required String metaId,
   required SettingsKeywordsBuilder keywords,
+  SettingsAvailabilityRule? availability,
 }) {
   return SettingsPageSpec(
     id: id,
@@ -395,7 +470,7 @@ SettingsPageSpec _buildAdminSubpage({
     title: title,
     requiresSignIn: true,
     registerRoute: true,
-    availability: _adminServerAvailability,
+    availability: availability ?? _adminServerAvailability,
     customPageBuilder: customPageBuilder,
     searchableMetadata: [
       SettingsSearchMetadata(

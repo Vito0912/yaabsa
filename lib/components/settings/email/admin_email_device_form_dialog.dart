@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/admin/admin_email_settings.dart';
-import 'package:yaabsa/api/admin/session_user_summary.dart';
+import 'package:backend_abs/api/admin/admin_email_settings.dart';
+import 'package:backend_abs/api/admin/session_user_summary.dart';
 import 'package:yaabsa/ui/components/inputs/expressive_dropdown.dart';
 import 'package:yaabsa/ui/components/inputs/styled_form_fields.dart';
 import 'package:yaabsa/components/settings/email/admin_email_device_availability.dart';

@@ -1,13 +1,17 @@
 import 'dart:async';
 
+import 'package:backend_core/backend_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/me/user.dart';
+import 'package:backend_abs/api/me/user.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
+import 'package:yaabsa/backend/backend_registry.dart';
+import 'package:yaabsa/components/app/sign_out_confirmation_dialog.dart';
+import 'package:yaabsa/components/common/backend_brand_icon.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/provider/core/user_scope_invalidation.dart';
 import 'package:yaabsa/ui/components/buttons/action_icon_button.dart';
-import 'package:yaabsa/util/auth/account_removal.dart';
 import 'package:yaabsa/util/l10n.dart';
 import 'package:yaabsa/util/logger.dart';
 
@@ -16,6 +20,7 @@ Future<void> showManageAccountsSheet({
   required WidgetRef ref,
   required User? currentUser,
   required List<User> otherUsers,
+  Map<String, String> backendTypesByUserId = const <String, String>{},
 }) async {
   await showModalBottomSheet<void>(
     context: context,
@@ -35,6 +40,7 @@ Future<void> showManageAccountsSheet({
             ref: ref,
             currentUser: currentUser,
             otherUsers: otherUsers,
+            backendTypesByUserId: backendTypesByUserId,
           );
         },
       );
@@ -50,6 +56,7 @@ class _ManageAccountsSheetContent extends StatelessWidget {
     required this.ref,
     required this.currentUser,
     required this.otherUsers,
+    required this.backendTypesByUserId,
   });
 
   final BuildContext parentContext;
@@ -58,25 +65,18 @@ class _ManageAccountsSheetContent extends StatelessWidget {
   final WidgetRef ref;
   final User? currentUser;
   final List<User> otherUsers;
+  final Map<String, String> backendTypesByUserId;
+
+  BackendDescriptor? _descriptorFor(String userId) {
+    final rawType = backendTypesByUserId[userId] ?? BackendTypeId.abs.value;
+    return ref.read(backendRegistryProvider).descriptorFor(BackendTypeId(rawType));
+  }
 
   Future<void> _deleteUser(User user) async {
     final db = ref.read(appDatabaseProvider);
 
     try {
-      final wasActiveUser = await removeStoredAccount(db: db, user: user);
-
-      if (wasActiveUser) {
-        final remainingUsers = await db.getAllStoredUsers();
-        if (remainingUsers.isNotEmpty) {
-          await db.setActiveUserId(remainingUsers.first.id);
-        } else {
-          await db.clearActiveUserId();
-        }
-      }
-
-      ref.invalidate(allStoredUsersProvider);
-      ref.invalidate(currentUserProvider);
-      invalidateUserScopedProviders(ref);
+      await removeAccountAndUpdateActiveUser(db: db, ref: ref, user: user);
 
       if (!parentContext.mounted) {
         return;
@@ -153,33 +153,13 @@ class _ManageAccountsSheetContent extends StatelessWidget {
     );
   }
 
-  void _showSignOutConfirmation(User user) {
-    showDialog<void>(
-      context: parentContext,
-      builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: Text(parentContext.l10n.actionSignOut),
-          content: Text(parentContext.l10n.settingsSignOutPrompt(user.username)),
-          actions: <Widget>[
-            TextButton(
-              child: Text(parentContext.l10n.actionCancel),
-              onPressed: () => Navigator.of(dialogContext).pop(),
-            ),
-            TextButton(
-              child: Text(
-                parentContext.l10n.actionSignOut,
-                style: TextStyle(color: Theme.of(parentContext).colorScheme.error),
-              ),
-              onPressed: () async {
-                Navigator.of(dialogContext).pop();
-                await _deleteUser(user);
-              },
-            ),
-          ],
-        );
-      },
-    );
+  Future<void> _showSignOutConfirmation(User user) async {
+    final confirmed = await showSignOutConfirmationDialog(context: parentContext, user: user);
+    if (!confirmed) {
+      return;
+    }
+
+    await _deleteUser(user);
   }
 
   @override
@@ -187,6 +167,10 @@ class _ManageAccountsSheetContent extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final activeUser = currentUser;
+
+    final allUsers = <User>[?activeUser, ...otherUsers];
+    final showBackendIcons =
+        allUsers.map((user) => backendTypesByUserId[user.id] ?? BackendTypeId.abs.value).toSet().length >= 2;
 
     return Container(
       decoration: BoxDecoration(
@@ -217,7 +201,21 @@ class _ManageAccountsSheetContent extends StatelessWidget {
                         child: Text(activeUser.username.substring(0, 1).toUpperCase()),
                       ),
                       title: Text(activeUser.username),
-                      subtitle: Text(activeUser.server?.url ?? context.l10n.errorConnectionUnavailable),
+                      subtitle: Row(
+                        children: [
+                          if (showBackendIcons) ...[
+                            BackendBrandIcon(descriptor: _descriptorFor(activeUser.id), size: 16, showTooltip: true),
+                            const SizedBox(width: 6),
+                          ],
+                          Expanded(
+                            child: Text(
+                              activeUser.server?.url ?? context.l10n.errorConnectionUnavailable,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
                       trailing: IconButton(
                         icon: Icon(Icons.logout_rounded, color: colorScheme.error),
                         tooltip: context.l10n.actionSignOut,
@@ -249,7 +247,21 @@ class _ManageAccountsSheetContent extends StatelessWidget {
                         child: Text(user.username.substring(0, 1).toUpperCase()),
                       ),
                       title: Text(user.username),
-                      subtitle: Text(user.server?.url ?? context.l10n.errorConnectionUnavailable),
+                      subtitle: Row(
+                        children: [
+                          if (showBackendIcons) ...[
+                            BackendBrandIcon(descriptor: _descriptorFor(user.id), size: 16, showTooltip: true),
+                            const SizedBox(width: 6),
+                          ],
+                          Expanded(
+                            child: Text(
+                              user.server?.url ?? context.l10n.errorConnectionUnavailable,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [

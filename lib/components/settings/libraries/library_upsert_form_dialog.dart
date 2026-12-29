@@ -1,11 +1,13 @@
+import 'package:yaabsa/provider/library/folders_provider.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library/library.dart';
-import 'package:yaabsa/api/library/library_settings.dart';
-import 'package:yaabsa/api/library/request/library_folder_payload.dart';
-import 'package:yaabsa/api/search/search_provider_option.dart';
+import 'package:backend_abs/api/library/library.dart';
+import 'package:backend_abs/api/library/library_settings.dart';
+import 'package:backend_abs/api/library/request/library_folder_payload.dart';
+import 'package:backend_abs/api/search/search_provider_option.dart';
 import 'package:yaabsa/components/app/item/editor/library_item_editor_shell.dart';
 import 'package:yaabsa/components/common/filesystem_directory_picker_dialog.dart';
 import 'package:yaabsa/components/settings/libraries/library_upsert_form_controller.dart';
@@ -124,7 +126,7 @@ class _LibraryUpsertFormDialogState extends ConsumerState<_LibraryUpsertFormDial
         return LibraryUpsertGeneralSection(
           controller: _controller,
           providerOptionsAsync: providerOptionsAsync,
-          onBrowseFolderPressed: _browseForFolder,
+          onBrowseFolderPressed: ref.watch(serverFoldersProvider) == null ? null : _browseForFolder,
         );
       case LibraryUpsertSection.scanner:
         return LibraryUpsertScannerSection(controller: _controller);

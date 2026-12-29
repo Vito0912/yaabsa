@@ -3,8 +3,12 @@ part of 'reader.dart';
 extension _ReaderAnnotationSync on _ReaderState {
   Future<void> _syncAnnotations({required bool isEpubMode, bool showFeedback = true}) async {
     final localizations = context.l10n;
-    final ABSApi? api = ref.read(absApiProvider);
-    if (api == null) {
+    final canSyncAnnotations = ref
+        .read(effectiveCapabilitiesProvider)
+        .featureGate(BackendFeature.readerAnnotationsSync)
+        .isAllowed;
+    final annotationsService = ref.read(activeBackendProvider)?.readerAnnotations;
+    if (!canSyncAnnotations || annotationsService == null) {
       if (showFeedback) {
         _showSnackBar(localizations.errorConnectionUnavailable);
       }
@@ -18,8 +22,6 @@ extension _ReaderAnnotationSync on _ReaderState {
     _annotationSyncInFlight = true;
 
     try {
-      await _fetchLatestBookmarks();
-
       final List<InternalAnnotation> annotations;
       if (isEpubMode) {
         annotations = _epubAnnotations.map((a) {
@@ -38,14 +40,27 @@ extension _ReaderAnnotationSync on _ReaderState {
         annotations = [..._pdfBookmarks, ..._pdfAnnotations.map((annotation) => annotation.toInternalAnnotation())];
       }
 
-      final payload = annotations.map(_annotationToCompactJson).toList(growable: false);
+      final payload = annotations
+          .map((annotation) {
+            final ReaderAnnotationType? mappedType = switch (annotation.type) {
+              AnnotationType.highlight => ReaderAnnotationType.highlight,
+              AnnotationType.underline => ReaderAnnotationType.underline,
+              AnnotationType.bookmark => ReaderAnnotationType.bookmark,
+              null => null,
+            };
+            return ReaderAnnotation(
+              cfi: annotation.cfi,
+              text: annotation.text,
+              color: annotation.color,
+              opacity: annotation.opacity,
+              thickness: annotation.thickness,
+              type: mappedType,
+            );
+          })
+          .toList(growable: false);
 
-      await api.getMeApi().createBookmark(
-        widget.itemId,
-        createBookmarkRequest: CreateBookmarkRequest(time: -1, title: jsonEncode(payload)),
-      );
+      await annotationsService.saveAnnotations(widget.itemId, payload);
 
-      await _fetchLatestBookmarks();
       if (showFeedback) {
         _showSnackBar(localizations.readerAnnotationsSynced);
       }
@@ -65,17 +80,21 @@ extension _ReaderAnnotationSync on _ReaderState {
 
   Future<bool> _loadAnnotationsFromApi({required bool isEpubMode, bool showFeedback = true}) async {
     final localizations = context.l10n;
-    final ABSApi? api = ref.read(absApiProvider);
-    if (api == null) {
+    final canSyncAnnotations = ref
+        .read(effectiveCapabilitiesProvider)
+        .featureGate(BackendFeature.readerAnnotationsSync)
+        .isAllowed;
+    final annotationsService = ref.read(activeBackendProvider)?.readerAnnotations;
+    if (!canSyncAnnotations || annotationsService == null) {
       if (showFeedback) {
         _showSnackBar(localizations.errorConnectionUnavailable);
       }
       return false;
     }
 
-    final List<Bookmark> bookmarks;
+    final List<ReaderAnnotation> remoteAnnotations;
     try {
-      bookmarks = await _fetchLatestBookmarks();
+      remoteAnnotations = await annotationsService.fetchAnnotations(widget.itemId);
     } catch (e) {
       if (showFeedback) {
         _showSnackBar(localizations.errorAnnotationsLoadFailed);
@@ -83,50 +102,31 @@ extension _ReaderAnnotationSync on _ReaderState {
       return false;
     }
 
-    final annotationBookmarks = bookmarks
-        .where((bookmark) => bookmark.libraryItemId == widget.itemId && bookmark.time == -1)
-        .toList(growable: false);
-    if (annotationBookmarks.isEmpty) {
+    if (remoteAnnotations.isEmpty) {
       if (showFeedback) {
         _showSnackBar(localizations.statusNoAnnotations);
       }
       return true;
     }
 
-    Bookmark bookmark = annotationBookmarks.first;
-    for (final candidate in annotationBookmarks.skip(1)) {
-      if (candidate.createdAt > bookmark.createdAt) {
-        bookmark = candidate;
-      }
-    }
-
-    final dynamic decodedPayload;
-    try {
-      decodedPayload = jsonDecode(bookmark.title);
-    } catch (e) {
-      if (showFeedback) {
-        _showSnackBar(localizations.errorStoredAnnotationsInvalid);
-      }
-      return true;
-    }
-
-    if (decodedPayload is! List) {
-      if (showFeedback) {
-        _showSnackBar(localizations.errorStoredAnnotationsInvalid);
-      }
-      return true;
-    }
-
-    final annotations = <InternalAnnotation>[];
-    for (final value in decodedPayload) {
-      if (value is! Map) {
-        continue;
-      }
-
-      try {
-        annotations.add(InternalAnnotation.fromJson(Map<String, dynamic>.from(value)));
-      } catch (_) {}
-    }
+    final annotations = remoteAnnotations
+        .map((annotation) {
+          final AnnotationType? mappedType = switch (annotation.type) {
+            ReaderAnnotationType.highlight => AnnotationType.highlight,
+            ReaderAnnotationType.underline => AnnotationType.underline,
+            ReaderAnnotationType.bookmark => AnnotationType.bookmark,
+            null => null,
+          };
+          return InternalAnnotation(
+            cfi: annotation.cfi,
+            text: annotation.text,
+            color: annotation.color,
+            opacity: annotation.opacity,
+            thickness: annotation.thickness,
+            type: mappedType,
+          );
+        })
+        .toList(growable: false);
 
     if (annotations.isEmpty) {
       if (showFeedback) {

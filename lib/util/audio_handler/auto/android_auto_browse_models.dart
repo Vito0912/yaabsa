@@ -1,7 +1,7 @@
 import 'package:audio_service/audio_service.dart';
-import 'package:yaabsa/api/library/library.dart';
-import 'package:yaabsa/api/library_items/episode.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library/library.dart';
+import 'package:backend_abs/api/library_items/episode.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
 import 'package:yaabsa/util/l10n.dart';
 
 const String androidAutoContinueNodeId = 'aa/continue';

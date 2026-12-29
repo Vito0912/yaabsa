@@ -29,6 +29,7 @@ abstract class DownloadTaskMetadata with _$DownloadTaskMetadata {
     @Default('manual') String acquisitionOrigin,
     @Default(<String>[]) List<String> smartProfileIds,
     int? estimatedBytes,
+    String? backendType,
   }) = _DownloadTaskMetadata;
 
   factory DownloadTaskMetadata.fromJson(Map<String, dynamic> json) => _$DownloadTaskMetadataFromJson(json);

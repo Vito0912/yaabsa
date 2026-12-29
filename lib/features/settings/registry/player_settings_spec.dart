@@ -225,6 +225,13 @@ SettingsPageSpec _buildPlayerStartupBackgroundPage() {
             description: (ctx) => ctx.l10n.settingKeepWebSocketActiveInBackgroundDescription,
             keywords: (l10n) => <String>['websocket', 'socket', 'background', 'sync'],
             definition: AppSettingDefs.keepWebsocketConnectionInBackground,
+            availability: (ctx) {
+              if (!ctx.capabilities.backend.realtime.isSupported) {
+                return const SettingsAvailability.hidden();
+              }
+
+              return const SettingsAvailability.available();
+            },
           ),
         ],
       ),

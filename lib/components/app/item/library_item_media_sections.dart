@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library_items/audio_file.dart';
-import 'package:yaabsa/api/library_items/chapter.dart';
-import 'package:yaabsa/api/library_items/ebook_file.dart';
-import 'package:yaabsa/api/library_items/library_file.dart';
+import 'package:backend_abs/api/library_items/audio_file.dart';
+import 'package:backend_abs/api/library_items/chapter.dart';
+import 'package:backend_abs/api/library_items/ebook_file.dart';
+import 'package:backend_abs/api/library_items/library_file.dart';
 import 'package:yaabsa/components/app/item/item_media_file_section.dart';
 import 'package:yaabsa/components/common/expressive_expandable_card.dart';
 import 'package:yaabsa/util/item_formatters.dart';
@@ -51,7 +51,7 @@ class _ChapterTableHeader extends StatelessWidget {
         ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant, letterSpacing: 0.4);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 2),
       child: Row(
         children: [
           Expanded(child: Text(localizations.fieldChapter, style: style)),
@@ -73,22 +73,40 @@ class LibraryItemMediaSections extends StatelessWidget {
   const LibraryItemMediaSections({
     super.key,
     required this.itemId,
+    this.fileActions,
     required this.chapters,
     required this.audioFiles,
     required this.ebookFile,
     required this.libraryFiles,
     required this.onChapterTap,
+    this.hasEbook = false,
+    this.canUseEbooks = false,
+    this.onOpenEbook,
   });
 
   final String itemId;
+  final Widget? fileActions;
   final List<Chapter> chapters;
   final List<AudioFile> audioFiles;
   final EbookFile? ebookFile;
   final List<LibraryFile> libraryFiles;
   final void Function(Chapter chapter) onChapterTap;
+  final bool hasEbook;
+  final bool canUseEbooks;
+  final VoidCallback? onOpenEbook;
 
   @override
   Widget build(BuildContext context) {
+    final sections = buildSections(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (index, section) in sections.indexed) ...[if (index > 0) const SizedBox(height: 12), section],
+      ],
+    );
+  }
+
+  List<Widget> buildSections(BuildContext context) {
     final localizations = context.l10n;
     final ebookFiles = <String, LibraryFile>{
       for (final file in libraryFiles)
@@ -121,55 +139,61 @@ class LibraryItemMediaSections extends StatelessWidget {
             ),
     ];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (chapters.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          ExpressiveExpandableCard(
-            initiallyExpanded: false,
-            title: localizations.itemSectionTitleWithCount(localizations.navChapters, chapters.length),
-            children: [
-              const _ChapterTableHeader(),
-              ...chapters.map(
-                (chapter) => ItemChapterRow(
-                  title: chapter.title,
-                  start: Duration(seconds: chapter.start.round()),
-                  duration: chapterDuration(chapter.start, chapter.end),
-                  onTap: () => onChapterTap(chapter),
-                ),
+    return _buildSectionsFromResolved(
+      localizations: localizations,
+      ebookFiles: ebookFiles,
+      audioLibraryFiles: audioLibraryFiles,
+    );
+  }
+
+  List<Widget> _buildSectionsFromResolved({
+    required AppLocalizations localizations,
+    required Map<String, LibraryFile> ebookFiles,
+    required List<LibraryFile> audioLibraryFiles,
+  }) {
+    return <Widget>[
+      if (chapters.isNotEmpty)
+        ExpressiveExpandableCard(
+          initiallyExpanded: false,
+          title: localizations.itemSectionTitleWithCount(localizations.navChapters, chapters.length),
+          children: [
+            const _ChapterTableHeader(),
+            ...chapters.map(
+              (chapter) => ItemChapterRow(
+                title: chapter.title,
+                start: Duration(seconds: chapter.start.round()),
+                duration: chapterDuration(chapter.start, chapter.end),
+                onTap: () => onChapterTap(chapter),
               ),
-            ],
-          ),
-        ],
-        if (audioFiles.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          ItemMediaFileSection(
-            itemId: itemId,
-            title: localizations.itemSectionTitleWithCount(localizations.fieldAudioFiles, audioFiles.length),
-            files: audioLibraryFiles,
-            audioFiles: audioFiles,
-          ),
-        ],
-        if (ebookFiles.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          ItemMediaFileSection(
-            itemId: itemId,
-            title: localizations.itemSectionTitleWithCount(localizations.fieldEbookFiles, ebookFiles.length),
-            files: ebookFiles.values.toList(growable: false),
-            primaryFileIno: ebookFile?.ino,
-          ),
-        ],
-        const SizedBox(height: 8),
+            ),
+          ],
+        ),
+      if (audioFiles.isNotEmpty)
         ItemMediaFileSection(
           itemId: itemId,
-          title: localizations.itemSectionTitleWithCount(localizations.fieldLibraryFiles, libraryFiles.length),
-          allowUpload: true,
-          files: libraryFiles,
+          title: localizations.itemSectionTitleWithCount(localizations.fieldAudioFiles, audioFiles.length),
+          files: audioLibraryFiles,
           audioFiles: audioFiles,
-          primaryFileIno: ebookFile?.ino,
         ),
-      ],
-    );
+      if (ebookFiles.isNotEmpty)
+        ItemMediaFileSection(
+          itemId: itemId,
+          title: localizations.itemSectionTitleWithCount(localizations.fieldEbookFiles, ebookFiles.length),
+          files: ebookFiles.values.toList(growable: false),
+          primaryFileIno: ebookFile?.ino,
+          onRead: canUseEbooks ? onOpenEbook : null,
+        ),
+      ItemMediaFileSection(
+        itemId: itemId,
+        fileActions: fileActions,
+        title: fileActions != null
+            ? localizations.fieldLibraryFiles
+            : localizations.itemSectionTitleWithCount(localizations.fieldLibraryFiles, libraryFiles.length),
+        allowUpload: fileActions == null,
+        files: libraryFiles,
+        audioFiles: audioFiles,
+        primaryFileIno: ebookFile?.ino,
+      ),
+    ];
   }
 }

@@ -1,12 +1,12 @@
 import 'dart:math' as math;
 
-import 'package:yaabsa/api/library/request/library_filter.dart';
-import 'package:yaabsa/api/library/request/library_items_request.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/library_items/request/batch_update_library_item_request.dart';
-import 'package:yaabsa/api/library_items/request/update_library_item_media_request.dart';
-import 'package:yaabsa/api/library_items/series.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/library/request/library_filter.dart';
+import 'package:backend_abs/api/library/request/library_items_request.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/request/batch_update_library_item_request.dart';
+import 'package:backend_abs/api/library_items/request/update_library_item_media_request.dart';
+import 'package:backend_abs/api/library_items/series.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
 
 const int _renameSeriesPageSize = 200;
 const int _renameSeriesBatchSize = 200;

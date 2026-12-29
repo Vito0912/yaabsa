@@ -1005,6 +1005,25 @@ class $StoredUsersTable extends StoredUsers with TableInfo<$StoredUsersTable, St
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _backendTypeMeta = const VerificationMeta('backendType');
+  @override
+  late final GeneratedColumn<String> backendType = GeneratedColumn<String>(
+    'backend_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('abs'),
+  );
+  static const VerificationMeta _remoteUserIdMeta = const VerificationMeta('remoteUserId');
+  @override
+  late final GeneratedColumn<String> remoteUserId = GeneratedColumn<String>(
+    'remote_user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _userDataJsonMeta = const VerificationMeta('userDataJson');
   @override
   late final GeneratedColumn<String> userDataJson = GeneratedColumn<String>(
@@ -1015,7 +1034,7 @@ class $StoredUsersTable extends StoredUsers with TableInfo<$StoredUsersTable, St
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, userDataJson];
+  List<GeneratedColumn> get $columns => [id, backendType, remoteUserId, userDataJson];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1029,6 +1048,12 @@ class $StoredUsersTable extends StoredUsers with TableInfo<$StoredUsersTable, St
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
       context.missing(_idMeta);
+    }
+    if (data.containsKey('backend_type')) {
+      context.handle(_backendTypeMeta, backendType.isAcceptableOrUnknown(data['backend_type']!, _backendTypeMeta));
+    }
+    if (data.containsKey('remote_user_id')) {
+      context.handle(_remoteUserIdMeta, remoteUserId.isAcceptableOrUnknown(data['remote_user_id']!, _remoteUserIdMeta));
     }
     if (data.containsKey('user_data_json')) {
       context.handle(_userDataJsonMeta, userDataJson.isAcceptableOrUnknown(data['user_data_json']!, _userDataJsonMeta));
@@ -1045,6 +1070,8 @@ class $StoredUsersTable extends StoredUsers with TableInfo<$StoredUsersTable, St
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return StoredUserEntry(
       id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      backendType: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}backend_type'])!,
+      remoteUserId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}remote_user_id']),
       userDataJson: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}user_data_json'])!,
     );
   }
@@ -1057,24 +1084,37 @@ class $StoredUsersTable extends StoredUsers with TableInfo<$StoredUsersTable, St
 
 class StoredUserEntry extends DataClass implements Insertable<StoredUserEntry> {
   final String id;
+  final String backendType;
+  final String? remoteUserId;
   final String userDataJson;
-  const StoredUserEntry({required this.id, required this.userDataJson});
+  const StoredUserEntry({required this.id, required this.backendType, this.remoteUserId, required this.userDataJson});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
+    map['backend_type'] = Variable<String>(backendType);
+    if (!nullToAbsent || remoteUserId != null) {
+      map['remote_user_id'] = Variable<String>(remoteUserId);
+    }
     map['user_data_json'] = Variable<String>(userDataJson);
     return map;
   }
 
   StoredUsersCompanion toCompanion(bool nullToAbsent) {
-    return StoredUsersCompanion(id: Value(id), userDataJson: Value(userDataJson));
+    return StoredUsersCompanion(
+      id: Value(id),
+      backendType: Value(backendType),
+      remoteUserId: remoteUserId == null && nullToAbsent ? const Value.absent() : Value(remoteUserId),
+      userDataJson: Value(userDataJson),
+    );
   }
 
   factory StoredUserEntry.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return StoredUserEntry(
       id: serializer.fromJson<String>(json['id']),
+      backendType: serializer.fromJson<String>(json['backendType']),
+      remoteUserId: serializer.fromJson<String?>(json['remoteUserId']),
       userDataJson: serializer.fromJson<String>(json['userDataJson']),
     );
   }
@@ -1083,15 +1123,28 @@ class StoredUserEntry extends DataClass implements Insertable<StoredUserEntry> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
+      'backendType': serializer.toJson<String>(backendType),
+      'remoteUserId': serializer.toJson<String?>(remoteUserId),
       'userDataJson': serializer.toJson<String>(userDataJson),
     };
   }
 
-  StoredUserEntry copyWith({String? id, String? userDataJson}) =>
-      StoredUserEntry(id: id ?? this.id, userDataJson: userDataJson ?? this.userDataJson);
+  StoredUserEntry copyWith({
+    String? id,
+    String? backendType,
+    Value<String?> remoteUserId = const Value.absent(),
+    String? userDataJson,
+  }) => StoredUserEntry(
+    id: id ?? this.id,
+    backendType: backendType ?? this.backendType,
+    remoteUserId: remoteUserId.present ? remoteUserId.value : this.remoteUserId,
+    userDataJson: userDataJson ?? this.userDataJson,
+  );
   StoredUserEntry copyWithCompanion(StoredUsersCompanion data) {
     return StoredUserEntry(
       id: data.id.present ? data.id.value : this.id,
+      backendType: data.backendType.present ? data.backendType.value : this.backendType,
+      remoteUserId: data.remoteUserId.present ? data.remoteUserId.value : this.remoteUserId,
       userDataJson: data.userDataJson.present ? data.userDataJson.value : this.userDataJson,
     );
   }
@@ -1100,46 +1153,73 @@ class StoredUserEntry extends DataClass implements Insertable<StoredUserEntry> {
   String toString() {
     return (StringBuffer('StoredUserEntry(')
           ..write('id: $id, ')
+          ..write('backendType: $backendType, ')
+          ..write('remoteUserId: $remoteUserId, ')
           ..write('userDataJson: $userDataJson')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, userDataJson);
+  int get hashCode => Object.hash(id, backendType, remoteUserId, userDataJson);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is StoredUserEntry && other.id == this.id && other.userDataJson == this.userDataJson);
+      (other is StoredUserEntry &&
+          other.id == this.id &&
+          other.backendType == this.backendType &&
+          other.remoteUserId == this.remoteUserId &&
+          other.userDataJson == this.userDataJson);
 }
 
 class StoredUsersCompanion extends UpdateCompanion<StoredUserEntry> {
   final Value<String> id;
+  final Value<String> backendType;
+  final Value<String?> remoteUserId;
   final Value<String> userDataJson;
   final Value<int> rowid;
   const StoredUsersCompanion({
     this.id = const Value.absent(),
+    this.backendType = const Value.absent(),
+    this.remoteUserId = const Value.absent(),
     this.userDataJson = const Value.absent(),
     this.rowid = const Value.absent(),
   });
-  StoredUsersCompanion.insert({required String id, required String userDataJson, this.rowid = const Value.absent()})
-    : id = Value(id),
-      userDataJson = Value(userDataJson);
+  StoredUsersCompanion.insert({
+    required String id,
+    this.backendType = const Value.absent(),
+    this.remoteUserId = const Value.absent(),
+    required String userDataJson,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       userDataJson = Value(userDataJson);
   static Insertable<StoredUserEntry> custom({
     Expression<String>? id,
+    Expression<String>? backendType,
+    Expression<String>? remoteUserId,
     Expression<String>? userDataJson,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (backendType != null) 'backend_type': backendType,
+      if (remoteUserId != null) 'remote_user_id': remoteUserId,
       if (userDataJson != null) 'user_data_json': userDataJson,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
-  StoredUsersCompanion copyWith({Value<String>? id, Value<String>? userDataJson, Value<int>? rowid}) {
+  StoredUsersCompanion copyWith({
+    Value<String>? id,
+    Value<String>? backendType,
+    Value<String?>? remoteUserId,
+    Value<String>? userDataJson,
+    Value<int>? rowid,
+  }) {
     return StoredUsersCompanion(
       id: id ?? this.id,
+      backendType: backendType ?? this.backendType,
+      remoteUserId: remoteUserId ?? this.remoteUserId,
       userDataJson: userDataJson ?? this.userDataJson,
       rowid: rowid ?? this.rowid,
     );
@@ -1150,6 +1230,12 @@ class StoredUsersCompanion extends UpdateCompanion<StoredUserEntry> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<String>(id.value);
+    }
+    if (backendType.present) {
+      map['backend_type'] = Variable<String>(backendType.value);
+    }
+    if (remoteUserId.present) {
+      map['remote_user_id'] = Variable<String>(remoteUserId.value);
     }
     if (userDataJson.present) {
       map['user_data_json'] = Variable<String>(userDataJson.value);
@@ -1164,6 +1250,8 @@ class StoredUsersCompanion extends UpdateCompanion<StoredUserEntry> {
   String toString() {
     return (StringBuffer('StoredUsersCompanion(')
           ..write('id: $id, ')
+          ..write('backendType: $backendType, ')
+          ..write('remoteUserId: $remoteUserId, ')
           ..write('userDataJson: $userDataJson, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -5110,6 +5198,318 @@ class PlayerHistoryCompanion extends UpdateCompanion<PlayerHistoryEntry> {
   }
 }
 
+class $ExternalWorkMatchesTable extends ExternalWorkMatches
+    with TableInfo<$ExternalWorkMatchesTable, ExternalWorkMatchEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ExternalWorkMatchesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _itemIdMeta = const VerificationMeta('itemId');
+  @override
+  late final GeneratedColumn<String> itemId = GeneratedColumn<String>(
+    'item_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _workIdMeta = const VerificationMeta('workId');
+  @override
+  late final GeneratedColumn<String> workId = GeneratedColumn<String>(
+    'work_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [userId, itemId, workId, status, updatedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'external_work_matches';
+  @override
+  VerificationContext validateIntegrity(Insertable<ExternalWorkMatchEntry> instance, {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('user_id')) {
+      context.handle(_userIdMeta, userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta));
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('item_id')) {
+      context.handle(_itemIdMeta, itemId.isAcceptableOrUnknown(data['item_id']!, _itemIdMeta));
+    } else if (isInserting) {
+      context.missing(_itemIdMeta);
+    }
+    if (data.containsKey('work_id')) {
+      context.handle(_workIdMeta, workId.isAcceptableOrUnknown(data['work_id']!, _workIdMeta));
+    }
+    if (data.containsKey('status')) {
+      context.handle(_statusMeta, status.isAcceptableOrUnknown(data['status']!, _statusMeta));
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta, updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {userId, itemId};
+  @override
+  ExternalWorkMatchEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ExternalWorkMatchEntry(
+      userId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}user_id'])!,
+      itemId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}item_id'])!,
+      workId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}work_id']),
+      status: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}status'])!,
+      updatedAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $ExternalWorkMatchesTable createAlias(String alias) {
+    return $ExternalWorkMatchesTable(attachedDatabase, alias);
+  }
+}
+
+class ExternalWorkMatchEntry extends DataClass implements Insertable<ExternalWorkMatchEntry> {
+  final String userId;
+  final String itemId;
+  final String? workId;
+  final String status;
+  final DateTime updatedAt;
+  const ExternalWorkMatchEntry({
+    required this.userId,
+    required this.itemId,
+    this.workId,
+    required this.status,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['user_id'] = Variable<String>(userId);
+    map['item_id'] = Variable<String>(itemId);
+    if (!nullToAbsent || workId != null) {
+      map['work_id'] = Variable<String>(workId);
+    }
+    map['status'] = Variable<String>(status);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  ExternalWorkMatchesCompanion toCompanion(bool nullToAbsent) {
+    return ExternalWorkMatchesCompanion(
+      userId: Value(userId),
+      itemId: Value(itemId),
+      workId: workId == null && nullToAbsent ? const Value.absent() : Value(workId),
+      status: Value(status),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory ExternalWorkMatchEntry.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ExternalWorkMatchEntry(
+      userId: serializer.fromJson<String>(json['userId']),
+      itemId: serializer.fromJson<String>(json['itemId']),
+      workId: serializer.fromJson<String?>(json['workId']),
+      status: serializer.fromJson<String>(json['status']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'userId': serializer.toJson<String>(userId),
+      'itemId': serializer.toJson<String>(itemId),
+      'workId': serializer.toJson<String?>(workId),
+      'status': serializer.toJson<String>(status),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  ExternalWorkMatchEntry copyWith({
+    String? userId,
+    String? itemId,
+    Value<String?> workId = const Value.absent(),
+    String? status,
+    DateTime? updatedAt,
+  }) => ExternalWorkMatchEntry(
+    userId: userId ?? this.userId,
+    itemId: itemId ?? this.itemId,
+    workId: workId.present ? workId.value : this.workId,
+    status: status ?? this.status,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  ExternalWorkMatchEntry copyWithCompanion(ExternalWorkMatchesCompanion data) {
+    return ExternalWorkMatchEntry(
+      userId: data.userId.present ? data.userId.value : this.userId,
+      itemId: data.itemId.present ? data.itemId.value : this.itemId,
+      workId: data.workId.present ? data.workId.value : this.workId,
+      status: data.status.present ? data.status.value : this.status,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExternalWorkMatchEntry(')
+          ..write('userId: $userId, ')
+          ..write('itemId: $itemId, ')
+          ..write('workId: $workId, ')
+          ..write('status: $status, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(userId, itemId, workId, status, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ExternalWorkMatchEntry &&
+          other.userId == this.userId &&
+          other.itemId == this.itemId &&
+          other.workId == this.workId &&
+          other.status == this.status &&
+          other.updatedAt == this.updatedAt);
+}
+
+class ExternalWorkMatchesCompanion extends UpdateCompanion<ExternalWorkMatchEntry> {
+  final Value<String> userId;
+  final Value<String> itemId;
+  final Value<String?> workId;
+  final Value<String> status;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const ExternalWorkMatchesCompanion({
+    this.userId = const Value.absent(),
+    this.itemId = const Value.absent(),
+    this.workId = const Value.absent(),
+    this.status = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ExternalWorkMatchesCompanion.insert({
+    required String userId,
+    required String itemId,
+    this.workId = const Value.absent(),
+    required String status,
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : userId = Value(userId),
+       itemId = Value(itemId),
+       status = Value(status);
+  static Insertable<ExternalWorkMatchEntry> custom({
+    Expression<String>? userId,
+    Expression<String>? itemId,
+    Expression<String>? workId,
+    Expression<String>? status,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (userId != null) 'user_id': userId,
+      if (itemId != null) 'item_id': itemId,
+      if (workId != null) 'work_id': workId,
+      if (status != null) 'status': status,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ExternalWorkMatchesCompanion copyWith({
+    Value<String>? userId,
+    Value<String>? itemId,
+    Value<String?>? workId,
+    Value<String>? status,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return ExternalWorkMatchesCompanion(
+      userId: userId ?? this.userId,
+      itemId: itemId ?? this.itemId,
+      workId: workId ?? this.workId,
+      status: status ?? this.status,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (itemId.present) {
+      map['item_id'] = Variable<String>(itemId.value);
+    }
+    if (workId.present) {
+      map['work_id'] = Variable<String>(workId.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExternalWorkMatchesCompanion(')
+          ..write('userId: $userId, ')
+          ..write('itemId: $itemId, ')
+          ..write('workId: $workId, ')
+          ..write('status: $status, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -5127,6 +5527,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SmartDownloadSourcesTable smartDownloadSources = $SmartDownloadSourcesTable(this);
   late final $SmartDownloadClaimsTable smartDownloadClaims = $SmartDownloadClaimsTable(this);
   late final $PlayerHistoryTable playerHistory = $PlayerHistoryTable(this);
+  late final $ExternalWorkMatchesTable externalWorkMatches = $ExternalWorkMatchesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables => allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
@@ -5145,6 +5546,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     smartDownloadSources,
     smartDownloadClaims,
     playerHistory,
+    externalWorkMatches,
   ];
 }
 
@@ -5720,11 +6122,15 @@ typedef $$ListeningDownloadProgressTableProcessedTableManager =
     >;
 typedef $$StoredUsersTableCreateCompanionBuilder = StoredUsersCompanion Function({
   required String id,
+  Value<String> backendType,
+  Value<String?> remoteUserId,
   required String userDataJson,
   Value<int> rowid,
 });
 typedef $$StoredUsersTableUpdateCompanionBuilder = StoredUsersCompanion Function({
   Value<String> id,
+  Value<String> backendType,
+  Value<String?> remoteUserId,
   Value<String> userDataJson,
   Value<int> rowid,
 });
@@ -5738,6 +6144,12 @@ class $$StoredUsersTableFilterComposer extends Composer<_$AppDatabase, $StoredUs
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnFilters<String> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get backendType =>
+      $composableBuilder(column: $table.backendType, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get remoteUserId =>
+      $composableBuilder(column: $table.remoteUserId, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get userDataJson =>
       $composableBuilder(column: $table.userDataJson, builder: (column) => ColumnFilters(column));
@@ -5753,6 +6165,12 @@ class $$StoredUsersTableOrderingComposer extends Composer<_$AppDatabase, $Stored
   });
   ColumnOrderings<String> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get backendType =>
+      $composableBuilder(column: $table.backendType, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get remoteUserId =>
+      $composableBuilder(column: $table.remoteUserId, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<String> get userDataJson =>
       $composableBuilder(column: $table.userDataJson, builder: (column) => ColumnOrderings(column));
 }
@@ -5766,6 +6184,12 @@ class $$StoredUsersTableAnnotationComposer extends Composer<_$AppDatabase, $Stor
     super.$removeJoinBuilderFromRootComposer,
   });
   GeneratedColumn<String> get id => $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get backendType =>
+      $composableBuilder(column: $table.backendType, builder: (column) => column);
+
+  GeneratedColumn<String> get remoteUserId =>
+      $composableBuilder(column: $table.remoteUserId, builder: (column) => column);
 
   GeneratedColumn<String> get userDataJson =>
       $composableBuilder(column: $table.userDataJson, builder: (column) => column);
@@ -5794,16 +6218,34 @@ class $$StoredUsersTableTableManager
           createFilteringComposer: () => $$StoredUsersTableFilterComposer($db: db, $table: table),
           createOrderingComposer: () => $$StoredUsersTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () => $$StoredUsersTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<String> id = const Value.absent(),
-            Value<String> userDataJson = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) => StoredUsersCompanion(id: id, userDataJson: userDataJson, rowid: rowid),
-          createCompanionCallback: ({
-            required String id,
-            required String userDataJson,
-            Value<int> rowid = const Value.absent(),
-          }) => StoredUsersCompanion.insert(id: id, userDataJson: userDataJson, rowid: rowid),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> backendType = const Value.absent(),
+                Value<String?> remoteUserId = const Value.absent(),
+                Value<String> userDataJson = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StoredUsersCompanion(
+                id: id,
+                backendType: backendType,
+                remoteUserId: remoteUserId,
+                userDataJson: userDataJson,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String> backendType = const Value.absent(),
+                Value<String?> remoteUserId = const Value.absent(),
+                required String userDataJson,
+                Value<int> rowid = const Value.absent(),
+              }) => StoredUsersCompanion.insert(
+                id: id,
+                backendType: backendType,
+                remoteUserId: remoteUserId,
+                userDataJson: userDataJson,
+                rowid: rowid,
+              ),
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
@@ -7722,6 +8164,172 @@ typedef $$PlayerHistoryTableProcessedTableManager =
       PlayerHistoryEntry,
       PrefetchHooks Function()
     >;
+typedef $$ExternalWorkMatchesTableCreateCompanionBuilder = ExternalWorkMatchesCompanion Function({
+  required String userId,
+  required String itemId,
+  Value<String?> workId,
+  required String status,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+typedef $$ExternalWorkMatchesTableUpdateCompanionBuilder = ExternalWorkMatchesCompanion Function({
+  Value<String> userId,
+  Value<String> itemId,
+  Value<String?> workId,
+  Value<String> status,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+class $$ExternalWorkMatchesTableFilterComposer extends Composer<_$AppDatabase, $ExternalWorkMatchesTable> {
+  $$ExternalWorkMatchesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get itemId =>
+      $composableBuilder(column: $table.itemId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get workId =>
+      $composableBuilder(column: $table.workId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$ExternalWorkMatchesTableOrderingComposer extends Composer<_$AppDatabase, $ExternalWorkMatchesTable> {
+  $$ExternalWorkMatchesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get itemId =>
+      $composableBuilder(column: $table.itemId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get workId =>
+      $composableBuilder(column: $table.workId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$ExternalWorkMatchesTableAnnotationComposer extends Composer<_$AppDatabase, $ExternalWorkMatchesTable> {
+  $$ExternalWorkMatchesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get userId => $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get itemId => $composableBuilder(column: $table.itemId, builder: (column) => column);
+
+  GeneratedColumn<String> get workId => $composableBuilder(column: $table.workId, builder: (column) => column);
+
+  GeneratedColumn<String> get status => $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt => $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$ExternalWorkMatchesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ExternalWorkMatchesTable,
+          ExternalWorkMatchEntry,
+          $$ExternalWorkMatchesTableFilterComposer,
+          $$ExternalWorkMatchesTableOrderingComposer,
+          $$ExternalWorkMatchesTableAnnotationComposer,
+          $$ExternalWorkMatchesTableCreateCompanionBuilder,
+          $$ExternalWorkMatchesTableUpdateCompanionBuilder,
+          (ExternalWorkMatchEntry, BaseReferences<_$AppDatabase, $ExternalWorkMatchesTable, ExternalWorkMatchEntry>),
+          ExternalWorkMatchEntry,
+          PrefetchHooks Function()
+        > {
+  $$ExternalWorkMatchesTableTableManager(_$AppDatabase db, $ExternalWorkMatchesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$ExternalWorkMatchesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$ExternalWorkMatchesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$ExternalWorkMatchesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> userId = const Value.absent(),
+                Value<String> itemId = const Value.absent(),
+                Value<String?> workId = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ExternalWorkMatchesCompanion(
+                userId: userId,
+                itemId: itemId,
+                workId: workId,
+                status: status,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String userId,
+                required String itemId,
+                Value<String?> workId = const Value.absent(),
+                required String status,
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ExternalWorkMatchesCompanion.insert(
+                userId: userId,
+                itemId: itemId,
+                workId: workId,
+                status: status,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ExternalWorkMatchesTable, ExternalWorkMatchEntry>(table),
+                  BaseReferences<_$AppDatabase, $ExternalWorkMatchesTable, ExternalWorkMatchEntry>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ExternalWorkMatchesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ExternalWorkMatchesTable,
+      ExternalWorkMatchEntry,
+      $$ExternalWorkMatchesTableFilterComposer,
+      $$ExternalWorkMatchesTableOrderingComposer,
+      $$ExternalWorkMatchesTableAnnotationComposer,
+      $$ExternalWorkMatchesTableCreateCompanionBuilder,
+      $$ExternalWorkMatchesTableUpdateCompanionBuilder,
+      (ExternalWorkMatchEntry, BaseReferences<_$AppDatabase, $ExternalWorkMatchesTable, ExternalWorkMatchEntry>),
+      ExternalWorkMatchEntry,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7749,6 +8357,8 @@ class $AppDatabaseManager {
   $$SmartDownloadClaimsTableTableManager get smartDownloadClaims =>
       $$SmartDownloadClaimsTableTableManager(_db, _db.smartDownloadClaims);
   $$PlayerHistoryTableTableManager get playerHistory => $$PlayerHistoryTableTableManager(_db, _db.playerHistory);
+  $$ExternalWorkMatchesTableTableManager get externalWorkMatches =>
+      $$ExternalWorkMatchesTableTableManager(_db, _db.externalWorkMatches);
 }
 
 // **************************************************************************

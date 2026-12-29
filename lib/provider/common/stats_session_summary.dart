@@ -23,6 +23,31 @@ class _AnalyticsSession {
     );
   }
 
+  factory _AnalyticsSession.fromRecord(ListeningSessionRecord record) {
+    final trimmedTitle = record.title.trim();
+    final trimmedAuthor = record.author?.trim() ?? '';
+    final authors = trimmedAuthor.isEmpty
+        ? const <_ResolvedAuthor>[]
+        : trimmedAuthor
+              .split(',')
+              .map((entry) => entry.trim())
+              .where((entry) => entry.isNotEmpty)
+              .map((name) => _ResolvedAuthor(name: name))
+              .toList(growable: false);
+    final timestampMs = record.startedAtEpochMs ?? record.updatedAtEpochMs ?? record.endedAtEpochMs;
+    final timestamp = timestampMs != null && timestampMs > 0 ? DateTime.fromMillisecondsSinceEpoch(timestampMs) : null;
+
+    return _AnalyticsSession(
+      listeningTime: _safeListeningTime(record.timeListeningSeconds),
+      mediaType: record.episodeId == null ? 'book' : 'podcast',
+      itemId: record.itemId.trim().isNotEmpty ? record.itemId : record.id,
+      title: trimmedTitle.isNotEmpty ? trimmedTitle : _ItemAggregate.unknownTitle,
+      author: trimmedAuthor.isNotEmpty ? trimmedAuthor : _ItemAggregate.unknownAuthor,
+      authors: authors,
+      timestamp: timestamp,
+    );
+  }
+
   final double listeningTime;
   final String mediaType;
   final String itemId;

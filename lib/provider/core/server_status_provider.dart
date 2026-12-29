@@ -1,17 +1,17 @@
 import 'dart:async';
 
-import 'package:yaabsa/api/me/server.dart';
-import 'package:yaabsa/api/me/user.dart';
+import 'package:backend_core/backend_core.dart';
+import 'package:backend_abs/api/me/server.dart';
+import 'package:backend_abs/api/me/user.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/provider/core/server_reachability_provider.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/provider/player/user_bookmarks_provider.dart';
 import 'package:yaabsa/provider/player/session_provider.dart';
+import 'package:yaabsa/util/audio_handler/listening_sync_outbox.dart';
 import 'package:yaabsa/util/logger.dart';
-import 'package:yaabsa/util/network/dio_factory.dart';
-import 'package:yaabsa/util/network/request_headers.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:dio/dio.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'server_status_provider.g.dart';
@@ -33,6 +33,7 @@ Stream<bool> serverStatus(Ref ref) async* {
   final controller = StreamController<bool>();
   Timer? timer;
   final connectivity = Connectivity();
+  final reachability = ref.read(serverReachabilityProvider.notifier);
   late final Future<void> Function() checkStatus;
   Future<void>? activeCheck;
   var checkGeneration = 0;
@@ -84,9 +85,20 @@ Stream<bool> serverStatus(Ref ref) async* {
       return;
     }
 
+    final db = ref.read(appDatabaseProvider);
+    final rawBackendType = await db.getStoredUserBackendType(currentUser.id);
+    if (!isCurrent()) {
+      return;
+    }
+
+    final backendType = BackendTypeId(rawBackendType);
+    final registry = ref.read(backendRegistryProvider);
+
+    final responseRevision = reachability.responseRevision;
     final localUrl = server.localUrl;
     if (localUrl != null) {
-      final localReachable = await _isServerReachable(
+      final localReachable = await registry.probeReachability(
+        backendType: backendType,
         baseUrl: localUrl,
         headers: server.headers,
         bearerToken: currentUser.preferredAuthToken,
@@ -108,7 +120,8 @@ Stream<bool> serverStatus(Ref ref) async* {
       }
     }
 
-    final externalReachable = await _isServerReachable(
+    final externalReachable = await registry.probeReachability(
+      backendType: backendType,
       baseUrl: server.externalUrl,
       headers: server.headers,
       bearerToken: currentUser.preferredAuthToken,
@@ -127,6 +140,11 @@ Stream<bool> serverStatus(Ref ref) async* {
       if (isCurrent()) {
         markReachable(localUrl == null ? 'ping.external.success' : 'ping.external.fallback_success');
       }
+      return;
+    }
+
+    if (reachability.responseRevision != responseRevision) {
+      scheduleNextCheck(true);
       return;
     }
 
@@ -167,6 +185,10 @@ Stream<bool> serverStatus(Ref ref) async* {
     unawaited(requestCheck());
   });
 
+  final connectionFailureSubscription = reachability.connectionFailures.listen((_) {
+    unawaited(checkStatus());
+  });
+
   ref.listen(currentUserProvider, (previous, next) {
     timer?.cancel();
     unawaited(requestCheck());
@@ -189,6 +211,7 @@ Stream<bool> serverStatus(Ref ref) async* {
     timer?.cancel();
     unawaited(controller.close());
     unawaited(connectivitySubscription.cancel());
+    unawaited(connectionFailureSubscription.cancel());
   });
 
   yield ref.read(serverReachabilityProvider);
@@ -212,7 +235,8 @@ Future<void> replayPendingOfflineSyncs(
   bool retryCurrentSession = false,
   bool attemptRemoteEvenIfUnreachable = false,
 }) async {
-  final userId = container.read(absApiProvider)?.user?.id;
+  final account = container.read(activeAccountProvider).value ?? await container.read(activeAccountProvider.future);
+  final userId = account?.localAccountId;
   if (userId == null) {
     return;
   }
@@ -263,7 +287,7 @@ Future<void> _replayPass(
   required bool attemptRemoteEvenIfUnreachable,
 }) async {
   bool canContinue() {
-    return container.read(absApiProvider)?.user?.id == userId &&
+    return container.read(activeAccountProvider).value?.localAccountId == userId &&
         (attemptRemoteEvenIfUnreachable || container.read(serverReachabilityProvider));
   }
 
@@ -272,37 +296,54 @@ Future<void> _replayPass(
       return;
     }
 
+    final capabilities = container.read(effectiveCapabilitiesProvider).backend;
+    final supportsProgressSync = capabilities.playback.supportsProgressSync;
+    final supportsBookmarks = capabilities.playback.supportsBookmarks;
+
     logger('Checking offline sync backlog ($reason)', tag: 'ServerStatusProvider', level: InfoLevel.debug);
 
     final db = container.read(appDatabaseProvider);
     final sessionRepository = container.read(sessionRepositoryProvider);
-    final offlineSync = await db.getAllSyncsByUser(userId);
-    if (offlineSync.isEmpty) {
-      logger('No offline syncs found', tag: 'ServerStatusProvider', level: InfoLevel.debug);
-    } else {
-      final sortedSyncs = [...offlineSync]..sort((left, right) => left.lastUpdated.compareTo(right.lastUpdated));
 
-      for (final sync in sortedSyncs) {
+    if (supportsProgressSync) {
+      final backend = container.read(activeBackendProvider);
+      final listeningSync = backend?.listeningSync;
+      if (listeningSync != null &&
+          backend?.capabilities.playback.progressSyncMode == ProgressSyncMode.listeningOutbox) {
+        await ListeningSyncOutbox(db).flush(userId: userId, listeningSync: listeningSync);
         if (!canContinue()) {
           return;
         }
+      }
 
-        final currentOpenSession = !sync.sessionLocal && sessionRepository.currentSession?.id == sync.sessionId;
-        if (currentOpenSession && !retryCurrentSession) {
-          continue;
-        }
+      final offlineSync = await db.getAllSyncsByUser(userId);
+      if (offlineSync.isEmpty) {
+        logger('No offline syncs found', tag: 'ServerStatusProvider', level: InfoLevel.debug);
+      } else {
+        final sortedSyncs = [...offlineSync]..sort((left, right) => left.lastUpdated.compareTo(right.lastUpdated));
 
-        final synced = await sessionRepository.replayStoredSync(sync);
-        if (!synced && !container.read(serverReachabilityProvider)) {
-          return;
-        }
-        if (synced) {
-          logger('Sync completed successfully for session ID: ${sync.sessionId}', tag: 'ServerStatusProvider');
+        for (final sync in sortedSyncs) {
+          if (!canContinue()) {
+            return;
+          }
+
+          final currentOpenSession = !sync.sessionLocal && sessionRepository.currentSession?.id == sync.sessionId;
+          if (currentOpenSession && !retryCurrentSession) {
+            continue;
+          }
+
+          final synced = await sessionRepository.replayStoredSync(sync);
+          if (!synced && !container.read(serverReachabilityProvider)) {
+            return;
+          }
+          if (synced) {
+            logger('Sync completed successfully for session ID: ${sync.sessionId}', tag: 'ServerStatusProvider');
+          }
         }
       }
     }
 
-    if (!includeBookmarks || !canContinue()) {
+    if (!includeBookmarks || !supportsBookmarks || !canContinue()) {
       return;
     }
 
@@ -320,33 +361,6 @@ Future<void> _replayPass(
     }
   } catch (error, stackTrace) {
     logger('Offline sync replay failed: $error\n$stackTrace', tag: 'ServerStatusProvider', level: InfoLevel.warning);
-  }
-}
-
-Future<bool> _isServerReachable({
-  required String baseUrl,
-  required Map<String, String>? headers,
-  required String? bearerToken,
-}) async {
-  final requestHeaders = buildRequestHeaders(serverHeaders: headers, bearerToken: bearerToken);
-  final dio = createNativeDio(
-    options: BaseOptions(
-      baseUrl: baseUrl,
-      connectTimeout: const Duration(seconds: 3),
-      receiveTimeout: const Duration(seconds: 3),
-      headers: requestHeaders.isEmpty ? null : requestHeaders,
-    ),
-  );
-
-  try {
-    await dio.get('/ping');
-    return true;
-  } on DioException {
-    return false;
-  } catch (_) {
-    return false;
-  } finally {
-    dio.close(force: true);
   }
 }
 
@@ -379,6 +393,11 @@ Future<void> _setActiveConnection({
     final activeApi = ref.read(absApiProvider);
     if (activeApi != null) {
       activeApi.dio.options.baseUrl = server.url;
+    }
+
+    final activeBackend = ref.read(activeBackendProvider);
+    if (activeBackend != null) {
+      activeBackend.updateBaseUrl(server.url);
     }
 
     await ref.read(appDatabaseProvider).updateStoredUserMetadata(currentUser);

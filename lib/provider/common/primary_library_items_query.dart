@@ -1,3 +1,4 @@
+import 'package:yaabsa/backend/backend_model_adapters.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:yaabsa/database/settings_manager.dart';
@@ -23,7 +24,7 @@ class PrimaryLibraryItemsQuery {
 PrimaryLibraryItemsQuery? primaryLibraryItemsQuery(Ref ref) {
   final library = ref.watch(
     selectedLibraryProvider.select(
-      (library) => library == null ? null : (id: library.id, mediaType: library.mediaType),
+      (library) => library == null ? null : (id: library.id, mediaType: library.legacyMediaType),
     ),
   );
   final userId = ref.watch(currentUserProvider.select((user) => user.value?.id));

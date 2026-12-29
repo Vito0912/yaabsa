@@ -3,11 +3,12 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yaabsa/api/me/server.dart';
-import 'package:yaabsa/api/me/user.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
-import 'package:yaabsa/api/routes/interceptors/bearer_auth_interceptor.dart';
-import 'package:yaabsa/api/routes/interceptors/o_auth_interceptor.dart';
+import 'package:backend_abs/api/me/server.dart';
+import 'package:backend_abs/api/me/user.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
+import 'package:backend_abs/api/routes/interceptors/bearer_auth_interceptor.dart';
+import 'package:backend_abs/api/routes/interceptors/o_auth_interceptor.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/database/auth_secret_store.dart';
 import 'package:yaabsa/provider/core/server_reachability_provider.dart';
@@ -16,6 +17,7 @@ import 'package:yaabsa/util/logger.dart';
 import 'package:yaabsa/util/network/dio_factory.dart';
 
 typedef AuthFailureCallback = FutureOr<void> Function(String userId, String reason);
+typedef TokenRefreshedCallback = void Function(String newToken);
 
 class AuthRefreshInterceptor extends Interceptor {
   AuthRefreshInterceptor(
@@ -25,6 +27,8 @@ class AuthRefreshInterceptor extends Interceptor {
     this.bearerAuthInterceptor,
     this.oAuthInterceptor,
     this.onAuthFailed,
+    this.onTokenRefreshed,
+    this.supportsSessionRefresh = true,
   });
 
   static const String _retryExtraKey = 'auth_retry_attempted';
@@ -36,6 +40,8 @@ class AuthRefreshInterceptor extends Interceptor {
   final BearerAuthInterceptor? bearerAuthInterceptor;
   final OAuthInterceptor? oAuthInterceptor;
   final AuthFailureCallback? onAuthFailed;
+  final TokenRefreshedCallback? onTokenRefreshed;
+  final bool supportsSessionRefresh;
 
   static final Map<String, Completer<User?>> _inFlightRefreshes = <String, Completer<User?>>{};
   static final Map<String, int> _sessionRevisions = <String, int>{};
@@ -64,6 +70,10 @@ class AuthRefreshInterceptor extends Interceptor {
           type: DioExceptionType.connectionError,
         ),
       );
+    }
+
+    if (!supportsSessionRefresh) {
+      return handler.next(options);
     }
 
     final authHeader = options.headers['Authorization'] as String?;
@@ -129,6 +139,11 @@ class AuthRefreshInterceptor extends Interceptor {
       return handler.next(err);
     }
 
+    if (!supportsSessionRefresh) {
+      await onAuthFailed?.call(ownerUserId, 'sessionExpired');
+      return handler.next(err);
+    }
+
     try {
       final refreshedUser = await refreshSession(
         container,
@@ -171,6 +186,17 @@ class AuthRefreshInterceptor extends Interceptor {
     }
     if (oAuthInterceptor != null) {
       oAuthInterceptor!.tokens['BearerAuth'] = newToken;
+    }
+    final callback = onTokenRefreshed;
+    if (callback != null) {
+      callback(newToken);
+      return;
+    }
+
+    final activeAccount = container.read(activeAccountProvider).value;
+    if (activeAccount?.localAccountId == ownerUserId &&
+        (expectedServerUrl == null || activeAccount?.server?.externalUrl == expectedServerUrl)) {
+      container.read(activeBackendProvider)?.updateAuthToken(newToken);
     }
   }
 
@@ -333,7 +359,7 @@ class AuthRefreshInterceptor extends Interceptor {
           );
 
           if (_isConnectivityFailure(e) && container.read(currentUserProvider).value?.id == ownerUserId) {
-            container.read(serverReachabilityProvider.notifier).setUnreachable();
+            container.read(serverReachabilityProvider.notifier).reportConnectionFailure();
           }
 
           if ((status == 401 || status == 403) &&

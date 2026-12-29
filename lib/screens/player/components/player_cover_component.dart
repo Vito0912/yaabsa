@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
 import 'package:yaabsa/components/common/cover_placeholder.dart';
 import 'package:yaabsa/components/common/cover_zoom_view.dart';
 import 'package:yaabsa/models/internal_media.dart';
@@ -19,13 +19,14 @@ class PlayerCoverComponent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final requestHeaders = api == null
-        ? const <String, String>{}
-        : normalizeImageRequestHeaders(api!.dio.options.headers);
-    final imageProvider = coverImageProviderFromUri(media.cover, requestHeaders: requestHeaders);
-
     const fallback = CoverPlaceholder(borderRadius: 10);
+    final coverUri = media.playbackCoverUri;
+    if (coverUri == null) {
+      return const SizedBox.expand(child: fallback);
+    }
 
+    final requestHeaders = media.coverAsset?.headers ?? normalizeImageRequestHeaders(api?.dio.options.headers);
+    final imageProvider = coverImageProviderFromUri(coverUri, requestHeaders: requestHeaders);
     if (imageProvider == null) {
       return const SizedBox.expand(child: fallback);
     }
@@ -54,16 +55,14 @@ class PlayerCoverComponent extends StatelessWidget {
             child: Material(
               color: Colors.transparent,
               child: InkWell(
-                onTap: media.cover == null
-                    ? null
-                    : () {
-                        openCoverZoomView(
-                          context,
-                          coverUri: media.cover!,
-                          requestHeaders: requestHeaders,
-                          semanticsLabel: media.title,
-                        );
-                      },
+                onTap: () {
+                  openCoverZoomView(
+                    context,
+                    coverUri: coverUri,
+                    requestHeaders: requestHeaders,
+                    semanticsLabel: media.title,
+                  );
+                },
                 child: Image(
                   image: displayProvider,
                   fit: fitMode.boxFit,

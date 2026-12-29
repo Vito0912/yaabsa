@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yaabsa/api/library_items/audio_file.dart';
-import 'package:yaabsa/api/library_items/book_media.dart';
-import 'package:yaabsa/api/library_items/episode.dart';
-import 'package:yaabsa/api/library_items/library_file_metadata.dart';
-import 'package:yaabsa/api/library_items/media.dart';
-import 'package:yaabsa/api/library_items/media_metadata.dart';
-import 'package:yaabsa/api/library_items/podcast_media.dart';
-import 'package:yaabsa/api/library_items/podcast_metadata.dart';
+import 'package:backend_abs/api/library_items/audio_file.dart';
+import 'package:backend_abs/api/library_items/book_media.dart';
+import 'package:backend_abs/api/library_items/episode.dart';
+import 'package:backend_abs/api/library_items/library_file_metadata.dart';
+import 'package:backend_abs/api/library_items/media.dart';
+import 'package:backend_abs/api/library_items/media_metadata.dart';
+import 'package:backend_abs/api/library_items/podcast_media.dart';
+import 'package:backend_abs/api/library_items/podcast_metadata.dart';
 
 void main() {
   group('Media.duration', () {

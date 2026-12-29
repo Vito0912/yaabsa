@@ -231,9 +231,24 @@ class _LibraryItemEditorShellState extends State<LibraryItemEditorShell> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          widget.desktopTitle ?? context.l10n.headingEditItem,
-                          style: theme.textTheme.titleSmall,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              widget.desktopTitle ?? context.l10n.headingEditItem,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleSmall,
+                            ),
+                            if (widget.itemTitle.trim().isNotEmpty && widget.itemTitle != widget.desktopTitle)
+                              Text(
+                                widget.itemTitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
+                              ),
+                          ],
                         ),
                       ),
                       if (widget.showItemNavigation) ...[
@@ -350,6 +365,7 @@ class _EditorRailDestination extends StatelessWidget {
       child: Tooltip(
         message: label,
         child: InkWell(
+          borderRadius: BorderRadius.circular(16),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
@@ -367,6 +383,8 @@ class _EditorRailDestination extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: foregroundColor,

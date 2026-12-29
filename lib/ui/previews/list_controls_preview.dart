@@ -1,6 +1,6 @@
 import 'package:flutter/widget_previews.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library_items/playback_session.dart';
+import 'package:backend_abs/api/library_items/playback_session.dart';
 import 'package:yaabsa/components/common/tables/expressive_action_list.dart';
 import 'package:yaabsa/components/common/tables/expressive_action_table.dart';
 import 'package:yaabsa/components/common/tables/expressive_tile_list.dart';

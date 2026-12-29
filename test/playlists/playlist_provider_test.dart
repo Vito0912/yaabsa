@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yaabsa/api/list/playlist_item.dart';
+import 'package:backend_abs/api/list/playlist_item.dart';
 import 'package:yaabsa/provider/common/playlist_provider.dart';
 
 import 'playlist_test_support.dart';
@@ -32,7 +32,7 @@ void main() {
 
     final item = await container.read(playlistByIdProvider('library', 'List 120').future);
     expect(item.id, 'List 120');
-    expect(server.requests.single.path, '/api/playlists/List 120');
+    expect(server.requests.single.path, '/api/playlists/List%20120');
     expect(container.read(playlistsProvider('library')).requireValue.items, hasLength(20));
   });
 
@@ -277,9 +277,10 @@ void main() {
         .read(playlistsProvider('library').notifier)
         .updateBookMemberships(bookId: 'book', original: original.items, selectedIds: {'add'});
     expect(server.requests.map((request) => request.uri.path), [
-      '/api/libraries/library/playlists',
-      '/api/playlists/add/batch/add',
+      '/api/playlists/remove',
+      '/api/playlists/add',
       '/api/playlists/remove/batch/remove',
+      '/api/playlists/add/batch/add',
       '/api/libraries/library/playlists',
     ]);
     expect(

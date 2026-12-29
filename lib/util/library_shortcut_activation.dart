@@ -1,14 +1,14 @@
 import 'dart:convert';
 
-import 'package:yaabsa/api/library/library.dart';
+import 'package:backend_core/backend_core.dart';
 
 String libraryShortcutType(String scope, String id) => jsonEncode([scope, id]);
 
 Future<bool> activateLibraryShortcut(
   String type, {
   required Future<String?> Function() readScope,
-  required Future<List<Library>?> Function() fetchLibraries,
-  required Future<bool> Function(Library library, bool Function() isCurrent) selectLibrary,
+  required Future<List<MediaLibrary>?> Function() fetchLibraries,
+  required Future<bool> Function(MediaLibrary library, bool Function() isCurrent) selectLibrary,
   required bool Function() canActivate,
 }) async {
   Object? payload;

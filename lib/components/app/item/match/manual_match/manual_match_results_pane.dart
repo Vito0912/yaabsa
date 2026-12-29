@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/components/app/item/match/manual_match/manual_match_models.dart';
+import 'package:backend_core/backend_core.dart' show MetadataSearchMatch;
+import 'package:yaabsa/util/item_formatters.dart';
 import 'package:yaabsa/ui/components/media/yaabsa_cover_image.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
 import 'package:yaabsa/util/l10n.dart';
@@ -14,9 +15,9 @@ class ManualMatchResultsPane extends StatelessWidget {
   });
 
   final bool searching;
-  final List<ManualMatchResult> results;
-  final ManualMatchResult? selectedResult;
-  final ValueChanged<ManualMatchResult> onSelectResult;
+  final List<MetadataSearchMatch> results;
+  final MetadataSearchMatch? selectedResult;
+  final ValueChanged<MetadataSearchMatch> onSelectResult;
 
   @override
   Widget build(BuildContext context) {
@@ -36,13 +37,34 @@ class ManualMatchResultsPane extends StatelessWidget {
             child: searching
                 ? const Center(child: YaabsaCircularProgressIndicator())
                 : results.isEmpty
-                ? Center(child: Text(context.l10n.hintRunMetadataMatchSearch))
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.manage_search_rounded,
+                            size: 44,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            context.l10n.hintRunMetadataMatchSearch,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
                 : ListView.separated(
                     itemCount: results.length,
                     separatorBuilder: (_, _) => const Divider(height: 1),
                     itemBuilder: (context, index) {
                       final result = results[index];
-                      final selected = selectedResult == result;
+                      final selected = identical(selectedResult, result);
                       return _ManualMatchResultTile(
                         result: result,
                         selected: selected,
@@ -60,7 +82,7 @@ class ManualMatchResultsPane extends StatelessWidget {
 class _ManualMatchResultTile extends StatelessWidget {
   const _ManualMatchResultTile({required this.result, required this.selected, required this.onTap});
 
-  final ManualMatchResult result;
+  final MetadataSearchMatch result;
   final bool selected;
   final VoidCallback onTap;
 
@@ -90,11 +112,11 @@ class _ManualMatchResultTile extends StatelessWidget {
           child: const Icon(Icons.menu_book_rounded, size: 20),
         ),
       ),
-      title: Text(result.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+      title: Text(result.title ?? context.l10n.unknownMediaItem, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (result.authorDisplay != null) Text(result.authorDisplay!, maxLines: 1, overflow: TextOverflow.ellipsis),
+          if (result.authors.isNotEmpty) Text(result.authors.join(', '), maxLines: 1, overflow: TextOverflow.ellipsis),
           const SizedBox(height: 4),
           Wrap(
             spacing: 8,
@@ -103,7 +125,7 @@ class _ManualMatchResultTile extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), color: providerBadgeColor),
-                child: Text(result.providerLabel, style: Theme.of(context).textTheme.labelSmall),
+                child: Text(result.providerLabel ?? result.provider, style: Theme.of(context).textTheme.labelSmall),
               ),
               if (result.publishedYear != null)
                 Text(
@@ -111,9 +133,9 @@ class _ManualMatchResultTile extends StatelessWidget {
                   style: Theme.of(context).textTheme.labelSmall
                       ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
-              if (result.runtimeLabel != null)
+              if (result.runtime != null)
                 Text(
-                  result.runtimeLabel!,
+                  formatDurationLong(result.runtime!),
                   style: Theme.of(context).textTheme.labelSmall
                       ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
@@ -128,7 +150,7 @@ class _ManualMatchResultTile extends StatelessWidget {
         ],
       ),
       trailing: selected ? const Icon(Icons.check_circle_rounded) : const Icon(Icons.chevron_right_rounded),
-      isThreeLine: result.authorDisplay != null,
+      isThreeLine: result.authors.isNotEmpty,
     );
   }
 }

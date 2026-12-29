@@ -18,7 +18,7 @@ void main() {
 
     await notifier.synchronizeCollection('List 120');
     expect(server.requests, hasLength(1));
-    expect(server.requests.single.path, '/api/collections/List 120');
+    expect(server.requests.single.path, '/api/collections/List%20120');
     expect(server.requests.single.extra['skipCacheOnError'], isTrue);
     final items = container.read(collectionsProvider('library')).requireValue.items;
     expect(items.last.name, 'Renamed');
@@ -83,7 +83,7 @@ void main() {
 
     final item = await container.read(collectionByIdProvider('library', 'List 120').future);
     expect(item.id, 'List 120');
-    expect(server.requests.single.path, '/api/collections/List 120');
+    expect(server.requests.single.path, '/api/collections/List%20120');
     expect(container.read(collectionsProvider('library')).requireValue.items, hasLength(20));
   });
 
@@ -304,9 +304,10 @@ void main() {
         .read(collectionsProvider('library').notifier)
         .updateBookMemberships(bookId: 'book', original: original.items, selectedIds: {'add'});
     expect(server.requests.map((request) => request.uri.path), [
-      '/api/libraries/library/collections',
-      '/api/collections/add/batch/add',
+      '/api/collections/remove',
+      '/api/collections/add',
       '/api/collections/remove/batch/remove',
+      '/api/collections/add/batch/add',
       '/api/libraries/library/collections',
     ]);
     expect(

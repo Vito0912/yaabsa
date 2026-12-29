@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:yaabsa/api/tasks/abs_task.dart';
+import 'package:backend_abs/api/tasks/abs_task.dart';
 import 'package:yaabsa/components/app/tasks/task_running_card.dart';
 import 'package:yaabsa/provider/core/server_tasks_provider.dart';
 import 'package:yaabsa/util/l10n.dart';

@@ -101,8 +101,11 @@ class _SeekBarSliderState extends State<SeekBarSlider> {
 
   double? _dragValue;
   bool _isDragging = false;
+  bool _hasDragChanged = false;
   double? _queuedSeekValue;
   bool _seekLoopActive = false;
+  Timer? _seekDelayTimer;
+  Completer<void>? _seekDelayCompleter;
   DateTime? _lastBackendSeekAt;
   double? _previewOffset;
   Duration? _previewPosition;
@@ -138,6 +141,7 @@ class _SeekBarSliderState extends State<SeekBarSlider> {
   }
 
   void _handleSliderChangeStart(double value) {
+    _hasDragChanged = false;
     if (widget.seekOnReleaseOnly) {
       _queuedSeekValue = null;
     }
@@ -149,6 +153,7 @@ class _SeekBarSliderState extends State<SeekBarSlider> {
   }
 
   void _handleSliderChanged(double value) {
+    _hasDragChanged = true;
     if (_dragValue != value) {
       setState(() => _dragValue = value);
     }
@@ -159,15 +164,21 @@ class _SeekBarSliderState extends State<SeekBarSlider> {
   }
 
   void _handleSliderChangeEnd(double value) {
+    final shouldSeek = !widget.dragOnlySeeking || _hasDragChanged;
+    _hasDragChanged = false;
+
     setState(() {
       _isDragging = false;
       _dragValue = value;
     });
 
-    _queueBackendSeek(value);
+    if (shouldSeek) {
+      _queueBackendSeek(value);
+    }
   }
 
   void _cancelSliderDrag() {
+    _hasDragChanged = false;
     if (widget.seekOnReleaseOnly && _isDragging) {
       _queuedSeekValue = null;
 
@@ -199,7 +210,19 @@ class _SeekBarSliderState extends State<SeekBarSlider> {
           final elapsed = DateTime.now().difference(lastSeekAt);
 
           if (elapsed < _backendSeekInterval) {
-            await Future<void>.delayed(_backendSeekInterval - elapsed);
+            final completer = Completer<void>();
+            _seekDelayCompleter = completer;
+            _seekDelayTimer?.cancel();
+            _seekDelayTimer = Timer(_backendSeekInterval - elapsed, () {
+              _seekDelayTimer = null;
+              if (!completer.isCompleted) {
+                completer.complete();
+              }
+            });
+            await completer.future;
+            if (identical(_seekDelayCompleter, completer)) {
+              _seekDelayCompleter = null;
+            }
           }
         }
 
@@ -239,6 +262,13 @@ class _SeekBarSliderState extends State<SeekBarSlider> {
   @override
   void dispose() {
     _queuedSeekValue = null;
+    _seekDelayTimer?.cancel();
+    _seekDelayTimer = null;
+    final delayCompleter = _seekDelayCompleter;
+    _seekDelayCompleter = null;
+    if (delayCompleter != null && !delayCompleter.isCompleted) {
+      delayCompleter.complete();
+    }
     super.dispose();
   }
 

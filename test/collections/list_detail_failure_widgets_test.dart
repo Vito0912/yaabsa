@@ -1,7 +1,9 @@
+import 'package:backend_abs/backend_abs.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
 import 'package:yaabsa/database/settings_manager.dart';
 import 'package:yaabsa/provider/common/collection_provider.dart';
 import 'package:yaabsa/provider/common/library_provider.dart';
@@ -24,6 +26,7 @@ ProviderContainer _container(ABSApi api) {
   return ProviderContainer(
     retry: (_, _) => null,
     overrides: [
+      activeBackendProvider.overrideWithValue(AbsBackend(dio: api.dio, baseUrl: api.dio.options.baseUrl)),
       absApiProvider.overrideWithValue(api),
       selectedLibraryProvider.overrideWithValue(null),
       currentUserProvider.overrideWith((ref) => Stream.value(null)),
@@ -55,10 +58,15 @@ void main() {
       addTearDown(container.dispose);
       final provider = collectionByIdProvider('library', 'a');
       container.listen(provider, (_, _) {});
-      await container.read(provider.future);
+      await tester.pumpAndSettle();
+      expect(container.read(provider).requireValue.id, 'a');
 
       server.readStatusById['a'] = status;
-      await expectLater(container.refresh(provider.future), throwsException);
+      final refreshed = expectLater(container.refresh(provider.future), throwsException);
+      await tester.pumpAndSettle();
+      await refreshed;
+      expect(server.requests, hasLength(2));
+      expect(server.requests.last.extra['noCache'], isTrue);
       expect(container.read(provider).hasError, isTrue);
       expect(container.read(provider).hasValue, isTrue);
 
@@ -76,10 +84,15 @@ void main() {
       addTearDown(container.dispose);
       final provider = playlistByIdProvider('library', 'a');
       container.listen(provider, (_, _) {});
-      await container.read(provider.future);
+      await tester.pumpAndSettle();
+      expect(container.read(provider).requireValue.id, 'a');
 
       server.readStatusById['a'] = status;
-      await expectLater(container.refresh(provider.future), throwsException);
+      final refreshed = expectLater(container.refresh(provider.future), throwsException);
+      await tester.pumpAndSettle();
+      await refreshed;
+      expect(server.requests, hasLength(2));
+      expect(server.requests.last.extra['noCache'], isTrue);
       expect(container.read(provider).hasError, isTrue);
       expect(container.read(provider).hasValue, isTrue);
 

@@ -1,9 +1,12 @@
 import 'dart:async';
 
+import 'package:backend_core/backend_core.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
+import 'package:yaabsa/backend/backend_registry.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/util/auth/account_sign_in.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/util/globals.dart' show containerRef;
@@ -43,6 +46,55 @@ Future<WearPairingResult> pairWithPhone({CancelToken? cancelToken}) async {
     return WearPairingResult.noResponse;
   }
   final headers = (result?['headers'] as Map<dynamic, dynamic>?)?.cast<String, String>();
+  final registry = containerRef.read(backendRegistryProvider);
+  final rawType = (result?['backendType'] as String?)?.trim();
+  final backendType = rawType == null || rawType.isEmpty ? BackendTypeId.abs : BackendTypeId(rawType);
+  final isApiKey = result?['isApiKey'] == true;
+  if (registry.descriptorFor(backendType) == null) {
+    return WearPairingResult.noResponse;
+  }
+
+  if (!backendType.isAbs) {
+    final backend = registry.createUnauthenticatedBackend(
+      backendType: backendType,
+      baseUrl: serverUrl,
+      customHeaders: headers,
+      dio: createNativeDio(
+        options: BaseOptions(
+          baseUrl: serverUrl,
+          connectTimeout: BackendRegistry.connectTimeoutFor(backendType),
+          receiveTimeout: const Duration(seconds: 20),
+          headers: headers,
+        ),
+      ),
+      authToken: accessToken,
+    );
+
+    try {
+      final profile = await backend.auth.fetchCurrentAccount();
+      if (cancelToken?.isCancelled == true) {
+        return WearPairingResult.noResponse;
+      }
+
+      final db = containerRef.read(appDatabaseProvider);
+      await storeSignedInBackendAccount(
+        db: db,
+        authResult: AuthResult(
+          account: profile,
+          tokens: isApiKey
+              ? ApiKeyTokenBundle(apiKey: accessToken)
+              : SessionTokenBundle(accessToken: accessToken, refreshToken: result?['refreshToken'] as String?),
+          capabilities: backend.capabilities,
+        ),
+        serverUrl: serverUrl,
+        headers: headers,
+        backend: backend,
+      );
+      return WearPairingResult.paired;
+    } finally {
+      await backend.dispose();
+    }
+  }
 
   final api = ABSApi(
     dio: createNativeDio(
@@ -64,7 +116,8 @@ Future<WearPairingResult> pairWithPhone({CancelToken? cancelToken}) async {
     }
 
     final user = login.user.copyWith(
-      accessToken: accessToken,
+      accessToken: isApiKey ? null : accessToken,
+      apiKey: isApiKey ? accessToken : null,
       refreshToken: result?['refreshToken'] as String?,
       setting: login.serverSettings,
     );

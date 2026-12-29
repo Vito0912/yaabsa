@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
 import 'package:yaabsa/components/common/cover_placeholder.dart';
 import 'package:yaabsa/components/common/cover_zoom_view.dart';
 import 'package:yaabsa/components/player/common/jump_button.dart';
@@ -201,16 +201,14 @@ class _CarModeCoverArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const fallback = CoverPlaceholder(borderRadius: 14);
-    final currentApi = api;
-    final requestHeaders = currentApi == null
-        ? const <String, String>{}
-        : normalizeImageRequestHeaders(currentApi.dio.options.headers);
-    final imageProvider = coverImageProviderFromUri(media.cover, requestHeaders: requestHeaders);
+    final coverUri = media.playbackCoverUri;
+    final requestHeaders = media.coverAsset?.headers ?? normalizeImageRequestHeaders(api?.dio.options.headers);
+    final imageProvider = coverImageProviderFromUri(coverUri, requestHeaders: requestHeaders);
 
     return SizedBox(
       width: size,
       height: size,
-      child: imageProvider == null
+      child: imageProvider == null || coverUri == null
           ? fallback
           : ClipRRect(
               borderRadius: BorderRadius.circular(14),
@@ -220,7 +218,7 @@ class _CarModeCoverArt extends StatelessWidget {
                   onTap: () {
                     openCoverZoomView(
                       context,
-                      coverUri: media.cover!,
+                      coverUri: coverUri,
                       requestHeaders: requestHeaders,
                       semanticsLabel: media.title,
                     );

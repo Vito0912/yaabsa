@@ -1,15 +1,19 @@
+import 'package:backend_core/backend_core.dart' show CoverAsset;
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:yaabsa/util/l10n.dart';
-import 'package:yaabsa/api/library/author_details.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/library/author_details.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/components/app/library/author_detail_content.dart';
 import 'package:yaabsa/components/common/author_card.dart';
 import 'package:yaabsa/components/common/connection_issue_view.dart';
 import 'package:yaabsa/provider/common/library_author_provider.dart';
+import 'package:yaabsa/provider/common/media_progress_provider.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/util/globals.dart';
+import 'package:yaabsa/util/item_formatters.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
 
 class AuthorDetailView extends ConsumerWidget {
@@ -20,7 +24,8 @@ class AuthorDetailView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final api = ref.watch(absApiProvider);
-    if (api == null) {
+    final backend = ref.watch(activeBackendProvider);
+    if (api == null && backend == null) {
       return ConnectionIssueView.offline();
     }
 
@@ -28,7 +33,10 @@ class AuthorDetailView extends ConsumerWidget {
     return authorDetailsAsync.when(
       skipLoadingOnRefresh: true,
       skipLoadingOnReload: true,
-      data: (author) => _AuthorDetailLoadedView(author: author, api: api),
+      data: (author) {
+        final resolvedImage = ref.read(libraryAuthorDetailsProvider(authorId).notifier).resolvedImage;
+        return _AuthorDetailLoadedView(author: author, api: api, resolvedImage: resolvedImage);
+      },
       loading: () => Column(
         children: [
           _AuthorTopSection(
@@ -54,26 +62,72 @@ class AuthorDetailView extends ConsumerWidget {
   }
 }
 
-class _AuthorDetailLoadedView extends StatelessWidget {
-  const _AuthorDetailLoadedView({required this.author, required this.api});
+class _AuthorDetailLoadedView extends ConsumerWidget {
+  const _AuthorDetailLoadedView({required this.author, required this.api, this.resolvedImage});
 
   final AuthorDetails author;
-  final ABSApi api;
+  final ABSApi? api;
+  final CoverAsset? resolvedImage;
 
   @override
-  Widget build(BuildContext context) {
-    final numBooks = author.libraryItems.length;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = author.libraryItems;
+    final numBooks = items.length;
     final subtitle = numBooks <= 0 ? null : context.l10n.bookCount(numBooks);
+
+    ref.watch(mediaProgressProvider);
+    final progressStore = ref.read(mediaProgressStoreProvider);
+
+    var derivedDuration = 0.0;
+    var hasAnyDuration = false;
+    var derivedFinished = 0;
+    var derivedListened = 0.0;
+    var hasAnyProgress = false;
+
+    for (final item in items) {
+      final itemDuration = item.media?.bookMedia?.duration ?? 0.0;
+      if (itemDuration > 0) {
+        derivedDuration += itemDuration;
+        hasAnyDuration = true;
+      }
+
+      final progressEntries = progressStore.progressByLibraryItemId[item.id]?.values;
+      if (progressEntries == null || progressEntries.isEmpty) {
+        continue;
+      }
+
+      hasAnyProgress = true;
+      for (final progress in progressEntries) {
+        if (progress.isFinished) {
+          derivedFinished++;
+          derivedListened += itemDuration > 0 ? itemDuration : progress.currentTime;
+        } else {
+          final currentTime = progress.currentTime;
+          if (currentTime > 0) {
+            derivedListened += currentTime;
+          }
+        }
+      }
+    }
+
+    final totalDurationSeconds = author.totalDurationSeconds ?? (hasAnyDuration ? derivedDuration : null);
+    final finishedItemCount = author.finishedItemCount ?? (hasAnyProgress ? derivedFinished : null);
+    final listenedDurationSeconds =
+        author.listenedDurationSeconds ?? (hasAnyProgress && derivedListened > 0 ? derivedListened : null);
 
     return Column(
       children: [
         _AuthorTopSection(
           authorId: author.id,
           imagePath: author.imagePath,
+          resolvedImage: resolvedImage,
           title: author.name,
           subtitle: subtitle,
           description: author.description,
           isLoadingDetails: false,
+          totalDurationSeconds: totalDurationSeconds,
+          finishedItemCount: finishedItemCount,
+          listenedDurationSeconds: listenedDurationSeconds,
         ),
         Expanded(
           child: AuthorDetailContent(author: author, api: api),
@@ -83,25 +137,33 @@ class _AuthorDetailLoadedView extends StatelessWidget {
   }
 }
 
-class _AuthorTopSection extends StatelessWidget {
+class _AuthorTopSection extends ConsumerWidget {
   const _AuthorTopSection({
     required this.authorId,
     required this.imagePath,
+    this.resolvedImage,
     required this.title,
     required this.subtitle,
     required this.description,
     required this.isLoadingDetails,
+    this.totalDurationSeconds,
+    this.finishedItemCount,
+    this.listenedDurationSeconds,
   });
 
   final String authorId;
   final String? imagePath;
+  final CoverAsset? resolvedImage;
   final String title;
   final String? subtitle;
   final String? description;
   final bool isLoadingDetails;
+  final double? totalDurationSeconds;
+  final int? finishedItemCount;
+  final double? listenedDurationSeconds;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final imageSize = context.isDesktop
         ? 112.0
         : context.isTablet
@@ -132,8 +194,11 @@ class _AuthorTopSection extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               AuthorImage(
-                authorId: authorId,
-                imagePath: imagePath,
+                image:
+                    resolvedImage ??
+                    (imagePath?.trim().isNotEmpty == true
+                        ? ref.watch(activeBackendProvider)?.resolveAuthorImage(authorId)
+                        : null),
                 width: imageSize,
                 height: imageSize,
                 borderRadius: 14,
@@ -157,6 +222,40 @@ class _AuthorTopSection extends StatelessWidget {
                             ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
                       ),
                     ],
+                    if (totalDurationSeconds != null ||
+                        finishedItemCount != null ||
+                        listenedDurationSeconds != null) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          if (totalDurationSeconds != null && totalDurationSeconds! > 0)
+                            _AuthorStatChip(
+                              icon: Icons.schedule_rounded,
+                              label: formatDurationLong(
+                                Duration(seconds: totalDurationSeconds!.round()),
+                                localizations: context.l10n,
+                              ),
+                            ),
+                          if (finishedItemCount != null)
+                            _AuthorStatChip(
+                              icon: Icons.check_circle_outline_rounded,
+                              label: context.l10n.authorStatFinishedCount(finishedItemCount!),
+                            ),
+                          if (listenedDurationSeconds != null && listenedDurationSeconds! > 0)
+                            _AuthorStatChip(
+                              icon: Icons.headphones_rounded,
+                              label: context.l10n.authorStatListenedDuration(
+                                formatDurationLong(
+                                  Duration(seconds: listenedDurationSeconds!.round()),
+                                  localizations: context.l10n,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
                     if (description != null && description!.trim().isNotEmpty) ...[
                       const SizedBox(height: 8),
                       Text(
@@ -175,6 +274,30 @@ class _AuthorTopSection extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _AuthorStatChip extends StatelessWidget {
+  const _AuthorStatChip({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(color: colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(999)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: colorScheme.onSurfaceVariant),
+          const SizedBox(width: 4),
+          Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: colorScheme.onSurfaceVariant)),
+        ],
       ),
     );
   }

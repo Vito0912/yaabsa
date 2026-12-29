@@ -1,15 +1,20 @@
+import 'package:yaabsa/provider/library/personalized_library_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:yaabsa/components/app/library/library_facet_sheet.dart';
+import 'package:backend_core/backend_core.dart' show BrowseCapabilities, BackendLibraryFacetsService;
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:yaabsa/api/library/filter_data/library_filter_data.dart';
-import 'package:yaabsa/api/library/filter_data/library_filter_named_entity.dart';
-import 'package:yaabsa/api/library/request/library_filter.dart';
-import 'package:yaabsa/api/library/request/library_sort.dart';
+import 'package:backend_abs/api/library/filter_data/library_filter_data.dart';
+import 'package:backend_abs/api/library/filter_data/library_filter_named_entity.dart';
+import 'package:backend_abs/api/library/request/library_filter.dart';
+import 'package:backend_abs/api/library/request/library_sort.dart';
 import 'package:yaabsa/components/app/library/library_filter_sheet.dart';
 import 'package:yaabsa/components/app/library/library_sort_sheet.dart';
 import 'package:yaabsa/ui/components/buttons/sort_button.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
 import 'package:yaabsa/ui/components/buttons/yaabsa_button.dart';
 import 'package:yaabsa/util/globals.dart';
+import 'package:yaabsa/util/layout_sizes.dart';
 import 'package:yaabsa/util/l10n.dart';
 
 class LibraryFilterToolbar extends StatelessWidget {
@@ -23,6 +28,8 @@ class LibraryFilterToolbar extends StatelessWidget {
     required this.onFilterSelected,
     required this.onSortSelected,
     required this.onClearFilter,
+    this.browseCapabilities,
+    this.facetService,
     this.title,
     this.onBack,
   });
@@ -35,6 +42,8 @@ class LibraryFilterToolbar extends StatelessWidget {
   final Future<void> Function(String filterQuery) onFilterSelected;
   final Future<void> Function(LibrarySortSelection sortSelection) onSortSelected;
   final Future<void> Function() onClearFilter;
+  final BackendLibraryFacetsService? facetService;
+  final BrowseCapabilities? browseCapabilities;
   final String? title;
   final VoidCallback? onBack;
 
@@ -42,15 +51,30 @@ class LibraryFilterToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final activeFilterLabel = resolveActiveFilterLabel(context.l10n, activeFilter, filterDataAsync.value);
-    final activeSortLabel = buildLibrarySortLabel(
-      libraryMediaType: libraryMediaType,
-      activeFilter: activeFilter,
-      activeSort: activeSort,
-      activeDesc: activeSortDesc,
-    );
+    final activeFilterLabel = facetService != null
+        ? context.l10n.actionFilter
+        : resolveActiveFilterLabel(context.l10n, activeFilter, filterDataAsync.value);
+    final sortValue = activeSort == null ? null : LibrarySortValueX.tryParse(activeSort!);
+    final showDirection = browseCapabilities?.supportsSortDirectionToggle ?? true;
+    final activeSortLabel = showDirection
+        ? buildLibrarySortLabel(
+            libraryMediaType: libraryMediaType,
+            activeFilter: activeFilter,
+            activeSort: activeSort,
+            activeDesc: activeSortDesc,
+          )
+        : switch (sortValue) {
+            LibrarySortValue.author => context.l10n.fieldAuthor,
+            LibrarySortValue.title => context.l10n.fieldTitle,
+            _ => context.l10n.shelfRecentlyAdded,
+          };
+    final showSort = browseCapabilities?.supportedItemSorts.isNotEmpty ?? true;
+    final showFilter = facetService != null || (browseCapabilities?.supportedFilterGroups.isNotEmpty ?? true);
 
-    final filterButtonLabel = activeFilterLabel == null ? context.l10n.actionFilter : _truncateLabel(activeFilterLabel);
+    if (!showSort && !showFilter && title == null) {
+      return const SizedBox.shrink();
+    }
+
     final sortButtonLabel = _truncateLabel(activeSortLabel);
     final hasActiveFilter = activeFilter?.isNotEmpty ?? false;
     final colorScheme = Theme.of(context).colorScheme;
@@ -71,58 +95,63 @@ class LibraryFilterToolbar extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 4),
-            YaabsaSortButton(
-              label: activeSortLabel,
-              tooltip: context.l10n.actionSortBy(activeSortLabel),
-              onPressed: () => _openSortSheet(context),
-              iconOnly: context.isMobile,
-            ),
+            if (showSort)
+              YaabsaSortButton(
+                label: activeSortLabel,
+                tooltip: context.l10n.actionSortBy(activeSortLabel),
+                onPressed: () => _openSortSheet(context),
+                iconOnly: context.isMobile,
+                backgroundColor: colorScheme.surfaceContainerLow,
+              ),
           ],
         ),
       );
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      padding: const EdgeInsets.fromLTRB(appBarHorizontalPadding, 0, appBarHorizontalPadding, 4),
       child: Align(
         alignment: Alignment.centerRight,
         child: Wrap(
           alignment: WrapAlignment.end,
-          spacing: 8,
+          spacing: appBarControlSpacing,
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: _maxButtonWidth),
-              child: Tooltip(
-                message: activeFilterLabel ?? context.l10n.actionFilter,
-                child: YaabsaButton.small(
+            if (showFilter)
+              SizedBox(
+                width: appBarIconSize,
+                child: YaabsaButton.iconSmall(
+                  tooltip: activeFilterLabel ?? context.l10n.actionFilter,
                   onPressed: () => _openFilterSheet(context),
                   variant: YaabsaButtonVariant.outlined,
-                  style: hasActiveFilter
-                      ? ButtonStyle(
-                          backgroundColor: WidgetStatePropertyAll(colorScheme.secondaryContainer),
-                          foregroundColor: WidgetStatePropertyAll(colorScheme.onSecondaryContainer),
-                          side: WidgetStatePropertyAll(BorderSide(color: colorScheme.primary)),
-                        )
-                      : null,
+                  style: ButtonStyle(
+                    backgroundColor: WidgetStatePropertyAll(
+                      hasActiveFilter ? colorScheme.secondaryContainer : colorScheme.surfaceContainerLow,
+                    ),
+                    foregroundColor: hasActiveFilter ? WidgetStatePropertyAll(colorScheme.onSecondaryContainer) : null,
+                    side: WidgetStatePropertyAll(BorderSide(color: colorScheme.outlineVariant)),
+                  ),
                   icon: filterDataAsync.isLoading
                       ? const SizedBox(width: 16, height: 16, child: YaabsaCircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.filter_alt_rounded),
-                  label: Text(filterButtonLabel, overflow: TextOverflow.ellipsis),
                 ),
               ),
-            ),
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: _maxButtonWidth),
-              child: YaabsaSortButton(
-                label: sortButtonLabel,
-                tooltip: activeSortLabel,
-                onPressed: () => _openSortSheet(context),
-                iconOnly: false,
-                maxLabelCharacters: 34,
+            if (showSort)
+              ConstrainedBox(
+                constraints: context.isMobile
+                    ? const BoxConstraints.tightFor(width: mobileLibrarySortWidth)
+                    : const BoxConstraints(maxWidth: _maxButtonWidth),
+                child: YaabsaSortButton(
+                  label: sortButtonLabel,
+                  tooltip: activeSortLabel,
+                  onPressed: () => _openSortSheet(context),
+                  iconOnly: false,
+                  maxLabelCharacters: 34,
+                  backgroundColor: colorScheme.surfaceContainerLow,
+                  alignment: context.isMobile ? AlignmentDirectional.centerStart : null,
+                ),
               ),
-            ),
           ],
         ),
       ),
@@ -142,11 +171,27 @@ class LibraryFilterToolbar extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (context) => LibraryFilterSheet(
-        libraryMediaType: libraryMediaType,
-        activeFilter: activeFilter,
-        filterData: filterDataAsync.value,
-      ),
+      builder: (context) {
+        final service = facetService;
+        if (service != null && browseCapabilities != null) {
+          return Consumer(
+            builder: (context, ref, _) => LibraryFacetSheet(
+              onShelfSaved: () => refreshCustomShelves(ref),
+              service: service,
+              facets: browseCapabilities!.supportedFacets,
+              advanced: browseCapabilities!.ruleFields.isNotEmpty,
+              activeFilter: activeFilter,
+              canSave: browseCapabilities!.supportsDynamicShelves,
+            ),
+          );
+        }
+        return LibraryFilterSheet(
+          libraryMediaType: libraryMediaType,
+          activeFilter: activeFilter,
+          filterData: filterDataAsync.value,
+          browseCapabilities: browseCapabilities,
+        );
+      },
     );
 
     if (!context.mounted || result == null) {
@@ -171,6 +216,8 @@ class LibraryFilterToolbar extends StatelessWidget {
         activeFilter: activeFilter,
         activeSort: activeSort,
         activeSortDesc: activeSortDesc,
+        supportedSorts: browseCapabilities?.supportedItemSorts,
+        supportsSortDirectionToggle: browseCapabilities?.supportsSortDirectionToggle ?? true,
       ),
     );
 

@@ -31,7 +31,8 @@ enum HomePrimaryView {
   playlists,
   series,
   authors,
-  narrators;
+  narrators,
+  folders;
 
   String get storageKey => name;
 
@@ -57,6 +58,8 @@ enum HomePrimaryView {
         return currentAppLocalizations().navAuthors;
       case HomePrimaryView.narrators:
         return currentAppLocalizations().navNarrators;
+      case HomePrimaryView.folders:
+        return currentAppLocalizations().navFolders;
     }
   }
 
@@ -80,6 +83,8 @@ enum HomePrimaryView {
         return Icons.person_outline_rounded;
       case HomePrimaryView.narrators:
         return Icons.record_voice_over_rounded;
+      case HomePrimaryView.folders:
+        return Icons.folder_outlined;
     }
   }
 
@@ -216,6 +221,7 @@ class HomeNavigationPreferencesCodec {
           HomePrimaryView.series,
           HomePrimaryView.authors,
           HomePrimaryView.narrators,
+          HomePrimaryView.folders,
         ];
       case HomeLibraryMediaType.podcast:
         return const [

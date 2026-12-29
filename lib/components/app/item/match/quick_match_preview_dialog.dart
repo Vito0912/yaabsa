@@ -1,15 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yaabsa/api/library_items/author.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/library_items/request/update_library_item_media_request.dart';
-import 'package:yaabsa/api/library_items/series.dart';
-import 'package:yaabsa/api/routes/library_item_api.dart';
-import 'package:yaabsa/api/routes/upload_api.dart';
-import 'package:yaabsa/api/search/search_provider_option.dart';
+import 'package:backend_abs/api/library_items/author.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/request/update_library_item_media_request.dart';
+import 'package:backend_abs/api/library_items/series.dart';
+import 'package:backend_abs/api/routes/library_item_api.dart';
+import 'package:backend_core/backend_core.dart' show BackendMetadataSearch;
+import 'package:yaabsa/backend/backend_providers.dart';
+
+import 'package:backend_abs/api/search/search_provider_option.dart';
 import 'package:yaabsa/components/app/item/match/manual_match/manual_match_models.dart';
 import 'package:yaabsa/components/app/item/match/quick_match_preview/quick_match_preview_models.dart';
 import 'package:yaabsa/components/app/item/match/quick_match_preview/quick_match_preview_widgets.dart';
+import 'package:yaabsa/components/common/library_item_api_cover_widget.dart';
 import 'package:yaabsa/provider/common/library_item_provider.dart';
 import 'package:yaabsa/provider/common/upload_providers.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
@@ -119,7 +122,8 @@ class _QuickMatchPreviewDialogState extends ConsumerState<QuickMatchPreviewDialo
 
   void _startLoadingPreview() {
     final api = ref.read(absApiProvider);
-    if (api == null) {
+    final search = ref.read(activeBackendProvider)?.metadataSearch;
+    if (api == null || search == null) {
       setState(() {
         _isLoading = false;
         _loadingError = context.l10n.errorConnectionUnavailable;
@@ -132,7 +136,6 @@ class _QuickMatchPreviewDialogState extends ConsumerState<QuickMatchPreviewDialo
     _isLoading = true;
     _loadingError = null;
 
-    final uploadApi = api.getUploadApi();
     final libraryItemApi = api.getLibraryItemApi();
     final normalizedMediaType = widget.mediaType == 'podcast' ? 'podcast' : 'book';
 
@@ -152,7 +155,7 @@ class _QuickMatchPreviewDialogState extends ConsumerState<QuickMatchPreviewDialo
       final index = i;
       _enqueueTask(
         () => _searchItemWithProviders(
-          uploadApi: uploadApi,
+          search: search,
           libraryItemApi: libraryItemApi,
           item: item,
           entryIndex: index,
@@ -165,7 +168,7 @@ class _QuickMatchPreviewDialogState extends ConsumerState<QuickMatchPreviewDialo
   }
 
   Future<void> _searchItemWithProviders({
-    required UploadApi uploadApi,
+    required BackendMetadataSearch search,
     required LibraryItemApi libraryItemApi,
     required LibraryItem item,
     required int entryIndex,
@@ -224,36 +227,24 @@ class _QuickMatchPreviewDialogState extends ConsumerState<QuickMatchPreviewDialo
     final author = _cleanAuthor(rawAuthor);
 
     try {
-      final response = await uploadApi.searchMetadata(
-        mediaType: mediaType,
-        title: title,
+      final matches = await search.searchMetadata(
+        podcast: mediaType == 'podcast',
+        query: title,
         author: author,
         provider: providerValue,
         fallbackTitleOnly: true,
-        libraryItemId: currentItem.id,
+        itemId: currentItem.id,
       );
-
-      final rawResults = extractManualMatchResultMaps(response.data);
-      ManualMatchResult? bestResult;
-
-      for (final rawResult in rawResults) {
-        final result = ManualMatchResult.fromMap(
-          rawResult,
-          providerValue: providerValue,
-          providerLabel: providerLabel,
-          untitledLabel: l10n.statusUntitled,
-        );
-        if (result.hasMeaningfulData) {
-          bestResult = result;
-          break;
-        }
-      }
-
+      final candidate = matches.where((entry) => entry.hasMeaningfulData).firstOrNull;
+      final bestResult = candidate?.copyWith(
+        providerLabel: providerLabel,
+        title: candidate.title ?? l10n.statusUntitled,
+      );
       if (bestResult != null) {
         _markEntryCompleted(entryIndex, QuickMatchPreviewEntry(item: currentItem, result: bestResult));
       } else {
         _handleNoMatchOrError(
-          uploadApi: uploadApi,
+          search: search,
           libraryItemApi: libraryItemApi,
           item: currentItem,
           entryIndex: entryIndex,
@@ -266,7 +257,7 @@ class _QuickMatchPreviewDialogState extends ConsumerState<QuickMatchPreviewDialo
       }
     } catch (error) {
       _handleNoMatchOrError(
-        uploadApi: uploadApi,
+        search: search,
         libraryItemApi: libraryItemApi,
         item: currentItem,
         entryIndex: entryIndex,
@@ -280,7 +271,7 @@ class _QuickMatchPreviewDialogState extends ConsumerState<QuickMatchPreviewDialo
   }
 
   void _handleNoMatchOrError({
-    required UploadApi uploadApi,
+    required BackendMetadataSearch search,
     required LibraryItemApi libraryItemApi,
     required LibraryItem item,
     required int entryIndex,
@@ -293,7 +284,7 @@ class _QuickMatchPreviewDialogState extends ConsumerState<QuickMatchPreviewDialo
     if (providerIndex + 1 < widget.providerValues.length) {
       _enqueueTask(
         () => _searchItemWithProviders(
-          uploadApi: uploadApi,
+          search: search,
           libraryItemApi: libraryItemApi,
           item: item,
           entryIndex: entryIndex,

@@ -95,7 +95,7 @@ class ManagedListDetailFrame extends StatelessWidget {
                                 gridLayout.horizontalPadding,
                                 0,
                                 gridLayout.horizontalPadding,
-                                16,
+                                16 + MediaQuery.paddingOf(context).bottom,
                               ),
                               crossAxisCount: gridLayout.crossAxisCount,
                               mainAxisSpacing: appGridSpacing,

@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yaabsa/api/admin/create_custom_metadata_provider_request.dart';
-import 'package:yaabsa/api/admin/custom_metadata_provider.dart';
-import 'package:yaabsa/api/admin/metadata_term_update_response.dart';
+import 'package:backend_abs/api/admin/create_custom_metadata_provider_request.dart';
+import 'package:backend_abs/api/admin/custom_metadata_provider.dart';
+import 'package:backend_abs/api/admin/metadata_term_update_response.dart';
 import 'package:yaabsa/components/settings/admin_custom_metadata_provider_manager.dart';
 import 'package:yaabsa/components/settings/admin_metadata_term_manager.dart';
 import 'package:yaabsa/components/settings/admin_split_metadata_terms_tool.dart';

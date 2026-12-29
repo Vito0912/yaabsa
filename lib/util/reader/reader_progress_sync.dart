@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:dio/dio.dart';
+import 'package:backend_core/backend_core.dart';
+import 'package:backend_http/backend_http.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yaabsa/api/json/value_parsers.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/provider/common/media_progress_provider.dart';
 import 'package:yaabsa/provider/core/server_reachability_provider.dart';
@@ -16,14 +16,18 @@ typedef _ReaderCheckpoint = ({String location, double progress, int updatedAt});
 
 class ReaderProgressSync {
   ReaderProgressSync(this._container) {
-    _apiSubscription = _container.listen(absApiProvider, (_, next) {
+    _backendSubscription = _container.listen(activeBackendProvider, (previous, next) {
+      if (!identical(previous, next)) {
+        _cancelUpload();
+      }
+
       if (next != null) {
-        unawaited(flush());
+        _zone.run(() => unawaited(flush()));
       }
     });
     _reachabilitySubscription = _container.listen(serverReachabilityProvider, (_, reachable) {
       if (reachable) {
-        unawaited(flush());
+        _zone.run(() => unawaited(flush()));
       }
     });
     _retryTimer = Timer.periodic(const Duration(seconds: 30), (_) => unawaited(flush()));
@@ -31,21 +35,24 @@ class ReaderProgressSync {
   }
 
   final ProviderContainer _container;
+  final Zone _zone = Zone.current;
   final Map<String, Map<String, _ReaderCheckpoint>> _pending = {};
-  late final ProviderSubscription<ABSApi?> _apiSubscription;
+  late final ProviderSubscription<MediaBackend?> _backendSubscription;
   late final ProviderSubscription<bool> _reachabilitySubscription;
   late final Timer _retryTimer;
   Timer? _uploadTimer;
   Future<void> _storageQueue = Future.value();
   Future<void>? _upload;
-  CancelToken? _uploadCancellation;
+  Completer<void>? _uploadCancellation;
   bool _disposed = false;
 
   Future<void> _serialize(Future<void> Function() operation) {
-    final result = _storageQueue.then((_) => operation());
-    _storageQueue = result.catchError((Object error, StackTrace stack) {
-      logger('Could not save ebook progress: $error\n$stack', tag: 'ReaderProgressSync', level: InfoLevel.warning);
-    });
+    final result = _zone.run(() => _storageQueue.then((_) => _zone.run(operation)));
+    _storageQueue = _zone.run(
+      () => result.catchError((Object error, StackTrace stack) {
+        logger('Could not save ebook progress: $error\n$stack', tag: 'ReaderProgressSync', level: InfoLevel.warning);
+      }),
+    );
     return result;
   }
 
@@ -158,9 +165,10 @@ class ReaderProgressSync {
       return Future.value();
     }
 
-    return _upload ??= _flush()
+    return _upload ??= _zone
+        .run(_flush)
         .catchError((Object error, StackTrace stack) {
-          if (error is DioException && CancelToken.isCancel(error)) {
+          if (_uploadCancellation?.isCompleted == true) {
             return;
           }
 
@@ -176,15 +184,35 @@ class ReaderProgressSync {
         });
   }
 
+  void _cancelUpload() {
+    final cancellation = _uploadCancellation;
+    if (cancellation != null && !cancellation.isCompleted) {
+      cancellation.complete();
+    }
+  }
+
   Future<void> _flush() async {
-    final api = _container.read(absApiProvider);
-    final userId = api?.user?.id;
-    if (api == null || userId == null) {
+    final backend = _container.read(activeBackendProvider);
+    final ebooks = backend?.ebooks;
+    final userId = _container.read(currentUserProvider).value?.id;
+    if (backend == null ||
+        ebooks == null ||
+        userId == null ||
+        !backend.capabilities.playback.supportsProgressSync ||
+        _container.read(activeAccountProvider).value?.localAccountId != userId) {
       return;
     }
 
-    final cancellation = CancelToken();
+    final cancellation = Completer<void>();
     _uploadCancellation = cancellation;
+
+    bool stillActive() {
+      return !_disposed &&
+          !cancellation.isCompleted &&
+          identical(_container.read(activeBackendProvider), backend) &&
+          _container.read(currentUserProvider).value?.id == userId &&
+          _container.read(activeAccountProvider).value?.localAccountId == userId;
+    }
 
     var snapshot = <String, _ReaderCheckpoint>{};
     await _serialize(() async {
@@ -192,22 +220,24 @@ class ReaderProgressSync {
     });
 
     for (final entry in snapshot.entries) {
-      if (_disposed ||
-          !identical(_container.read(absApiProvider), api) ||
-          !_container.read(serverReachabilityProvider)) {
+      if (!stillActive() || !_container.read(serverReachabilityProvider)) {
         return;
       }
 
-      await api.getMeApi().updateBookProgress(
-        entry.key,
-        epubCfi: entry.value.location,
+      await ebooks.saveReadingProgress(
+        itemId: entry.key,
+        location: entry.value.location,
         progress: entry.value.progress,
-        cancelToken: cancellation,
+        cancelSignal: cancellation.future,
       );
+
+      if (!stillActive()) {
+        return;
+      }
 
       await _serialize(() async {
         final entries = await _load(userId);
-        if (entries[entry.key] == entry.value) {
+        if (stillActive() && entries[entry.key] == entry.value) {
           entries.remove(entry.key);
           await _persist(userId, entries);
         }
@@ -219,9 +249,9 @@ class ReaderProgressSync {
     _disposed = true;
     _retryTimer.cancel();
     _uploadTimer?.cancel();
-    _apiSubscription.close();
+    _backendSubscription.close();
     _reachabilitySubscription.close();
-    _uploadCancellation?.cancel();
+    _cancelUpload();
     await _upload;
     await _storageQueue;
   }

@@ -1,11 +1,15 @@
+import 'package:yaabsa/util/audio_handler/playback_request_headers.dart';
+import 'package:yaabsa/provider/common/media_progress_provider.dart';
 import 'package:yaabsa/provider/wear/wear_preferences_provider.dart';
+import 'package:yaabsa/database/settings_manager.dart';
+import 'package:yaabsa/util/setting_key.dart';
 
 import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
-import 'package:yaabsa/api/me/media_progress.dart';
+import 'package:backend_abs/api/me/media_progress.dart';
 import 'package:yaabsa/provider/core/socket_provider.dart';
 import 'package:yaabsa/provider/core/socket_work_policy.dart';
 import 'package:yaabsa/util/logger.dart';
@@ -158,17 +162,13 @@ class WearAudioHandler extends BaseAudioHandler {
   Future<void> _refreshPausedProgress() async {
     final media = _media;
     final generation = _selectionGeneration;
-    final api = containerRef.read(absApiProvider);
-    if (_disposed || media == null || api == null || _player.playing) {
+    if (_disposed || media == null || _player.playing) {
       return;
     }
     try {
-      final response = await api.getMeApi().getProgress(
-        media.itemId,
-        episodeId: media.episodeId,
-        extra: const {'doNotCache': true},
-      );
-      final progress = response.data;
+      final progress = await containerRef
+          .read(mediaProgressProvider.notifier)
+          .fetchOrRefreshIndividualProgress(media.itemId, episodeId: media.episodeId);
       if (progress != null && generation == _selectionGeneration) {
         await _followRemoteProgress(progress);
       }
@@ -201,7 +201,6 @@ class WearAudioHandler extends BaseAudioHandler {
   Future<void> openItem({required String itemId, String? episodeId}) {
     final generation = ++_selectionGeneration;
     final user = containerRef.read(currentUserProvider).value;
-    final api = containerRef.read(absApiProvider);
     final operation = _selectionQueue.then((_) async {
       bool isCurrent() {
         final current = containerRef.read(currentUserProvider).value;
@@ -233,7 +232,7 @@ class WearAudioHandler extends BaseAudioHandler {
       queue.add([]);
       final previousBinding = sessions.currentSessionBinding;
       if (previousBinding != null) {
-        await sessions.closeSessionBinding(previousBinding, apiOverride: api);
+        await sessions.closeSessionBinding(previousBinding);
       }
       if (!isCurrent()) {
         return;
@@ -244,7 +243,7 @@ class WearAudioHandler extends BaseAudioHandler {
         if (!isCurrent()) {
           final binding = sessions.currentSessionBinding;
           if (binding != null) {
-            await sessions.closeSessionBinding(binding, apiOverride: api);
+            await sessions.closeSessionBinding(binding);
           }
           return;
         }
@@ -252,7 +251,28 @@ class WearAudioHandler extends BaseAudioHandler {
           throw FormatException(currentAppLocalizations().errorMediaCannotPlay);
         }
 
-        final resumeSeconds = sessions.currentSession?.currentTime ?? 0;
+        final localOnly = containerRef
+            .read(settingsManagerProvider.notifier)
+            .getGlobalSetting<bool>(SettingKeys.startPlaybackFromLocalProgress);
+        final progress = await containerRef
+            .read(mediaProgressProvider.notifier)
+            .fetchOrRefreshIndividualProgress(
+              itemId,
+              episodeId: episodeId,
+              userId: user?.id,
+              refreshRemote: !localOnly,
+            );
+        if (!isCurrent()) {
+          final binding = sessions.currentSessionBinding;
+          if (binding != null && binding.session.id == opened.sessionId) {
+            await sessions.closeSessionBinding(binding);
+          }
+          return;
+        }
+
+        final resumeSeconds = progress?.isFinished == true
+            ? 0
+            : progress?.currentTime ?? sessions.currentSession?.currentTime ?? 0;
         final resume = Duration(milliseconds: (resumeSeconds * 1000).round());
         await _loadInternalMedia(opened, initialPosition: resume);
         if (!isCurrent()) {
@@ -268,7 +288,7 @@ class WearAudioHandler extends BaseAudioHandler {
         queue.add([]);
         final binding = sessions.currentSessionBinding;
         if (binding != null && binding.session.userId == user?.id) {
-          await sessions.closeSessionBinding(binding, apiOverride: api);
+          await sessions.closeSessionBinding(binding);
         }
         rethrow;
       }
@@ -279,11 +299,7 @@ class WearAudioHandler extends BaseAudioHandler {
 
   Future<void> _loadInternalMedia(InternalMedia media, {required Duration initialPosition}) async {
     final user = containerRef.read(currentUserProvider).value;
-    final isHls = media.tracks.any((track) => track.mimeType.toLowerCase().contains('mpegurl'));
-    final headers = buildRequestHeaders(
-      serverHeaders: user?.server?.headers,
-      bearerToken: isHls ? user?.preferredAuthToken : null,
-    );
+    final headers = playbackRequestHeaders(containerRef, media);
     final sources = media.toAudioSources(headers: headers);
     final target = initialPosition < Duration.zero ? Duration.zero : initialPosition;
     final bounded = target > media.totalDuration ? media.totalDuration : target;
@@ -292,12 +308,16 @@ class WearAudioHandler extends BaseAudioHandler {
     await _player.setAudioSources(sources, initialIndex: index, initialPosition: bounded - media.offsetForTrack(index));
     _media = media;
     playbackState.add(playbackState.value.copyWith(updatePosition: position));
-    final item = media.toMediaItem(artHeaders: buildRequestHeaders(serverHeaders: user?.server?.headers));
+    final artworkHeaders = buildRequestHeaders(
+      serverHeaders: user?.server?.headers,
+      additionalHeaders: media.coverAsset?.headers,
+    );
+    final item = media.toMediaItem(artHeaders: artworkHeaders);
     final cover = media.cover;
     final artwork = cover != null && (cover.scheme == 'https' || cover.scheme == 'http')
         ? cover.replace(queryParameters: {...cover.queryParameters, 'width': '256', 'height': '256'})
         : cover;
-    final watchItem = item.copyWith(artUri: artwork);
+    final watchItem = item.copyWith(artUri: media.coverAsset?.resolvedUri(width: 256, height: 256) ?? artwork);
     queue.add([watchItem]);
     mediaItem.add(watchItem);
   }

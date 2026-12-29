@@ -3,9 +3,10 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:yaabsa/api/library/library_author.dart';
-import 'package:yaabsa/api/library/request/library_author_sort.dart';
-import 'package:yaabsa/api/library/request/library_items_request.dart';
+import 'package:backend_abs/api/library/library_author.dart';
+import 'package:backend_abs/api/library/request/library_author_sort.dart';
+import 'package:backend_abs/api/library/request/library_items_request.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/database/settings_manager.dart';
 import 'package:yaabsa/provider/common/library_author_provider.dart';
 import 'package:yaabsa/provider/common/library_filter_data_provider.dart';
@@ -39,7 +40,7 @@ class _RemoveAuthorsWithoutBooksToolState extends ConsumerState<RemoveAuthorsWit
         : ref
               .read(settingsManagerProvider.notifier)
               .getUserSetting<bool>(currentUser.id, SettingKeys.toolsRemoveAuthorsWithoutBooks, defaultValue: false);
-    final canDeleteAuthors = currentUser?.permissions.delete ?? false;
+    final canDeleteAuthors = ref.watch(effectiveCapabilitiesProvider).canCleanUpAuthors;
 
     if (!removeAuthorsWithoutBooksEnabled || !canDeleteAuthors) {
       return const SizedBox.shrink();

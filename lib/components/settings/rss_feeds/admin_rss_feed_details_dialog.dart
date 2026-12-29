@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:yaabsa/api/admin/admin_rss_feed.dart';
+import 'package:backend_abs/api/admin/admin_rss_feed.dart';
 import 'package:yaabsa/ui/components/inputs/styled_form_fields.dart';
 import 'package:yaabsa/components/common/tables/expressive_action_table.dart';
 import 'package:yaabsa/util/item_formatters.dart';

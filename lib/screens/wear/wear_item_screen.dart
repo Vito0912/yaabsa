@@ -1,3 +1,4 @@
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:intl/intl.dart';
 import 'package:yaabsa/screens/wear/components/wear_item_header.dart';
 import 'package:yaabsa/screens/wear/components/wear_player_background.dart';
@@ -117,6 +118,8 @@ class _WearItemScreenState extends ConsumerState<WearItemScreen> {
     final downloading = ref.watch(
       itemDownloadStatusesProvider.select((value) => value.value?[(entry.itemId!, entry.episodeId)]),
     );
+    final canDownload =
+        ref.watch(effectiveCapabilitiesProvider).canDownload && ref.watch(activeBackendProvider)?.downloads != null;
     String downloadLabel;
     if (downloading != null) {
       final locale = Localizations.localeOf(context).toLanguageTag();
@@ -148,19 +151,20 @@ class _WearItemScreenState extends ConsumerState<WearItemScreen> {
         loading: _pendingAction == _WearItemAction.play,
         onPressed: _busy ? null : () => _perform(_WearItemAction.play, _play),
       ),
-      WearBrowseButton(
-        title: downloadLabel,
-        icon: downloadIcon,
-        destructive: completed && downloading == null,
-        loading: _pendingAction == _WearItemAction.download,
-        progress: downloading == null ? null : downloading.percent / 100,
-        onPressed: _busy
-            ? null
-            : () => _perform(
-                _WearItemAction.download,
-                downloading != null ? _cancelDownload : () => _download(completed),
-              ),
-      ),
+      if (canDownload || completed || downloading != null)
+        WearBrowseButton(
+          title: downloadLabel,
+          icon: downloadIcon,
+          destructive: completed && downloading == null,
+          loading: _pendingAction == _WearItemAction.download,
+          progress: downloading == null ? null : downloading.percent / 100,
+          onPressed: _busy
+              ? null
+              : () => _perform(
+                  _WearItemAction.download,
+                  downloading != null ? _cancelDownload : () => _download(completed),
+                ),
+        ),
       if (_error != null)
         Padding(
           padding: const EdgeInsets.only(bottom: 12),

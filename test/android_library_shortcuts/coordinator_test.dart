@@ -1,3 +1,6 @@
+import 'package:backend_core/backend_core.dart';
+import 'package:yaabsa/backend/backend_model_adapters.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -8,10 +11,11 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quick_actions/quick_actions.dart';
-import 'package:yaabsa/api/library/library.dart';
-import 'package:yaabsa/api/me/server.dart';
-import 'package:yaabsa/api/me/user.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/library/library.dart';
+import 'package:backend_abs/api/me/server.dart';
+import 'package:backend_abs/api/me/user.dart';
+import 'package:backend_abs/backend_abs.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/provider/common/library_provider.dart';
 import 'package:yaabsa/provider/common/library_shortcuts_provider.dart';
@@ -40,14 +44,16 @@ void main() {
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
         currentUserProvider.overrideWith((_) => profile.stream),
-        absApiProvider.overrideWithValue(ABSApi(dio: dio, user: user)),
+        activeBackendProvider.overrideWithValue(AbsBackend(dio: dio, baseUrl: user.server!.url)),
         cachedUserLibrariesProvider.overrideWith(_Catalog.new),
         libraryShortcutPublicationProvider.overrideWith((_) => null),
       ],
     );
+    container.listen(activeUserIdProvider, (_, _) {});
+    container.listen(currentUserProvider, (_, _) {});
     profile.add(user);
-    await container.read(activeUserIdProvider.future);
-    await container.read(currentUserProvider.future);
+    await container.read(activeUserIdProvider.future).timeout(const Duration(seconds: 4));
+    await container.read(currentUserProvider.future).timeout(const Duration(seconds: 4));
     final shortcuts = LibraryShortcuts(container, quickActions: actions, isSupported: () => true);
     addTearDown(() async {
       shortcuts.dispose();
@@ -138,9 +144,9 @@ void main() {
 
 class _Catalog extends CachedUserLibraries {
   @override
-  Future<List<Library>?> build() async {
+  Future<List<MediaLibrary>?> build() async {
     ref.watch(currentUserProvider);
-    return previewShortcutLibraries();
+    return previewShortcutLibraries().map((library) => library.toMediaLibrary(backendType: 'abs')).toList();
   }
 }
 

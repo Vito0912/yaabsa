@@ -1,4 +1,7 @@
 import 'package:audio_service/audio_service.dart';
+import 'package:backend_abs/api/library_items/audio_track.dart';
+import 'package:backend_abs/api/library_items/chapter.dart';
+import 'package:backend_core/backend_core.dart' hide MediaItem;
 import 'package:yaabsa/util/extensions.dart';
 import 'package:yaabsa/util/logger.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -58,6 +61,7 @@ abstract class InternalMedia with _$InternalMedia {
     @JsonKey(name: "series") String? series,
     @JsonKey(name: "seriesPosition") String? seriesPosition,
     @JsonKey(name: "cover") Uri? cover,
+    @JsonKey(name: "coverAsset") CoverAsset? coverAsset,
     @JsonKey(name: "tracks") required List<InternalTrack> tracks,
     @JsonKey(name: "chapters") List<InternalChapter>? chapters,
     // Removed incorrect defaultValue: false
@@ -71,7 +75,19 @@ abstract class InternalMedia with _$InternalMedia {
 
   String get id => episodeId ?? itemId;
 
+  Uri? get playbackCoverUri => cover ?? coverAsset?.resolvedUri();
+
+  Uri? get notificationCoverUri {
+    return notificationArtworkUri(cover) ??
+        coverAsset?.resolvedUri(
+          width: notificationArtworkRequestDimension,
+          height: notificationArtworkRequestDimension,
+        );
+  }
+
   MediaItem toMediaItem({Map<String, String>? artHeaders}) {
+    final headers = artHeaders ?? coverAsset?.headers;
+
     return MediaItem(
       id: episodeId ?? itemId,
       album: (series != null && seriesPosition != null) ? '$series #$seriesPosition' : (series ?? ''),
@@ -82,8 +98,8 @@ abstract class InternalMedia with _$InternalMedia {
       displaySubtitle: subtitle,
       duration: totalDuration,
       isLive: false,
-      artUri: notificationArtworkUri(cover),
-      artHeaders: artHeaders == null || artHeaders.isEmpty ? null : artHeaders,
+      artUri: notificationCoverUri,
+      artHeaders: headers == null || headers.isEmpty ? null : headers,
     );
   }
 
@@ -313,4 +329,25 @@ abstract class QueueItem with _$QueueItem {
   }) = _QueueItem;
 
   factory QueueItem.fromJson(Map<String, dynamic> json) => _$QueueItemFromJson(json);
+}
+
+extension AbsAudioTrackInternalMapper on AudioTrack {
+  InternalTrack toInternalTrack(String baseUrl, String sessionId, {int? localIndex}) {
+    final tmpIndex = (index ?? localIndex)!;
+    final isHls = mimeType.toLowerCase().contains('mpegurl');
+    final baseUri = Uri.parse('${baseUrl.replaceFirst(RegExp(r'/+$'), '')}/');
+    final streamUri = baseUri.resolve(processedContentUrl.replaceFirst(RegExp(r'^/+'), ''));
+    return InternalTrack(
+      index: tmpIndex,
+      duration: duration,
+      url: isHls ? streamUri.toString() : '${baseUri}public/session/$sessionId/track/$tmpIndex',
+      mimeType: mimeType,
+    );
+  }
+}
+
+extension AbsChapterInternalMapper on Chapter {
+  InternalChapter toInternalChapter() {
+    return InternalChapter(start: start, end: end, title: title);
+  }
 }

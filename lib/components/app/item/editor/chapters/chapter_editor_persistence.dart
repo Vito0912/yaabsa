@@ -1,9 +1,10 @@
+import 'package:backend_core/backend_core.dart' show BackendMetadataSearch;
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:yaabsa/api/library_items/audio_file.dart';
-import 'package:yaabsa/api/library_items/chapter.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/library_items/audio_file.dart';
+import 'package:backend_abs/api/library_items/chapter.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
 import 'package:yaabsa/components/app/item/editor/chapters/chapter_editor_draft.dart';
 import 'package:yaabsa/components/common/list_management_dialogs.dart';
 import 'package:yaabsa/l10n/generated/app_localizations.dart';
@@ -100,13 +101,14 @@ List<ChapterEditorValue> chapterEditorValuesFromTracks(List<AudioFile> files) {
 }
 
 Future<({LibraryItem? refreshedItem, String feedback, bool isError})> runChapterEditorQuickMatch({
+  required BackendMetadataSearch search,
   required ABSApi api,
   required String itemId,
   required AppLocalizations l10n,
   required CancelToken cancelToken,
 }) async {
   try {
-    final result = await quickMatchSingleBookChapters(api: api, itemId: itemId);
+    final result = await quickMatchSingleBookChapters(search: search, api: api, itemId: itemId);
     if (result.status == 'FINISHED' && result.comment != 'No chapters to update') {
       final fresh = await loadChapterEditorItem(api: api, itemId: itemId, cancelToken: cancelToken);
       return (refreshedItem: fresh, feedback: l10n.statusSingleBookChaptersUpdated(result.title), isError: false);

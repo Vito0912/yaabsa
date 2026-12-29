@@ -1,9 +1,11 @@
+import 'package:backend_core/backend_core.dart' as core;
+
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library/filter_data/library_filter_data.dart';
-import 'package:yaabsa/api/library/filter_data/library_filter_named_entity.dart';
-import 'package:yaabsa/api/library/request/library_filter.dart';
+import 'package:backend_abs/api/library/filter_data/library_filter_data.dart';
+import 'package:backend_abs/api/library/filter_data/library_filter_named_entity.dart';
+import 'package:backend_abs/api/library/request/library_filter.dart';
 import 'package:yaabsa/components/common/expressive_expandable_card.dart';
 import 'package:yaabsa/features/library/widgets/library_control_sheet.dart';
 import 'package:yaabsa/ui/components/feedback/feedback_panel.dart';
@@ -17,12 +19,18 @@ class LibraryFilterSheet extends StatelessWidget {
     required this.activeFilter,
     required this.filterData,
     this.includeSpecialFilters = true,
+    this.browseCapabilities,
   });
 
   final String libraryMediaType;
   final String? activeFilter;
   final LibraryFilterData? filterData;
   final bool includeSpecialFilters;
+  final core.BrowseCapabilities? browseCapabilities;
+
+  bool _supportsGroup(core.LibraryFilterGroup group) {
+    return browseCapabilities?.supportedFilterGroups.contains(group) ?? true;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,29 +38,32 @@ class LibraryFilterSheet extends StatelessWidget {
     final isBookLibrary = libraryMediaType == 'book';
     final sections = <_FilterSectionData>[
       if (includeSpecialFilters) _buildSpecialSection(l10n),
-      _buildStringSection(
-        title: l10n.fieldGenres,
-        group: LibraryFilterGroup.genres,
-        values: filterData?.genres ?? const <String>[],
-      ),
-      _buildStringSection(
-        title: l10n.fieldTags,
-        group: LibraryFilterGroup.tags,
-        values: filterData?.tags ?? const <String>[],
-      ),
-      _buildStringSection(
-        title: l10n.headingLanguages,
-        group: LibraryFilterGroup.languages,
-        values: filterData?.languages ?? const <String>[],
-      ),
-      if (isBookLibrary)
+      if (_supportsGroup(core.LibraryFilterGroup.genres))
+        _buildStringSection(
+          title: l10n.fieldGenres,
+          group: LibraryFilterGroup.genres,
+          values: filterData?.genres ?? const <String>[],
+        ),
+      if (_supportsGroup(core.LibraryFilterGroup.tags))
+        _buildStringSection(
+          title: l10n.fieldTags,
+          group: LibraryFilterGroup.tags,
+          values: filterData?.tags ?? const <String>[],
+        ),
+      if (_supportsGroup(core.LibraryFilterGroup.languages))
+        _buildStringSection(
+          title: l10n.headingLanguages,
+          group: LibraryFilterGroup.languages,
+          values: filterData?.languages ?? const <String>[],
+        ),
+      if (isBookLibrary && _supportsGroup(core.LibraryFilterGroup.authors))
         _buildNamedSection(
           l10n: l10n,
           title: l10n.fieldAuthors,
           group: LibraryFilterGroup.authors,
           values: filterData?.authors ?? const <LibraryFilterNamedEntity>[],
         ),
-      if (isBookLibrary)
+      if (isBookLibrary && _supportsGroup(core.LibraryFilterGroup.series))
         _buildNamedSection(
           l10n: l10n,
           title: l10n.fieldSeries,
@@ -60,15 +71,15 @@ class LibraryFilterSheet extends StatelessWidget {
           values: filterData?.series ?? const <LibraryFilterNamedEntity>[],
           includeNoSeriesOption: true,
         ),
-      if (isBookLibrary)
+      if (isBookLibrary && _supportsGroup(core.LibraryFilterGroup.narrators))
         _buildStringSection(
           title: l10n.fieldNarrators,
           group: LibraryFilterGroup.narrators,
           values: filterData?.narrators ?? const <String>[],
         ),
-      if (isBookLibrary) _buildProgressSection(l10n),
-      if (isBookLibrary) _buildTracksSection(l10n),
-      if (isBookLibrary) _buildMissingSection(l10n),
+      if (isBookLibrary && _supportsGroup(core.LibraryFilterGroup.progress)) _buildProgressSection(l10n),
+      if (isBookLibrary && _supportsGroup(core.LibraryFilterGroup.tracks)) _buildTracksSection(l10n),
+      if (isBookLibrary && _supportsGroup(core.LibraryFilterGroup.missing)) _buildMissingSection(l10n),
     ];
 
     final visibleSections = sections.where((section) => section.options.isNotEmpty).toList(growable: false);
@@ -109,8 +120,10 @@ class LibraryFilterSheet extends StatelessWidget {
     return _FilterSectionData(
       title: l10n.headingSpecialFilters,
       options: [
-        _FilterOption(label: l10n.navIssues, queryValue: 'issues'),
-        _FilterOption(label: l10n.filterOpenFeeds, queryValue: 'feed-open'),
+        if (browseCapabilities?.supportsIssuesFilter ?? true)
+          _FilterOption(label: l10n.navIssues, queryValue: 'issues'),
+        if (browseCapabilities?.supportsFeedOpenFilter ?? true)
+          _FilterOption(label: l10n.filterOpenFeeds, queryValue: 'feed-open'),
       ],
     );
   }

@@ -31,7 +31,8 @@ Map<String, String> buildRequestHeaders({
       if (key.isEmpty || value.isEmpty) {
         continue;
       }
-      headers[key] = value;
+      final normalizedKey = key.toLowerCase() == 'authorization' ? 'Authorization' : key;
+      headers[normalizedKey] = value;
     }
   }
 

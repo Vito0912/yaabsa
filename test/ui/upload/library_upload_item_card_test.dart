@@ -38,11 +38,11 @@ void main() {
 
     expect(find.widgetWithText(OutlinedButton, 'Fetch metadata'), findsOneWidget);
     expect(find.text('Suggested metadata'), findsOneWidget);
-    expect(find.text('A metadata suggestion is ready to review.'), findsNothing);
+    expect(find.text('A metadata suggestion is ready to review'), findsNothing);
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.text('Fetch metadata'));
-    await tester.tap(find.byTooltip('Remove upload item'));
+    await tester.tap(find.byTooltip('Remove'));
 
     expect(fetchCount, 1);
     expect(removeCount, 1);

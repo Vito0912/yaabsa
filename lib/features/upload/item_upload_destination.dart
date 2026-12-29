@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
-import 'package:yaabsa/api/library/library.dart';
-import 'package:yaabsa/api/library/library_folder.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library/library.dart';
+import 'package:backend_abs/api/library/library_folder.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
 
 @immutable
 class ItemUploadDestination {

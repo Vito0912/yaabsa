@@ -20,6 +20,7 @@ class LastPlayedMiniPlayerSnapshot {
     this.subtitle,
     this.author,
     this.cover,
+    this.coverAsset,
   });
 
   final String itemId;
@@ -28,6 +29,7 @@ class LastPlayedMiniPlayerSnapshot {
   final String? subtitle;
   final String? author;
   final Uri? cover;
+  final CoverAsset? coverAsset;
 
   factory LastPlayedMiniPlayerSnapshot.fromMedia(InternalMedia media) {
     return LastPlayedMiniPlayerSnapshot(
@@ -36,7 +38,8 @@ class LastPlayedMiniPlayerSnapshot {
       title: media.title,
       subtitle: media.subtitle,
       author: media.author,
-      cover: media.cover,
+      cover: media.playbackCoverUri,
+      coverAsset: media.coverAsset,
     );
   }
 
@@ -97,10 +100,6 @@ class LastPlayedMiniPlayerSnapshot {
     } catch (_) {
       return null;
     }
-  }
-
-  bool matchesQueueItem(QueueItem item) {
-    return itemId == item.itemId && episodeId == item.episodeId;
   }
 }
 

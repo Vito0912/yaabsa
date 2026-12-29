@@ -62,6 +62,10 @@ extension _ReaderSession on _ReaderState {
     final elapsed = now.difference(lastSync).inMilliseconds / Duration.millisecondsPerSecond;
     _lastReadingSessionSyncTime = now;
 
+    if (_api == null && ref.read(activeBackendProvider)?.ebooks != null) {
+      _flushPendingProgressSync();
+    }
+
     await _syncReadingSessionBinding(binding, elapsed, now);
   }
 

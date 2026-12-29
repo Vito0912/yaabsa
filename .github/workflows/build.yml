@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - "lib/**"
+      - "packages/**"
+      - "test/**"
       - "linux/**"
       - "windows/**"
       - "android/**"
@@ -93,6 +95,8 @@ jobs:
           filters: |
             lib:
               - 'lib/**'
+              - 'packages/**'
+              - 'test/**'
             android:
               - 'android/**'
             linux:
@@ -109,6 +113,8 @@ jobs:
               - 'pubspec.yaml'
             any:
               - 'lib/**'
+              - 'packages/**'
+              - 'test/**'
               - 'android/**'
               - 'linux/**'
               - 'windows/**'
@@ -367,6 +373,22 @@ jobs:
 
       - name: Run check
         uses: ./.github/actions/check-requirements
+
+  run-tests:
+    runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ (github.event_name == 'workflow_dispatch' || needs.changes.outputs.any == 'true' || needs.changes.outputs.version_bumped == 'true') && needs.changes.outputs.build_skip != 'true' }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: recursive
+
+      - name: Run tests
+        uses: ./.github/actions/run-tests
       
   build-linux:
     strategy:
@@ -387,6 +409,7 @@ jobs:
     needs:
       - changes
       - check-requirements
+      - run-tests
     if: ${{ needs.changes.outputs.build_linux == 'true' && needs.changes.outputs.build_skip != 'true' }}
     timeout-minutes: 20
     steps:
@@ -584,6 +607,7 @@ jobs:
     needs:
       - changes
       - check-requirements
+      - run-tests
     if: ${{ needs.changes.outputs.build_flatpak == 'true' && needs.changes.outputs.build_skip != 'true' }}
     timeout-minutes: 60
     environment: prod
@@ -906,6 +930,7 @@ jobs:
     needs:
       - changes
       - check-requirements
+      - run-tests
     if: ${{ needs.changes.outputs.build_android == 'true' && needs.changes.outputs.build_skip != 'true' }}
     timeout-minutes: 30
     environment: prod
@@ -1107,6 +1132,7 @@ jobs:
     needs:
       - changes
       - check-requirements
+      - run-tests
     if: ${{ needs.changes.outputs.build_web == 'true' && needs.changes.outputs.build_skip != 'true' }}
     timeout-minutes: 15
     steps:
@@ -1166,6 +1192,7 @@ jobs:
     needs:
       - changes
       - check-requirements
+      - run-tests
     if: ${{ needs.changes.outputs.build_windows == 'true' && needs.changes.outputs.build_skip != 'true' }}
     timeout-minutes: 20
     environment: prod
@@ -1488,6 +1515,7 @@ jobs:
     needs:
       - changes
       - check-requirements
+      - run-tests
     if: ${{ needs.changes.outputs.build_ios == 'true' && needs.changes.outputs.build_skip != 'true' }}
     timeout-minutes: 25
     environment: prod
@@ -1583,6 +1611,7 @@ jobs:
     needs:
       - changes
       - check-requirements
+      - run-tests
     if: ${{ needs.changes.outputs.build_macos == 'true' && needs.changes.outputs.build_skip != 'true' }}
     timeout-minutes: 40
     environment: prod

@@ -2,12 +2,13 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/list/playlist.dart';
-import 'package:yaabsa/api/list/playlist_item.dart';
-import 'package:yaabsa/api/me/user.dart';
-import 'package:yaabsa/api/me/permissions.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/list/playlist.dart';
+import 'package:backend_abs/api/list/playlist_item.dart';
+import 'package:backend_abs/api/me/user.dart';
+import 'package:backend_abs/api/me/permissions.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 
 const testBook = LibraryItem(
@@ -73,7 +74,7 @@ class PlaylistTestServer {
                 };
               }
               if (request.path.startsWith('/api/playlists/')) {
-                final id = request.path.split('/')[3];
+                final id = Uri.decodeComponent(request.uri.pathSegments[2]);
                 final status = readStatusById[id];
                 if (status != null) {
                   throw DioException(
@@ -156,6 +157,7 @@ class PlaylistTestServer {
       retry: (_, _) => null,
       overrides: [
         absApiProvider.overrideWithValue(api),
+        activeBackendProvider.overrideWithValue(null),
         currentUserProvider.overrideWith((ref) => Stream.value(allowed ? playlistUser(userId) : null)),
       ],
     );

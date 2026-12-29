@@ -5,8 +5,10 @@ import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatf
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
+import 'package:yaabsa/backend/effective_capabilities.dart';
 import 'package:yaabsa/components/common/multi_book_entry_widget.dart';
-import 'package:yaabsa/api/me/user.dart';
+import 'package:backend_abs/api/me/user.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/database/auth_secret_store.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
@@ -68,6 +70,14 @@ class _ActiveUserIdNotifier extends ChangeNotifier {
       }
       _updateReauthenticationRequired(next == AuthSessionStatus.reauthenticationRequired);
     }, fireImmediately: true);
+    _capabilitiesSubscription = containerRef.listen<EffectiveCapabilities>(effectiveCapabilitiesProvider, (
+      previous,
+      next,
+    ) {
+      if (previous != next) {
+        notifyListeners();
+      }
+    });
     unawaited(_loadInitialValue());
   }
 
@@ -75,11 +85,13 @@ class _ActiveUserIdNotifier extends ChangeNotifier {
   late final StreamSubscription<dynamic> _subscription;
   late final ProviderSubscription<AsyncValue<User?>> _currentUserSubscription;
   late final ProviderSubscription<AuthSessionStatus> _authSessionSubscription;
+  late final ProviderSubscription<EffectiveCapabilities> _capabilitiesSubscription;
   String? _activeUserId;
   bool _isInitialized = false;
   bool _keyringUnavailable = false;
   bool _reauthenticationRequired = false;
   bool _offlineBypass = false;
+  bool _pendingAccountSwitchReset = false;
 
   String? get activeUserId => _activeUserId;
   bool get isInitialized => _isInitialized;
@@ -101,6 +113,8 @@ class _ActiveUserIdNotifier extends ChangeNotifier {
   }
 
   void _updateState(String? nextUserId, {required bool initialized}) {
+    final switchedBetweenAccounts =
+        _isInitialized && _activeUserId != null && nextUserId != null && _activeUserId != nextUserId;
     final userChanged = _activeUserId != nextUserId;
     final changed = userChanged || _isInitialized != initialized;
     logger(
@@ -112,11 +126,23 @@ class _ActiveUserIdNotifier extends ChangeNotifier {
     if (userChanged) {
       _offlineBypass = false;
     }
+    if (switchedBetweenAccounts) {
+      _pendingAccountSwitchReset = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        resetRouterOnAccountSwitch(globalRouter);
+      });
+    }
 
     if (changed) {
       logger('[_ActiveUserIdNotifier] calling notifyListeners()', tag: 'Router');
       notifyListeners();
     }
+  }
+
+  bool consumePendingAccountSwitchReset() {
+    final pending = _pendingAccountSwitchReset;
+    _pendingAccountSwitchReset = false;
+    return pending;
   }
 
   void _updateKeyringUnavailable(bool unavailable) {
@@ -156,6 +182,7 @@ class _ActiveUserIdNotifier extends ChangeNotifier {
     _subscription.cancel();
     _currentUserSubscription.close();
     _authSessionSubscription.close();
+    _capabilitiesSubscription.close();
     super.dispose();
   }
 }
@@ -250,6 +277,23 @@ final globalRouter = GoRouter(
 
       if (loc != '/' && !isLoginRoute && !isSettingsRoute) {
         return '/?tab=settings';
+      }
+    }
+
+    final resetAfterAccountSwitch = _activeUserIdNotifier.consumePendingAccountSwitchReset();
+    if (resetAfterAccountSwitch &&
+        activeUserId != null &&
+        !isLoginRoute &&
+        !shouldPreserveRouteOnAccountSwitch(state.uri)) {
+      if (state.uri.toString() != '/') {
+        return '/';
+      }
+    }
+
+    if (activeUserId != null && !isLoginRoute) {
+      final capabilities = containerRef.read(effectiveCapabilitiesProvider);
+      if (capabilities.isSignedIn && !_isRouteAllowedByCapabilities(state.matchedLocation, capabilities)) {
+        return '/';
       }
     }
 
@@ -437,6 +481,142 @@ final globalRouter = GoRouter(
     ),
   ],
 );
+
+Uri? topmostRouteUri(RouteMatchList configuration) {
+  if (configuration.isEmpty) {
+    return null;
+  }
+
+  final lastMatch = configuration.last;
+  if (lastMatch is ImperativeRouteMatch) {
+    return lastMatch.matches.uri;
+  }
+
+  return configuration.uri;
+}
+
+bool resetRouterOnAccountSwitch(GoRouter router) {
+  final currentUri = topmostRouteUri(router.routerDelegate.currentConfiguration);
+  if (currentUri == null || shouldPreserveRouteOnAccountSwitch(currentUri)) {
+    return false;
+  }
+
+  router.go('/');
+  return true;
+}
+
+bool shouldPreserveRouteOnAccountSwitch(Uri uri) {
+  final path = uri.path;
+
+  if (path == '/add-user' || path == _bootRoutePath) {
+    return true;
+  }
+
+  if (path == MainSettingsScreen.routeName || path.startsWith('/settings/')) {
+    return true;
+  }
+
+  if (path == '/stats' || path == UserListeningSessionsView.routeName) {
+    return true;
+  }
+
+  if (path == '/downloads' || path == DownloadRecoveryScreen.routeName) {
+    return true;
+  }
+
+  if (path == '/') {
+    final queryParameters = uri.queryParameters;
+    final hasShelf = queryParameters.containsKey('shelfId');
+    final isUploadOpen = queryParameters[LayoutHome.openUploadQueryKey] == LayoutHome.openUploadQueryValue;
+    final tab = queryParameters['tab'];
+
+    if (!hasShelf && !isUploadOpen && (tab == 'settings' || tab == 'stats' || tab == 'downloads')) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+bool _isRouteAllowedByCapabilities(String location, EffectiveCapabilities capabilities) {
+  if (location == '/shelf') {
+    return capabilities.canShowPersonalizedShelves;
+  }
+
+  if (location == '/collections' || location.startsWith('/collection/')) {
+    return capabilities.canShowCollections;
+  }
+
+  if (location == '/playlists' || location.startsWith('/playlist/')) {
+    return capabilities.canShowPlaylists;
+  }
+
+  if (location == '/series' || location.startsWith('/series/')) {
+    return capabilities.canShowSeries;
+  }
+
+  if (location == '/authors' || location.startsWith('/author/')) {
+    return capabilities.canShowAuthors;
+  }
+
+  if (location == '/narrators' || location.startsWith('/narrator/')) {
+    return capabilities.canShowNarrators;
+  }
+
+  if (location == '/latest-episodes') {
+    return capabilities.canShowLatestEpisodes;
+  }
+
+  if (location == '/stats') {
+    return capabilities.canOpenStats;
+  }
+
+  if (location == UserListeningSessionsView.routeName) {
+    return capabilities.canShowStats;
+  }
+
+  if (location == '/search') {
+    return capabilities.canSearch;
+  }
+
+  if (location == SettingsRoutes.adminServerLogs) {
+    return capabilities.canOpenServerLogs;
+  }
+
+  if (location == SettingsRoutes.adminServerBackups) {
+    return capabilities.canOpenServerBackups;
+  }
+
+  if (location == SettingsRoutes.adminServerUsers) {
+    return capabilities.canOpenServerUsers;
+  }
+
+  if (location == SettingsRoutes.adminServerConfiguration) {
+    return capabilities.canOpenServerConfiguration;
+  }
+
+  if (location.startsWith('/settings/admin')) {
+    return capabilities.canOpenServerAdmin;
+  }
+
+  if (location == SettingsRoutes.connectedDevices) {
+    return capabilities.canManageConnectedDevices;
+  }
+
+  if (location == SettingsRoutes.accountTokens) {
+    return capabilities.canManageAccountTokens;
+  }
+
+  if (location == SettingsRoutes.accountRatings) {
+    return capabilities.canViewAccountRatings;
+  }
+
+  if (location == SettingsRoutes.household) {
+    return capabilities.canManageHousehold;
+  }
+
+  return true;
+}
 
 class _AppStartupScreen extends StatelessWidget {
   const _AppStartupScreen();

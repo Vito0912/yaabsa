@@ -1,3 +1,4 @@
+import 'package:yaabsa/ui/previews/preview_fixtures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yaabsa/components/app/item/item_detail_components.dart';
@@ -68,8 +69,8 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpWidget(
-      const YaabsaPreviewApp(
-        child: ItemMediaFileSection(itemId: 'preview-book', title: 'Audio files (4)', files: []),
+      YaabsaPreviewApp(
+        child: ItemMediaFileSection(itemId: 'preview-book', title: 'Audio files (4)', files: previewMediaFiles),
       ),
     );
 

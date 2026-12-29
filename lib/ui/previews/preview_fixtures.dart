@@ -1,26 +1,38 @@
-import 'package:yaabsa/api/library_items/book_media.dart';
-import 'package:yaabsa/api/library_items/media_metadata.dart';
+import 'package:backend_abs/api/library_items/library_file.dart';
+import 'package:backend_abs/api/library_items/library_file_metadata.dart';
+import 'package:yaabsa/backend/effective_capabilities.dart';
+import 'package:backend_core/backend_core.dart'
+    show
+        AccountPermissions,
+        BackendCapabilities,
+        BackendServerLogsReader,
+        BackendLogControl,
+        BackendServerLogsCleaner,
+        ServerLogLevel,
+        ServerLogsPage;
+import 'package:backend_abs/api/library_items/book_media.dart';
+import 'package:backend_abs/api/library_items/media_metadata.dart';
 import 'package:yaabsa/models/listening_activity_stats.dart';
-import 'package:yaabsa/api/admin/admin_user.dart';
-import 'package:yaabsa/api/library/stats/items_listened_to.dart';
-import 'package:yaabsa/api/library/stats/user_listening_stats.dart';
-import 'package:yaabsa/api/library/stats/year_in_review_stats.dart';
-import 'package:yaabsa/api/library_items/playback_session.dart';
-import 'package:yaabsa/api/library_items/metadata.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/library_items/episode.dart';
-import 'package:yaabsa/api/library_items/media.dart';
-import 'package:yaabsa/api/library_items/podcast_metadata.dart';
-import 'package:yaabsa/api/library_items/podcast_media.dart';
+import 'package:backend_abs/api/admin/admin_user.dart';
+import 'package:backend_abs/api/library/stats/items_listened_to.dart';
+import 'package:backend_abs/api/library/stats/user_listening_stats.dart';
+import 'package:backend_abs/api/library/stats/year_in_review_stats.dart';
+import 'package:backend_abs/api/library_items/playback_session.dart';
+import 'package:backend_abs/api/library_items/metadata.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/episode.dart';
+import 'package:backend_abs/api/library_items/media.dart';
+import 'package:backend_abs/api/library_items/podcast_metadata.dart';
+import 'package:backend_abs/api/library_items/podcast_media.dart';
 import 'package:yaabsa/features/upload/library_upload_models.dart';
 import 'package:yaabsa/features/upload/item_upload_destination.dart';
-import 'package:yaabsa/api/library/library.dart';
-import 'package:yaabsa/api/library/library_folder.dart';
-import 'package:yaabsa/api/library/library_settings.dart';
-import 'package:yaabsa/api/me/permissions.dart';
-import 'package:yaabsa/api/me/media_item_type.dart';
-import 'package:yaabsa/api/me/media_progress.dart';
-import 'package:yaabsa/api/me/user.dart';
+import 'package:backend_abs/api/library/library.dart';
+import 'package:backend_abs/api/library/library_folder.dart';
+import 'package:backend_abs/api/library/library_settings.dart';
+import 'package:backend_abs/api/me/permissions.dart';
+import 'package:backend_abs/api/me/media_item_type.dart';
+import 'package:backend_abs/api/me/media_progress.dart';
+import 'package:backend_abs/api/me/user.dart';
 import 'package:yaabsa/models/advanced_listening_stats.dart';
 import 'package:yaabsa/models/internal_media.dart';
 
@@ -432,3 +444,56 @@ List<LibraryItem> previewSearchLibraryItems() {
     );
   }, growable: false);
 }
+
+class PreviewReadOnlyLogs implements BackendServerLogsReader {
+  @override
+  Future<ServerLogsPage> fetchLogs({String? date}) async {
+    return (
+      lines: const ['09:00 [info] Server ready', '09:01 [info] Scan complete'],
+      date: null,
+      availableDates: const <String>[],
+      totalBytes: null,
+    );
+  }
+}
+
+class PreviewManagedLogs extends PreviewReadOnlyLogs implements BackendLogControl, BackendServerLogsCleaner {
+  @override
+  Future<void> clearLogs() async {}
+
+  @override
+  Future<ServerLogLevel> logLevel() async => ServerLogLevel.info;
+
+  @override
+  Future<void> setLogLevel(ServerLogLevel level) async {}
+}
+
+const previewCapabilities = EffectiveCapabilities(
+  backend: BackendCapabilities(),
+  permissions: AccountPermissions(),
+  device: AppDeviceCapabilities(
+    isWeb: false,
+    supportsCast: false,
+    supportsCamera: false,
+    supportsShakeActions: false,
+    supportsCustomDownloadLocation: false,
+  ),
+);
+
+final previewMediaFiles = List<LibraryFile>.unmodifiable([
+  for (var index = 1; index <= 4; index++)
+    LibraryFile(
+      ino: 'file-$index',
+      addedAt: 0,
+      metadata: LibraryFileMetadata(
+        filename: 'Part $index.m4b',
+        ext: '.m4b',
+        path: '/books/Part $index.m4b',
+        relPath: 'Part $index.m4b',
+        size: 1024,
+        mtimeMs: 0,
+        ctimeMs: 0,
+        birthtimeMs: 0,
+      ),
+    ),
+]);

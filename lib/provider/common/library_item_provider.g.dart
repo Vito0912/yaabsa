@@ -58,7 +58,7 @@ final class LibraryItemsNotifierProvider extends $AsyncNotifierProvider<LibraryI
   }
 }
 
-String _$libraryItemsNotifierHash() => r'fe7cc390cc42d00966e33d5462e6a7d8709936eb';
+String _$libraryItemsNotifierHash() => r'134c9e8d6142b84e6ae88374bede5bff8a14e1a3';
 
 final class LibraryItemsNotifierFamily extends $Family
     with
@@ -167,6 +167,70 @@ abstract class _$LibraryItemsNotifier extends $AsyncNotifier<LibraryItemState> {
   }
 }
 
+@ProviderFor(backendItemDetails)
+final backendItemDetailsProvider = BackendItemDetailsFamily._();
+
+final class BackendItemDetailsProvider
+    extends $FunctionalProvider<AsyncValue<MediaItem?>, MediaItem?, FutureOr<MediaItem?>>
+    with $FutureModifier<MediaItem?>, $FutureProvider<MediaItem?> {
+  BackendItemDetailsProvider._({required BackendItemDetailsFamily super.from, required String super.argument})
+    : super(
+        retry: null,
+        name: r'backendItemDetailsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$backendItemDetailsHash();
+
+  @override
+  String toString() {
+    return r'backendItemDetailsProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<MediaItem?> $createElement($ProviderPointer pointer) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<MediaItem?> create(Ref ref) {
+    final argument = this.argument as String;
+    return backendItemDetails(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is BackendItemDetailsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$backendItemDetailsHash() => r'21c8d96cc0e0923b4ddce9540d0d03c8ea36430d';
+
+final class BackendItemDetailsFamily extends $Family with $FunctionalFamilyOverride<FutureOr<MediaItem?>, String> {
+  BackendItemDetailsFamily._()
+    : super(
+        retry: null,
+        name: r'backendItemDetailsProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  BackendItemDetailsProvider call(String itemId) => BackendItemDetailsProvider._(argument: itemId, from: this);
+
+  @override
+  String toString() => r'backendItemDetailsProvider';
+}
+
 @ProviderFor(libraryItem)
 final libraryItemProvider = LibraryItemFamily._();
 
@@ -212,7 +276,7 @@ final class LibraryItemProvider extends $FunctionalProvider<AsyncValue<LibraryIt
   }
 }
 
-String _$libraryItemHash() => r'20815a29b24c66200a6db95872a18b665415827a';
+String _$libraryItemHash() => r'2331f73ec8002c0a299759cbb8cee7a5e9b692b6';
 
 final class LibraryItemFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<LibraryItem>, (String, {String? episodeId})> {

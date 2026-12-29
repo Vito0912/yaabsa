@@ -3,6 +3,7 @@ part of 'collection_provider.dart';
 mixin _CollectionServerSync on _$CollectionsNotifier {
   Map<String, int> get itemRevisions;
 
+  Future<Collection> _toLegacyCollectionWithItems(MediaCollection collection);
   void invalidateListRequests();
   void applyServerUpdate(Collection item);
   void applyServerRemoval(String id);
@@ -13,14 +14,22 @@ mixin _CollectionServerSync on _$CollectionsNotifier {
 
     try {
       final api = ref.read(absApiProvider);
-      if (api == null) {
-        throw Exception('API not available.');
+      final Collection? item;
+      if (api != null) {
+        item = (await api.getListApi().getCollection(
+          id,
+          extra: const {'noCache': true, 'skipCacheOnError': true},
+        )).data;
+      } else {
+        final collectionsService = ref.read(activeBackendProvider)?.collections;
+        if (collectionsService == null) {
+          throw Exception('API not available.');
+        }
+
+        final fetched = await collectionsService.getCollection(id, forceRefresh: true);
+        item = fetched == null ? null : await _toLegacyCollectionWithItems(fetched);
       }
 
-      final item = (await api.getListApi().getCollection(
-        id,
-        extra: const {'noCache': true, 'skipCacheOnError': true},
-      )).data;
       if (!ref.mounted || itemRevisions[id] != revision) {
         return;
       }
@@ -33,6 +42,12 @@ mixin _CollectionServerSync on _$CollectionsNotifier {
       }
 
       applyServerUpdate(item);
+    } on BackendNotFoundException {
+      if (!ref.mounted || itemRevisions[id] != revision) {
+        return;
+      }
+
+      applyServerRemoval(id);
     } catch (error, stackTrace) {
       if (!ref.mounted || itemRevisions[id] != revision) {
         return;

@@ -360,7 +360,13 @@ class _DownloadsState extends ConsumerState<Downloads> {
                       child: visibleDownloads.isEmpty
                           ? Center(child: Text(context.l10n.statusNoDownloadsInView))
                           : ListView.builder(
-                              padding: EdgeInsets.fromLTRB(horizontalPadding, 4, horizontalPadding, 32),
+                              addAutomaticKeepAlives: false,
+                              padding: EdgeInsets.fromLTRB(
+                                horizontalPadding,
+                                4,
+                                horizontalPadding,
+                                32 + MediaQuery.paddingOf(context).bottom,
+                              ),
                               itemCount: visibleDownloads.length,
                               itemBuilder: (context, index) {
                                 final download = visibleDownloads[index];

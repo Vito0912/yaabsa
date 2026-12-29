@@ -136,6 +136,28 @@ extension _BGAudioHandlerPlaybackInternal on BGAudioHandler {
     }
   }
 
+  bool _startMusicQueueIfEnabled({
+    required String libraryId,
+    required String itemId,
+    String? sort,
+    int? desc,
+    String? filter,
+  }) {
+    final activeUserId = _ref.read(currentUserProvider).value?.id;
+    final isMusic = _ref
+        .read(settingsManagerProvider.notifier)
+        .getUserSetting<bool>(activeUserId, 'music_library_$libraryId', defaultValue: false);
+    if (!isMusic) {
+      return false;
+    }
+
+    _clearAutoQueueState();
+    _activeMusicLibraryId = libraryId;
+    _activeMusicLibraryFilter = filter;
+    unawaited(_queueMusicLibraryItems(libraryId, itemId, sort: sort, desc: desc, filter: filter));
+    return true;
+  }
+
   Future<void> _playLibraryItemWithContext(
     LibraryItem item, {
     AutoQueueStart autoQueueStart = const AutoQueueStart.none(),
@@ -158,24 +180,12 @@ extension _BGAudioHandlerPlaybackInternal on BGAudioHandler {
     await play();
 
     final libraryId = item.libraryId ?? await _resolveLibraryId(item);
-    final activeUserId = _ref.read(currentUserProvider).value?.id;
-    final isMusic =
-        autoQueueStart.type == AutoQueueStartType.none &&
+    if (autoQueueStart.type == AutoQueueStartType.none &&
         libraryId != null &&
-        _ref
-            .read(settingsManagerProvider.notifier)
-            .getUserSetting<bool>(activeUserId, 'music_library_$libraryId', defaultValue: false);
-
-    if (isMusic) {
-      _clearAutoQueueState();
-      _activeMusicLibraryId = libraryId;
-      _activeMusicLibraryFilter = filter;
-      unawaited(_queueMusicLibraryItems(libraryId, item.id, sort: sort, desc: desc, filter: filter));
-
+        _startMusicQueueIfEnabled(libraryId: libraryId, itemId: item.id, sort: sort, desc: desc, filter: filter)) {
       return;
-    } else {
-      _activeMusicLibraryId = null;
     }
+    _activeMusicLibraryId = null;
 
     if (!_isAutoQueueEnabled) {
       logger('Auto queue disabled. Skipping auto-queue setup.', tag: 'AudioHandler', level: InfoLevel.debug);

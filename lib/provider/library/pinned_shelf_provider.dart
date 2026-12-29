@@ -1,17 +1,24 @@
+import 'package:backend_core/backend_core.dart' show MediaBackend;
 import 'package:dio/dio.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:yaabsa/api/library_items/episode.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/episode.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/database/settings_manager.dart';
 import 'package:yaabsa/provider/common/library_item_provider.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
+import 'package:yaabsa/provider/item/item_engagement_providers.dart';
 import 'package:yaabsa/util/home_navigation_preferences.dart';
 import 'package:yaabsa/util/personalized_shelf_preferences.dart';
 import 'package:yaabsa/util/pinned_shelf_preferences.dart';
-import 'package:yaabsa/util/server_version.dart';
+import 'package:backend_abs/backend_abs.dart' show supportsPodcastEpisodeBatchGet;
 import 'package:yaabsa/util/setting_key.dart';
 
 part 'pinned_shelf_provider.g.dart';
+
+bool _usesSyncedFavouritesForBackend(MediaBackend? backend) {
+  return backend != null && backend.favourites != null && backend.capabilities.browse.supportsFavourites;
+}
 
 class PinnedShelfUndo {
   const PinnedShelfUndo({
@@ -46,7 +53,16 @@ class PinnedShelfController extends _$PinnedShelfController {
     return PinnedShelfPreferencesCodec.decode(rawValue);
   }
 
+  bool get _usesSyncedFavourites {
+    return _usesSyncedFavouritesForBackend(ref.read(activeBackendProvider));
+  }
+
   bool isPinned({required String libraryId, required String itemId, String? episodeId}) {
+    if (_usesSyncedFavourites && episodeId == null) {
+      final favourites = ref.read(favouriteItemsProvider).value;
+      return favourites?.contains(itemId) ?? false;
+    }
+
     final key = pinnedShelfEntryKey(itemId, episodeId);
     return state[libraryId]?.any((entry) => entry.key == key) ?? false;
   }
@@ -58,6 +74,15 @@ class PinnedShelfController extends _$PinnedShelfController {
     String? episodeId,
   }) async {
     _validatePin(mediaType: mediaType, episodeId: episodeId);
+    if (_usesSyncedFavourites && episodeId == null) {
+      final hadFavourites = ref.read(favouriteItemsProvider).value?.isNotEmpty ?? false;
+      await ref.read(favouriteItemsProvider.notifier).add(itemId);
+      if (!hadFavourites) {
+        await _ensurePinnedShelfVisible(mediaType);
+      }
+      return;
+    }
+
     if (isPinned(libraryId: libraryId, itemId: itemId, episodeId: episodeId)) {
       return;
     }
@@ -77,6 +102,11 @@ class PinnedShelfController extends _$PinnedShelfController {
   }
 
   Future<void> unpin({required String libraryId, required String itemId, String? episodeId}) async {
+    if (_usesSyncedFavourites && episodeId == null) {
+      await ref.read(favouriteItemsProvider.notifier).remove(itemId);
+      return;
+    }
+
     final key = pinnedShelfEntryKey(itemId, episodeId);
     final currentEntries = state[libraryId];
     if (currentEntries == null || !currentEntries.any((entry) => entry.key == key)) {
@@ -110,19 +140,17 @@ class PinnedShelfController extends _$PinnedShelfController {
       throw StateError('A signed-in user is required to update shelf pins.');
     }
 
-    final key = pinnedShelfEntryKey(itemId, episodeId);
-    final currentEntries = state[libraryId] ?? const <PinnedShelfEntry>[];
-    final previousIndex = currentEntries.indexWhere((entry) => entry.key == key);
+    final wasPinned = isPinned(libraryId: libraryId, itemId: itemId, episodeId: episodeId);
     final undo = PinnedShelfUndo(
       userId: userId,
       mediaType: mediaType,
       libraryId: libraryId,
       itemId: itemId,
       episodeId: episodeId,
-      wasPinned: previousIndex >= 0,
+      wasPinned: wasPinned,
     );
 
-    if (previousIndex >= 0) {
+    if (wasPinned) {
       await unpin(libraryId: libraryId, itemId: itemId, episodeId: episodeId);
       return undo;
     }
@@ -201,6 +229,12 @@ class PinnedShelfController extends _$PinnedShelfController {
 
 @riverpod
 bool pinnedShelfContains(Ref ref, {required String libraryId, required String itemId, String? episodeId}) {
+  final backend = ref.watch(activeBackendProvider);
+  if (_usesSyncedFavouritesForBackend(backend) && episodeId == null) {
+    final favourites = ref.watch(favouriteItemsProvider).value;
+    return favourites?.contains(itemId) ?? false;
+  }
+
   final entries = ref.watch(pinnedShelfControllerProvider)[libraryId] ?? const <PinnedShelfEntry>[];
   final key = pinnedShelfEntryKey(itemId, episodeId);
   return entries.any((entry) => entry.key == key);
@@ -208,13 +242,28 @@ bool pinnedShelfContains(Ref ref, {required String libraryId, required String it
 
 @riverpod
 Future<List<LibraryItem>> pinnedShelfItems(Ref ref, String libraryId) async {
-  final pins = ref.watch(pinnedShelfControllerProvider)[libraryId] ?? const <PinnedShelfEntry>[];
-  if (pins.isEmpty) {
+  final backend = ref.watch(activeBackendProvider);
+  final useSyncedFavourites = _usesSyncedFavouritesForBackend(backend);
+  final localPins = ref.watch(pinnedShelfControllerProvider)[libraryId] ?? const <PinnedShelfEntry>[];
+  final List<PinnedShelfEntry> pins;
+  if (useSyncedFavourites) {
+    final favouriteIds = await ref.watch(favouriteItemsProvider.future);
+    final favouritePins = favouriteIds
+        .map((itemId) => PinnedShelfEntry(itemId: itemId, pinnedAt: DateTime.fromMillisecondsSinceEpoch(0)))
+        .toList(growable: false);
+    final localEpisodePins = localPins.where((pin) => pin.episodeId != null);
+    pins = <PinnedShelfEntry>[...favouritePins, ...localEpisodePins];
+  } else {
+    pins = localPins;
+  }
+
+  if (!ref.mounted || pins.isEmpty) {
     return const <LibraryItem>[];
   }
 
-  final api = ref.watch(absApiProvider);
-  final supportsBatchGet = serverSupportsPodcastEpisodeBatchGet(ref.watch(serverVersionProvider));
+  final supportsPodcasts = ref.watch(effectiveCapabilitiesProvider).backend.media.supportsPodcasts;
+  final api = supportsPodcasts ? ref.watch(absApiProvider) : null;
+  final supportsBatchGet = supportsPodcastEpisodeBatchGet(ref.watch(serverVersionProvider));
   final itemIds = pins.map((pin) => pin.itemId).toSet();
   final resolvedEntries = await Future.wait(
     itemIds.map((itemId) async {

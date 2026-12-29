@@ -16,7 +16,11 @@ enum ItemMoreAction {
   setProgress,
   addToPlaylist,
   addToCollection,
+  toggleFavourite,
   togglePin,
+  alignReadAloud,
+  matchWorkCompanion,
+  sendToEreader,
   deleteItem,
   playHistory,
   select,
@@ -40,8 +44,13 @@ class ItemMoreActionsButton extends StatelessWidget {
     this.showQuickMatch = false,
     this.showManualMatch = false,
     this.showSelect = false,
+    this.showFavouriteAction = false,
     this.showPinAction = false,
+    this.showAlignReadAloud = false,
+    this.showMatchWorkCompanion = false,
+    this.showSendToEreader = false,
     this.showPlayHistory = true,
+    this.isFavourite = false,
     this.isPinned = false,
     this.shape = YaabsaActionButtonShape.rounded,
   });
@@ -61,8 +70,13 @@ class ItemMoreActionsButton extends StatelessWidget {
   final bool showQuickMatch;
   final bool showManualMatch;
   final bool showSelect;
+  final bool showFavouriteAction;
   final bool showPinAction;
+  final bool showAlignReadAloud;
+  final bool showMatchWorkCompanion;
+  final bool showSendToEreader;
   final bool showPlayHistory;
+  final bool isFavourite;
   final bool isPinned;
   final YaabsaActionButtonShape shape;
 
@@ -92,11 +106,17 @@ class ItemMoreActionsButton extends StatelessWidget {
           label: localizations.actionManualMatch,
           icon: Icons.manage_search_rounded,
         ),
+      if (showFavouriteAction && !desktop)
+        _ItemMoreActionOption(
+          action: ItemMoreAction.toggleFavourite,
+          label: isFavourite ? localizations.itemFavouriteRemove : localizations.itemFavouriteAdd,
+          icon: isFavourite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+        ),
       if (showPinAction)
         _ItemMoreActionOption(
           action: ItemMoreAction.togglePin,
           label: isPinned ? localizations.actionUnpinFromShelf : localizations.actionPinToShelf,
-          icon: isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+          icon: isPinned ? Icons.favorite_rounded : Icons.favorite_border_rounded,
         ),
       if (showMarkAction && desktop && showMarkAsFinished)
         _ItemMoreActionOption(
@@ -133,6 +153,24 @@ class ItemMoreActionsButton extends StatelessWidget {
           action: ItemMoreAction.addToCollection,
           label: manageMemberships ? localizations.actionManageCollections : localizations.actionAddToCollection,
           icon: Icons.collections_bookmark_outlined,
+        ),
+      if (showAlignReadAloud)
+        _ItemMoreActionOption(
+          action: ItemMoreAction.alignReadAloud,
+          label: localizations.bookAlignment,
+          icon: Icons.graphic_eq_rounded,
+        ),
+      if (showMatchWorkCompanion)
+        _ItemMoreActionOption(
+          action: ItemMoreAction.matchWorkCompanion,
+          label: localizations.workCompanionChangeMatch,
+          icon: Icons.auto_stories_outlined,
+        ),
+      if (showSendToEreader)
+        _ItemMoreActionOption(
+          action: ItemMoreAction.sendToEreader,
+          label: localizations.actionSendToEreader,
+          icon: Icons.send_to_mobile_rounded,
         ),
       if (showDeleteItem)
         _ItemMoreActionOption(
@@ -204,7 +242,12 @@ class ItemMoreActionsButton extends StatelessWidget {
       );
     }
 
-    for (final action in [ItemMoreAction.togglePin]) {
+    for (final action in [
+      ItemMoreAction.togglePin,
+      ItemMoreAction.alignReadAloud,
+      ItemMoreAction.matchWorkCompanion,
+      ItemMoreAction.sendToEreader,
+    ]) {
       final option = optionsByAction[action];
       if (option != null) {
         nodes.add(_menuEntry(context, option));

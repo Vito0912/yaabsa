@@ -38,4 +38,4 @@ final class ServerStatusProvider extends $FunctionalProvider<AsyncValue<bool>, b
   }
 }
 
-String _$serverStatusHash() => r'd7ed12d58454bee1292a8f5fb65e49a939e7057a';
+String _$serverStatusHash() => r'bd113a822351d52d41af0cea7abb58499774b060';

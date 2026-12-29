@@ -1,17 +1,29 @@
+import 'package:backend_http/backend_http.dart' show normalizeServerUrl;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:yaabsa/database/settings_manager.dart';
 import 'package:yaabsa/features/settings/model/setting_definition.dart';
 import 'package:yaabsa/features/settings/model/setting_definitions.dart';
 import 'package:yaabsa/features/settings/model/settings_availability.dart';
 import 'package:yaabsa/features/settings/model/settings_spec.dart';
 import 'package:yaabsa/features/settings/registry/account_car_settings_spec.dart';
 import 'package:yaabsa/features/settings/registry/settings_routes.dart';
+import 'package:yaabsa/provider/core/user_providers.dart';
+import 'package:yaabsa/screens/settings/account_ratings_screen.dart';
+import 'package:yaabsa/screens/settings/account_tokens_screen.dart';
+import 'package:yaabsa/screens/settings/connected_devices_screen.dart';
 import 'package:yaabsa/screens/settings/download_settings.dart';
+import 'package:yaabsa/screens/settings/household_settings_screen.dart';
 import 'package:yaabsa/screens/settings/library_order_settings.dart';
 import 'package:yaabsa/screens/settings/library_shelf_settings.dart';
 import 'package:yaabsa/screens/settings/library_view_subtitle_settings.dart';
 import 'package:yaabsa/screens/settings/library_views_settings.dart';
 import 'package:yaabsa/screens/settings/smart_downloads_settings.dart';
+import 'package:yaabsa/services/external_work_companion/audiosilo_meta_service.dart';
+import 'package:yaabsa/ui/components/inputs/styled_form_fields.dart';
 import 'package:yaabsa/util/layout_sizes.dart';
+import 'package:yaabsa/util/l10n.dart';
+import 'package:yaabsa/util/setting_key.dart';
 
 List<SettingsPageSpec> buildAccountSettingsPages() {
   return <SettingsPageSpec>[
@@ -22,6 +34,10 @@ List<SettingsPageSpec> buildAccountSettingsPages() {
     _buildLibraryViewSubtitlesPage(),
     _buildDownloadsPage(),
     _buildSmartDownloadsPage(),
+    _buildConnectedDevicesPage(),
+    _buildAccountTokensPage(),
+    _buildAccountRatingsPage(),
+    _buildHouseholdPage(),
     ...buildAccountCarSettingsPages(),
   ];
 }
@@ -42,6 +58,7 @@ SettingsPageSpec _buildLibraryPage() {
         entries: [
           SettingsNavEntry(
             id: 'library_order_nav',
+            availability: _libraryOrderAvailability,
             title: (ctx) => ctx.l10n.navLibraries,
             description: (ctx) => ctx.l10n.settingsLibraryOrderDescription,
             icon: Icons.sort_rounded,
@@ -127,8 +144,179 @@ SettingsPageSpec _buildLibraryPage() {
           ),
         ],
       ),
+      SettingsSectionSpec(
+        id: 'account.library.external_companion',
+        title: (ctx) => ctx.l10n.workCompanionTitle,
+        availability: _externalWorkCompanionAvailability,
+        entries: [
+          SettingsChoiceEntry<String>(
+            id: 'external_work_companion_mode',
+            title: (ctx) => ctx.l10n.settingExternalCompanionMode,
+            keywords: (l10n) => <String>['companion', 'audiosilo', 'meta', 'characters', 'recap'],
+            icon: Icons.auto_stories_outlined,
+            definition: AppSettingDefs.externalWorkCompanionMode,
+            presentation: SettingsChoicePresentationMode.dialog,
+            onValueSelected: _onExternalWorkCompanionModeSelected,
+            optionsBuilder: (ctx) => <SettingsChoiceOption<String>>[
+              SettingsChoiceOption<String>(
+                value: ExternalWorkCompanionMode.off.storageValue,
+                label: ctx.l10n.settingExternalCompanionModeOff,
+              ),
+              SettingsChoiceOption<String>(
+                value: ExternalWorkCompanionMode.onDetailOpen.storageValue,
+                label: ctx.l10n.settingExternalCompanionModeOnDetailOpen,
+              ),
+              SettingsChoiceOption<String>(
+                value: ExternalWorkCompanionMode.onExpand.storageValue,
+                label: ctx.l10n.settingExternalCompanionModeOnExpand,
+              ),
+            ],
+          ),
+          SettingsActionEntry(
+            id: 'external_work_companion_base_url',
+            availability: _externalWorkCompanionAvailability,
+            title: (ctx) => ctx.l10n.settingExternalCompanionBaseUrl,
+            description: (ctx) => ctx.l10n.settingExternalCompanionBaseUrlDescription,
+            keywords: (l10n) => <String>['companion', 'audiosilo', 'meta', 'url', 'mirror'],
+            icon: Icons.link_rounded,
+            buttonLabel: (ctx) => ctx.l10n.actionEdit,
+            onPressed: _openExternalWorkCompanionUrlDialog,
+          ),
+        ],
+      ),
     ],
   );
+}
+
+SettingsAvailability _externalWorkCompanionAvailability(SettingsContext context) {
+  if (context.capabilities.backend.browse.supportsWorkCompanionMetadata) {
+    return const SettingsAvailability.hidden();
+  }
+
+  return const SettingsAvailability.available();
+}
+
+Future<void> _onExternalWorkCompanionModeSelected(BuildContext context, WidgetRef ref, String nextValue) async {
+  final userId = ref.read(currentUserProvider).value?.id;
+  if (userId == null) {
+    return;
+  }
+
+  final settingsManager = ref.read(settingsManagerProvider.notifier);
+  final currentRaw = settingsManager.getUserSetting<String>(userId, SettingKeys.externalWorkCompanionMode);
+  final currentMode = ExternalWorkCompanionMode.fromStorageValue(currentRaw);
+  final nextMode = ExternalWorkCompanionMode.fromStorageValue(nextValue);
+
+  if (currentMode == ExternalWorkCompanionMode.off && nextMode != ExternalWorkCompanionMode.off) {
+    final configuredUrl = settingsManager.getUserSetting<String>(userId, SettingKeys.externalWorkCompanionBaseUrl);
+    final baseUrl = configuredUrl.trim().isEmpty ? defaultAudioSiloMetaBaseUrl : configuredUrl.trim();
+    final parsedHost = Uri.tryParse(baseUrl)?.host;
+    final host = (parsedHost != null && parsedHost.isNotEmpty) ? parsedHost : baseUrl;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final l10n = dialogContext.l10n;
+        return AlertDialog(
+          title: Text(l10n.settingExternalCompanionPrivacyTitle),
+          content: Text(l10n.settingExternalCompanionPrivacyMessage(host)),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l10n.actionCancel)),
+            FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(l10n.actionContinue)),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true) {
+      return;
+    }
+  }
+
+  await settingsManager.setUserSetting(userId, SettingKeys.externalWorkCompanionMode, nextValue);
+}
+
+Future<void> _openExternalWorkCompanionUrlDialog(BuildContext context, WidgetRef ref) async {
+  final userId = ref.read(currentUserProvider).value?.id;
+  if (userId == null) {
+    return;
+  }
+
+  final settingsManager = ref.read(settingsManagerProvider.notifier);
+  final currentRaw = settingsManager.getUserSetting<String>(userId, SettingKeys.externalWorkCompanionBaseUrl);
+  final controller = TextEditingController(text: currentRaw.isEmpty ? defaultAudioSiloMetaBaseUrl : currentRaw);
+
+  String? validationError;
+  final savedUrl = await showDialog<String>(
+    context: context,
+    builder: (dialogContext) {
+      final l10n = dialogContext.l10n;
+      return StatefulBuilder(
+        builder: (context, setDialogState) {
+          return AlertDialog(
+            title: Text(l10n.settingExternalCompanionBaseUrl),
+            content: SizedBox(
+              width: 420,
+              child: StyledTextField(
+                controller: controller,
+                label: l10n.settingExternalCompanionBaseUrl,
+                hintText: defaultAudioSiloMetaBaseUrl,
+                errorText: validationError,
+                onChanged: (_) {
+                  if (validationError != null) {
+                    setDialogState(() {
+                      validationError = null;
+                    });
+                  }
+                },
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  controller.text = defaultAudioSiloMetaBaseUrl;
+                  setDialogState(() {
+                    validationError = null;
+                  });
+                },
+                child: Text(l10n.actionReset),
+              ),
+              TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(l10n.actionCancel)),
+              FilledButton(
+                onPressed: () {
+                  final normalized = normalizeServerUrl(controller.text);
+                  if (normalized == null || normalized.isEmpty) {
+                    setDialogState(() {
+                      validationError = l10n.externalCompanionInvalidUrl;
+                    });
+                    return;
+                  }
+
+                  Navigator.of(dialogContext).pop(normalized);
+                },
+                child: Text(l10n.actionSave),
+              ),
+            ],
+          );
+        },
+      );
+    },
+  );
+  controller.dispose();
+
+  if (savedUrl == null) {
+    return;
+  }
+
+  await settingsManager.setUserSetting(userId, SettingKeys.externalWorkCompanionBaseUrl, savedUrl);
+}
+
+SettingsAvailability _libraryOrderAvailability(SettingsContext context) {
+  if (!context.capabilities.backend.browse.supportsMultipleLibraries) {
+    return const SettingsAvailability.hidden();
+  }
+
+  return const SettingsAvailability.available();
 }
 
 SettingsPageSpec _buildLibraryOrderPage() {
@@ -136,6 +324,7 @@ SettingsPageSpec _buildLibraryOrderPage() {
     id: 'account.library.order',
     parentId: 'account.library',
     route: SettingsRoutes.libraryOrder,
+    availability: _libraryOrderAvailability,
     scope: SettingScope.account,
     icon: Icons.sort_rounded,
     title: (ctx) => ctx.l10n.navLibraries,
@@ -169,7 +358,7 @@ SettingsPageSpec _buildLibraryViewsPage() {
         id: 'library_views_meta',
         title: (ctx) => ctx.l10n.navigationSettingsTitle,
         description: (ctx) => ctx.l10n.navigationSettingsSubtitle,
-        keywords: (l10n) => <String>[l10n.navLibrary, 'tabs', 'navigation', 'default view', 'views'],
+        keywords: (l10n) => <String>[l10n.navLibrary, 'tabs', 'navigation', 'default view', 'views', 'mobile'],
       ),
     ],
   );
@@ -281,6 +470,13 @@ SettingsPageSpec _buildSmartDownloadsPage() {
     title: (ctx) => ctx.l10n.settingSmartDownloads,
     subtitle: (ctx) => ctx.l10n.settingSmartDownloadsDescription,
     requiresSignIn: true,
+    availability: (ctx) {
+      if (!ctx.capabilities.canDownload) {
+        return const SettingsAvailability.hidden();
+      }
+
+      return const SettingsAvailability.available();
+    },
     customPageBuilder: (context, {focusEntryId}) => const SmartDownloadsSettings(),
     searchableMetadata: [
       SettingsSearchMetadata(
@@ -288,6 +484,110 @@ SettingsPageSpec _buildSmartDownloadsPage() {
         title: (ctx) => ctx.l10n.settingSmartDownloads,
         description: (ctx) => ctx.l10n.settingSmartDownloadsDescription,
         keywords: (l10n) => <String>[l10n.navDownloads, l10n.actionDownload, 'smart', 'auto download', 'queue'],
+      ),
+    ],
+  );
+}
+
+SettingsPageSpec _buildConnectedDevicesPage() {
+  return SettingsPageSpec(
+    id: 'account.connected_devices',
+    route: SettingsRoutes.connectedDevices,
+    scope: SettingScope.account,
+    icon: Icons.devices_rounded,
+    title: (ctx) => ctx.l10n.settingsConnectedDevices,
+    requiresSignIn: true,
+    availability: (ctx) {
+      if (!ctx.capabilities.canManageConnectedDevices) {
+        return const SettingsAvailability.hidden();
+      }
+
+      return const SettingsAvailability.available();
+    },
+    customPageBuilder: (context, {focusEntryId}) => const ConnectedDevicesScreen(),
+    searchableMetadata: [
+      SettingsSearchMetadata(
+        id: 'connected_devices_meta',
+        title: (ctx) => ctx.l10n.settingsConnectedDevices,
+        keywords: (l10n) => <String>[l10n.settingsConnectedDevices, 'devices', 'sessions', 'sign out'],
+      ),
+    ],
+  );
+}
+
+SettingsPageSpec _buildAccountTokensPage() {
+  return SettingsPageSpec(
+    id: 'account.tokens',
+    route: SettingsRoutes.accountTokens,
+    scope: SettingScope.account,
+    icon: Icons.key_rounded,
+    title: (ctx) => ctx.l10n.settingsAccountTokens,
+    requiresSignIn: true,
+    availability: (ctx) {
+      if (!ctx.capabilities.canManageAccountTokens) {
+        return const SettingsAvailability.hidden();
+      }
+
+      return const SettingsAvailability.available();
+    },
+    customPageBuilder: (context, {focusEntryId}) => const AccountTokensScreen(),
+    searchableMetadata: [
+      SettingsSearchMetadata(
+        id: 'account_tokens_meta',
+        title: (ctx) => ctx.l10n.settingsAccountTokens,
+        keywords: (l10n) => <String>[l10n.settingsAccountTokens, 'api', 'tokens', 'kosync', 'opds', 'recovery'],
+      ),
+    ],
+  );
+}
+
+SettingsPageSpec _buildAccountRatingsPage() {
+  return SettingsPageSpec(
+    id: 'account.ratings',
+    route: SettingsRoutes.accountRatings,
+    scope: SettingScope.account,
+    icon: Icons.star_outline_rounded,
+    title: (ctx) => ctx.l10n.facetRatings,
+    requiresSignIn: true,
+    availability: (ctx) {
+      if (!ctx.capabilities.canViewAccountRatings) {
+        return const SettingsAvailability.hidden();
+      }
+
+      return const SettingsAvailability.available();
+    },
+    customPageBuilder: (context, {focusEntryId}) => const AccountRatingsScreen(),
+    searchableMetadata: [
+      SettingsSearchMetadata(
+        id: 'account_ratings_meta',
+        title: (ctx) => ctx.l10n.facetRatings,
+        keywords: (l10n) => <String>[l10n.facetRatings, 'ratings', 'reviews', 'stars'],
+      ),
+    ],
+  );
+}
+
+SettingsPageSpec _buildHouseholdPage() {
+  return SettingsPageSpec(
+    id: 'account.household',
+    route: SettingsRoutes.household,
+    scope: SettingScope.account,
+    icon: Icons.home_outlined,
+    title: (ctx) => ctx.l10n.settingsHousehold,
+    requiresSignIn: true,
+    availability: (ctx) {
+      if (!ctx.capabilities.canManageHousehold) {
+        return const SettingsAvailability.hidden();
+      }
+
+      return const SettingsAvailability.available();
+    },
+    customPageBuilder: (context, {focusEntryId}) => const HouseholdSettingsScreen(),
+    searchableMetadata: [
+      SettingsSearchMetadata(
+        id: 'household_meta',
+        title: (ctx) => ctx.l10n.settingsHousehold,
+        keywords: (l10n) => <String>[l10n.settingsHousehold, 'family', 'members', 'kids', 'sharing'],
       ),
     ],
   );

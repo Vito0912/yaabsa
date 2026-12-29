@@ -1,3 +1,6 @@
+import 'package:backend_core/backend_core.dart' show BackendLibraryFacetsService, LibraryFacet, LibraryFacetValue;
+import 'package:yaabsa/components/app/library/library_facet_sheet.dart';
+import 'package:yaabsa/features/library/library_facet_selection.dart';
 import 'package:yaabsa/features/library/widgets/library_order_list.dart';
 import 'package:yaabsa/screens/settings/settings_page_scaffold.dart';
 import 'package:yaabsa/util/l10n.dart';
@@ -6,9 +9,9 @@ import 'preview_fixtures.dart';
 
 import 'package:flutter/widget_previews.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/library/filter_data/library_filter_data.dart';
-import 'package:yaabsa/api/library/filter_data/library_filter_named_entity.dart';
-import 'package:yaabsa/api/library/request/library_filter.dart';
+import 'package:backend_abs/api/library/filter_data/library_filter_data.dart';
+import 'package:backend_abs/api/library/filter_data/library_filter_named_entity.dart';
+import 'package:backend_abs/api/library/request/library_filter.dart';
 import 'package:yaabsa/components/app/item/editor/library_item_description_controller.dart';
 import 'package:yaabsa/components/app/item/editor/library_item_description_field.dart';
 import 'package:yaabsa/components/app/item/editor/library_item_editor_form.dart';
@@ -19,7 +22,27 @@ import 'package:yaabsa/features/library/widgets/library_item_card.dart';
 import 'package:yaabsa/features/library/widgets/managed_list_detail_frame.dart';
 import 'package:yaabsa/util/globals.dart';
 
+import 'package:yaabsa/components/app/item/rating_axes.dart';
+
 import 'preview_theme.dart';
+
+@Preview(name: 'Rating dimensions / phone', size: Size(390, 460), wrapper: yaabsaPreviewLight)
+@Preview(name: 'Rating dimensions / dark', size: Size(390, 460), wrapper: yaabsaPreviewDark)
+Widget ratingDimensionsPreview() {
+  final id = previewDescriptionLibraryItem.id;
+  return Material(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: RatingScores(
+        axes: [(id: id, label: 'Narration'), (id: 'story', label: 'Story'), (id: 'pace', label: 'Pacing')],
+        scores: {id: 0, 'story': 4.5},
+        overall: null,
+        onChanged: (_, _) {},
+        onConfigure: () {},
+      ),
+    ),
+  );
+}
 
 @Preview(name: 'Description editor / phone', size: Size(390, 600), wrapper: yaabsaPreviewLight)
 @Preview(name: 'Description editor / dark', size: Size(390, 600), wrapper: yaabsaPreviewDark)
@@ -314,3 +337,36 @@ class _LibraryShortcutsPreviewState extends State<_LibraryShortcutsPreview> {
     );
   }
 }
+
+class _PreviewFacets implements BackendLibraryFacetsService {
+  @override
+  Future<List<LibraryFacetValue>> listFacetValues(LibraryFacet facet) async {
+    return [
+      LibraryFacetValue(
+        facet: facet,
+        key: previewDescriptionLibraryItem.id,
+        name: 'Coastal journeys and tales from distant shores',
+        bookCount: 34,
+      ),
+      LibraryFacetValue(facet: facet, key: '2', name: 'Fiction', bookCount: 12),
+    ];
+  }
+
+  @override
+  Future<void> saveFilteredShelf(String name, List<LibraryFacetValue> facets, {String? description}) async {}
+}
+
+@Preview(name: 'Library facets / phone', size: Size(390, 844), wrapper: yaabsaPreviewLight)
+@Preview(name: 'Library facets / desktop', size: Size(800, 900), wrapper: yaabsaPreviewDark)
+Widget libraryFacetSheetPreview() => LibraryFacetSheet(
+  service: _PreviewFacets(),
+  facets: LibraryFacet.values.toSet(),
+  activeFilter: encodeLibraryFacets([
+    LibraryFacetValue(
+      facet: LibraryFacet.tags,
+      key: previewDescriptionLibraryItem.id,
+      name: 'Coastal journeys and tales from distant shores',
+    ),
+  ]),
+  canSave: true,
+);

@@ -268,7 +268,8 @@ extension _BGAudioHandlerRuntime on BGAudioHandler {
         left.title == right.title &&
         left.subtitle == right.subtitle &&
         left.author == right.author &&
-        left.cover == right.cover;
+        left.cover == right.cover &&
+        left.coverAsset == right.coverAsset;
   }
 
   void _setLastPlayedMiniPlayerSnapshot(LastPlayedMiniPlayerSnapshot? snapshot) {

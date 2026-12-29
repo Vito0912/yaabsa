@@ -1,24 +1,31 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yaabsa/api/filesystem/filesystem_directory.dart';
-import 'package:yaabsa/provider/core/user_providers.dart';
+import 'package:backend_core/backend_core.dart';
+import 'package:yaabsa/provider/library/folders_provider.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
 import 'package:yaabsa/util/l10n.dart';
 
-Future<String?> showFilesystemDirectoryPickerDialog(BuildContext context, {String? title, String? initialPath}) {
+Future<String?> showFilesystemDirectoryPickerDialog(
+  BuildContext context, {
+  String? title,
+  String? initialPath,
+  bool selectFile = false,
+}) {
   return showDialog<String>(
     context: context,
     builder: (dialogContext) => _FilesystemDirectoryPickerDialog(
       title: title ?? dialogContext.l10n.browseServerFolders,
       initialPath: initialPath,
+      selectFile: selectFile,
     ),
   );
 }
 
 class _FilesystemDirectoryPickerDialog extends ConsumerStatefulWidget {
-  const _FilesystemDirectoryPickerDialog({required this.title, this.initialPath});
+  const _FilesystemDirectoryPickerDialog({required this.title, required this.selectFile, this.initialPath});
 
   final String title;
+  final bool selectFile;
   final String? initialPath;
 
   @override
@@ -29,7 +36,7 @@ class _FilesystemDirectoryPickerDialogState extends ConsumerState<_FilesystemDir
   bool _isLoading = true;
   String? _errorMessage;
   String? _currentPath;
-  List<FilesystemDirectory> _directories = const <FilesystemDirectory>[];
+  List<FilesystemEntry> _entries = const <FilesystemEntry>[];
 
   final List<String?> _history = <String?>[];
 
@@ -60,16 +67,8 @@ class _FilesystemDirectoryPickerDialogState extends ConsumerState<_FilesystemDir
       _history.add(_currentPath);
     }
 
-    final api = ref.read(absApiProvider);
-    if (api == null) {
-      if (!mounted) {
-        return;
-      }
-
-      setState(() {
-        _isLoading = false;
-        _errorMessage = 'No active API client.';
-      });
+    final service = ref.read(serverFoldersProvider);
+    if (service == null) {
       return;
     }
 
@@ -79,17 +78,17 @@ class _FilesystemDirectoryPickerDialogState extends ConsumerState<_FilesystemDir
     });
 
     try {
-      final response = await api.getUploadApi().getFilesystemPaths(path: path, level: 0);
-      final directories = List<FilesystemDirectory>.from(response.data?.directories ?? const <FilesystemDirectory>[])
-        ..sort((left, right) => left.dirname.toLowerCase().compareTo(right.dirname.toLowerCase()));
-
-      if (!mounted) {
+      final result = await service.listServerEntries(path: path ?? '');
+      if (!mounted || !identical(service, ref.read(serverFoldersProvider))) {
         return;
       }
 
+      final entries = result.where((entry) => entry.isDirectory || widget.selectFile).toList()
+        ..sort((left, right) => left.name.toLowerCase().compareTo(right.name.toLowerCase()));
+
       setState(() {
         _currentPath = path;
-        _directories = directories;
+        _entries = entries;
       });
     } catch (error) {
       if (!mounted) {
@@ -97,7 +96,7 @@ class _FilesystemDirectoryPickerDialogState extends ConsumerState<_FilesystemDir
       }
 
       setState(() {
-        _errorMessage = 'Failed to load server folders: $error';
+        _errorMessage = context.l10n.errorOperationFailed(context.l10n.browseServerFolders, error.toString());
       });
     } finally {
       if (mounted) {
@@ -129,6 +128,11 @@ class _FilesystemDirectoryPickerDialogState extends ConsumerState<_FilesystemDir
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(serverFoldersProvider, (previous, next) {
+      if (!identical(previous, next)) {
+        Navigator.of(context).pop();
+      }
+    });
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
@@ -177,7 +181,7 @@ class _FilesystemDirectoryPickerDialogState extends ConsumerState<_FilesystemDir
             Expanded(
               child: _isLoading
                   ? const Center(child: YaabsaCircularProgressIndicator())
-                  : _directories.isEmpty
+                  : _entries.isEmpty
                   ? Container(
                       decoration: BoxDecoration(
                         color: colorScheme.surfaceContainerLow,
@@ -192,19 +196,27 @@ class _FilesystemDirectoryPickerDialogState extends ConsumerState<_FilesystemDir
                       ),
                     )
                   : ListView.separated(
-                      itemCount: _directories.length,
+                      itemCount: _entries.length,
                       separatorBuilder: (_, _) =>
                           Divider(height: 1, color: colorScheme.outlineVariant.withValues(alpha: 0.25)),
                       itemBuilder: (context, index) {
-                        final directory = _directories[index];
+                        final entry = _entries[index];
+                        if (!entry.isDirectory) {
+                          return ListTile(
+                            leading: const Icon(Icons.insert_drive_file_outlined),
+                            title: Text(entry.name),
+                            onTap: () => _selectPath(entry.path),
+                          );
+                        }
+
                         return ListTile(
                           leading: const Icon(Icons.folder_outlined),
-                          title: Text(directory.dirname),
-                          subtitle: Text(directory.path, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          onTap: () => _selectPath(directory.path),
+                          title: Text(entry.name),
+                          subtitle: Text(entry.path, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          onTap: widget.selectFile ? () => _openDirectory(entry.path) : () => _selectPath(entry.path),
                           trailing: IconButton(
                             tooltip: context.l10n.actionOpen,
-                            onPressed: () => _openDirectory(directory.path),
+                            onPressed: () => _openDirectory(entry.path),
                             icon: const Icon(Icons.chevron_right_rounded),
                           ),
                         );
@@ -216,11 +228,14 @@ class _FilesystemDirectoryPickerDialogState extends ConsumerState<_FilesystemDir
       ),
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.l10n.actionCancel)),
-        FilledButton.icon(
-          onPressed: _currentPath == null ? null : () => Navigator.of(context).pop(_currentPath),
-          icon: const Icon(Icons.check_rounded),
-          label: Text(context.l10n.filesystemUseCurrentFolder),
-        ),
+        if (!widget.selectFile)
+          FilledButton.icon(
+            onPressed: _isLoading || _errorMessage != null || _currentPath == null
+                ? null
+                : () => Navigator.of(context).pop(_currentPath),
+            icon: const Icon(Icons.check_rounded),
+            label: Text(context.l10n.filesystemUseCurrentFolder),
+          ),
       ],
     );
   }

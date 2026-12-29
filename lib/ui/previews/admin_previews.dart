@@ -1,6 +1,7 @@
+import 'package:yaabsa/components/settings/backend_server_logs_view.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/admin/admin_user.dart';
+import 'package:backend_abs/api/admin/admin_user.dart';
 import 'package:yaabsa/components/settings/admin_users/admin_users_table_presentation.dart';
 import 'package:yaabsa/ui/components/lists/multi_select_list_card.dart';
 
@@ -64,3 +65,12 @@ class AdminAccessSelectorPreview extends StatelessWidget {
 }
 
 void _ignoreSelection(Set<String> selection) {}
+
+@Preview(name: 'Server logs / read only', size: Size(360, 640), wrapper: yaabsaPreviewLight)
+Widget readOnlyLogsPreview() => BackendServerLogsView(logsReader: PreviewReadOnlyLogs());
+
+@Preview(name: 'Server logs / managed', size: Size(540, 640), wrapper: yaabsaPreviewDark)
+Widget managedLogsPreview() {
+  final logs = PreviewManagedLogs();
+  return BackendServerLogsView(logsReader: logs, logControl: logs);
+}

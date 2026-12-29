@@ -1,15 +1,17 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:backend_core/backend_core.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
-import 'package:yaabsa/api/library_items/audio_track.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/library_items/playback_session.dart';
-import 'package:yaabsa/api/library_items/request/play_library_item_request.dart';
-import 'package:yaabsa/api/me/media_progress.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
-import 'package:yaabsa/api/session/request/sync_session_request.dart';
+import 'package:backend_abs/api/library_items/audio_track.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/playback_session.dart';
+import 'package:yaabsa/models/internal_download.dart';
+import 'package:backend_abs/api/me/media_progress.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
+import 'package:backend_abs/api/session/request/sync_session_request.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/models/internal_media.dart';
 import 'package:yaabsa/provider/common/library_item_provider.dart';
@@ -35,16 +37,47 @@ part 'session_reader.dart';
 enum _StoredSyncReplayAction { synced, retryWithNewSession, keepLocal }
 
 class PlaybackSessionBinding {
-  const PlaybackSessionBinding({required this.session, required this.isLocal, this.playbackSessionIdOverride});
+  const PlaybackSessionBinding({
+    required this.session,
+    required this.isLocal,
+    this.playbackSessionIdOverride,
+    this.handle,
+  });
 
   final PlaybackSession session;
   final bool isLocal;
   final String? playbackSessionIdOverride;
-  String get playbackSessionId => playbackSessionIdOverride ?? session.id;
+  final PlaybackSessionHandle? handle;
 
+  String get playbackSessionId => playbackSessionIdOverride ?? session.id;
   String get sessionId => session.id;
   String get itemId => session.libraryItemId;
   String? get episodeId => session.episodeId;
+
+  bool get isStatefulServerSession => handle?.isStatefulServerSession ?? !isLocal;
+
+  PlayMethod get playMethod {
+    if (handle != null) {
+      return handle!.playMethod;
+    }
+
+    if (isLocal) {
+      return PlayMethod.local;
+    }
+
+    switch (session.playMethod) {
+      case 0:
+        return PlayMethod.directPlay;
+      case 1:
+        return PlayMethod.directStream;
+      case 2:
+        return PlayMethod.transcode;
+      case 3:
+        return PlayMethod.local;
+      default:
+        return PlayMethod.directPlay;
+    }
+  }
 }
 
 class SessionRepository {
@@ -54,6 +87,7 @@ class SessionRepository {
   final Map<String, Future<void>> _sessionSyncQueues = {};
 
   PlaybackSession? _currentSession;
+  PlaybackSessionHandle? _currentSessionHandle;
   bool _isLocalSession = true;
   final Map<String, PlaybackSession> _localBoundSessionVersions = <String, PlaybackSession>{};
   String? _streamSessionId;
@@ -75,6 +109,7 @@ class SessionRepository {
       session: session,
       isLocal: _isLocalSession,
       playbackSessionIdOverride: _playbackSessionId,
+      handle: _currentSessionHandle,
     );
   }
 
@@ -123,6 +158,7 @@ class SessionRepository {
     }
     _detachedSessionBindings[binding.playbackSessionId] = currentSessionBinding!;
     _currentSession = null;
+    _currentSessionHandle = null;
     _streamSessionId = null;
     _playbackSessionId = null;
     _recordingStartedAt = null;
@@ -145,11 +181,31 @@ class SessionRepository {
         logger('Failed to close retained stream session: $e', tag: 'SessionRepository', level: InfoLevel.warning);
       }
     }
-    if (binding.isLocal) {
+    if (binding.isLocal || !binding.isStatefulServerSession) {
       _localBoundSessionVersions.remove(binding.sessionId);
       if (_currentSession?.id == binding.sessionId) {
-        logger('Closed bound local session ${binding.sessionId}', tag: 'SessionRepository');
+        logger('Closed bound stateless/local session ${binding.sessionId}', tag: 'SessionRepository');
         _currentSession = null;
+        _currentSessionHandle = null;
+      }
+      return;
+    }
+
+    final backend = ref.read(activeBackendProvider);
+    if (binding.handle != null && backend != null && apiOverride == null && binding.session.userId == _activeUserId) {
+      try {
+        await backend.playback.closePlayback(binding.handle!);
+      } catch (e) {
+        logger(
+          'Failed to close backend session ${binding.sessionId}: $e',
+          tag: 'SessionRepository',
+          level: InfoLevel.warning,
+        );
+      }
+
+      if (_currentSession?.id == binding.sessionId) {
+        _currentSession = null;
+        _currentSessionHandle = null;
       }
       return;
     }
@@ -197,11 +253,11 @@ class SessionRepository {
     bool Function()? isCancelled,
   }) async {
     await ref.read(currentUserProvider.future);
+    await ref.read(activeAccountProvider.future);
     if (isCancelled?.call() == true) {
       return null;
     }
 
-    final ABSApi? api = ref.read(absApiProvider);
     final AppDatabase db = ref.read(appDatabaseProvider);
     final String? userId = _activeUserId;
 
@@ -214,106 +270,63 @@ class SessionRepository {
         ? null
         : await db.getStoredDownload(itemId, userId, episodeId: episodeId, allowIncomplete: true);
     final downloaded = storedDownload != null && storedDownload.numberOfDownloadedTracks > 0 ? storedDownload : null;
-    final cachedItem =
-        getLiveLibraryItemSnapshot(itemId) ??
-        ref.read(libraryItemProvider(itemId, episodeId: episodeId)).value ??
-        downloaded?.item;
-    final LibraryItem item;
-    if (cachedItem != null) {
-      item = cachedItem;
-    } else {
-      item = await ref.read(libraryItemProvider(itemId, episodeId: episodeId).future);
-    }
-
-    if (isCancelled?.call() == true) {
-      return null;
-    }
-
-    final serverFilesUnavailable = item.hasIssue;
-    if (serverFilesUnavailable && downloaded == null) {
-      throw StateError('${item.issueLabel}: this item’s files are unavailable on the server.');
-    }
-
+    final account = ref.read(activeAccountProvider).value;
+    final activeBackend = account?.localAccountId == userId ? ref.read(activeBackendProvider) : null;
     final canReachServer = ref.read(serverReachabilityProvider);
 
-    if (itemId == _currentSession?.libraryItemId && episodeId == _currentSession?.episodeId) return null;
-
-    var openedServerSession = false;
-    if (downloaded == null || (!serverFilesUnavailable && !downloaded.isComplete && api != null && canReachServer)) {
-      if (api == null) {
-        logger('No API available and no local download found.', tag: 'SessionRepository', level: InfoLevel.warning);
-        return null;
-      }
-
-      PlayLibraryItemRequest playRequest = PlayLibraryItemRequest(
-        deviceInfo: await PlayerUtils.getDeviceInfo(),
-        forceDirectPlay: (forceDirectPlay || downloaded != null) && !forceTranscode,
-        forceTranscode: forceTranscode,
-        supportedMimeTypes: await PlayerUtils.getSupportedMimeTypes(),
-        mediaPlayer: '$appName just_audio',
-      );
-
-      PlaybackSession? session;
-      try {
-        session = (await api.getLibraryItemApi().playLibraryItem(
-          itemId,
-          episodeId: episodeId,
-          playRequest: playRequest,
-        )).data;
-      } catch (error) {
-        if (downloaded == null || downloaded.tracks.isEmpty) rethrow;
-        logger('Server playback unavailable, using downloaded files: $error', tag: 'SessionRepository');
-      }
-
-      if (isCancelled?.call() == true) {
-        if (session != null) {
-          await api.getSessionApi().closeOpenSession(session.id);
-        }
-        return null;
-      }
-
-      if (session != null) {
-        _currentSession = session;
-        openedServerSession = true;
-        _isLocalSession = false;
-        final trackTypes = session.audioTracks?.map((track) => track.mimeType).join(', ') ?? 'none';
-        final sourceCodecs =
-            session.libraryItem?.media?.bookMedia?.audioFiles
-                ?.map((audioFile) => '${audioFile.codec ?? 'unknown'}/${audioFile.mimeType ?? 'unknown'}')
-                .join(', ') ??
-            'unknown';
-        logger(
-          'Session opened successfully: ${session.id} '
-          '(playMethod=${session.playMethod}, mediaPlayer=${session.mediaPlayer}, '
-          'trackTypes=$trackTypes, sourceCodecs=$sourceCodecs)',
-          tag: 'SessionRepository',
-        );
-      } else {
-        logger('Failed to open session for item $itemId', tag: 'SessionRepository', level: InfoLevel.warning);
-      }
-    }
-    if (!openedServerSession && downloaded != null) {
-      logger('Using local download for item $itemId', tag: 'SessionRepository', level: InfoLevel.debug);
-      final randomId = Uuid().v4();
-      final localSession = await createLocalSession(
-        randomId,
-        itemId,
-        userId,
-        DateTime.now(),
-        episodeId: episodeId,
-        localLibraryItem: downloaded.item,
-      );
-      if (isCancelled?.call() == true) {
-        return null;
-      }
-      _currentSession = localSession;
-      _isLocalSession = true;
-      _localBoundSessionVersions[_currentSession!.id] = _currentSession!;
-    }
-    if (_currentSession == null || (!openedServerSession && downloaded == null)) {
-      logger('Session is null, cannot create InternalMedia object.', tag: 'SessionRepository', level: InfoLevel.error);
+    if (_activeUserId != userId || isCancelled?.call() == true) {
       return null;
     }
+
+    final cachedItem = getLiveLibraryItemSnapshot(itemId) ?? downloaded?.item;
+    final serverFilesUnavailable = cachedItem?.hasIssue ?? false;
+    if (serverFilesUnavailable && downloaded == null) {
+      throw StateError('${cachedItem!.issueLabel}: this item’s files are unavailable on the server.');
+    }
+
+    final needsStream = downloaded == null || (!downloaded.isComplete && canReachServer && !serverFilesUnavailable);
+    if (activeBackend != null && needsStream) {
+      try {
+        return await _openBackendSession(
+          activeBackend,
+          itemId,
+          episodeId: episodeId,
+          downloaded: downloaded,
+          forceDirectPlay: forceDirectPlay || downloaded != null,
+          forceTranscode: forceTranscode,
+          isCancelled: isCancelled,
+        );
+      } on BackendException catch (error) {
+        if (downloaded == null || downloaded.tracks.isEmpty) {
+          rethrow;
+        }
+        logger('Server playback unavailable, using downloaded files: $error', tag: 'SessionRepository');
+      }
+    }
+
+    if (downloaded == null || _activeUserId != userId || isCancelled?.call() == true) {
+      return null;
+    }
+    if (itemId == _currentSession?.libraryItemId && episodeId == _currentSession?.episodeId) {
+      return null;
+    }
+
+    final localSession = await createLocalSession(
+      const Uuid().v4(),
+      itemId,
+      userId,
+      DateTime.now(),
+      episodeId: episodeId,
+      localLibraryItem: downloaded.item,
+    );
+    if (_activeUserId != userId || isCancelled?.call() == true) {
+      return null;
+    }
+
+    _currentSession = localSession;
+    _currentSessionHandle = null;
+    _isLocalSession = true;
+    _localBoundSessionVersions[localSession.id] = localSession;
 
     _playbackSessionId = _currentSession?.id;
     _streamSessionId = null;
@@ -321,21 +334,12 @@ class SessionRepository {
         ? DateTime.now()
         : DateTime.fromMillisecondsSinceEpoch(_currentSession!.startedAt!);
 
-    final hasCoverPath =
-        (_currentSession!.coverPath?.isNotEmpty ?? false) || (_currentSession!.libraryItem?.hasCover ?? false);
     final resolvedLocalCoverPath = await resolveDisplayCoverPath(
-      downloaded?.coverPath,
+      downloaded.coverPath,
       cacheKey: '$userId:$itemId:${episodeId ?? 'item'}',
     );
-    final localCoverUri = _localCoverUriFromPath(resolvedLocalCoverPath ?? downloaded?.coverPath);
-    final remoteCoverUri = hasCoverPath && api != null
-        ? api.getLibraryItemApi().getCoverUri(
-            _currentSession!.libraryItemId,
-            item: _currentSession!.libraryItem,
-            width: playerCoverRequestDimension.toDouble(),
-            height: playerCoverRequestDimension.toDouble(),
-          )
-        : null;
+    final localCoverUri = _localCoverUriFromPath(resolvedLocalCoverPath ?? downloaded.coverPath);
+    final remoteCover = localCoverUri == null ? activeBackend?.resolveItemCover(itemId) : null;
     final metadataNarrators = _currentSession!.mediaMetadata?.bookMetadata?.narrators
         ?.map((entry) => entry.trim())
         .where((entry) => entry.isNotEmpty)
@@ -344,9 +348,6 @@ class SessionRepository {
         _currentSession!.libraryItem?.narratorString ??
         ((metadataNarrators == null || metadataNarrators.isEmpty) ? null : metadataNarrators.join(', '));
 
-    final downloadedTracks = downloaded == null
-        ? const <InternalTrack>[]
-        : downloadPlaybackTracks(downloaded, null).where((track) => track.url != null).toList();
     final InternalMedia internalMedia = InternalMedia(
       libraryId: _currentSession!.libraryId!,
       itemId: _currentSession!.libraryItemId,
@@ -358,37 +359,164 @@ class SessionRepository {
       seriesPosition: _currentSession!.libraryItem?.seriesPosition,
       author: _currentSession!.libraryItem?.authorString,
       narrator: narrator,
-      cover: localCoverUri ?? remoteCoverUri,
+      cover: localCoverUri ?? remoteCover?.resolvedUri(),
+      coverAsset: remoteCover,
       chapters: _currentSession!.chapters?.map((e) => e.toInternalChapter()).toList(),
-      tracks: _isLocalSession
-          ? downloadPlaybackTracks(downloaded!, ref.read(currentUserProvider).value?.server?.url)
-          : (_currentSession!.audioTracks ?? const <AudioTrack>[]).map((track) {
-              if (downloaded != null && _currentSession!.playMethod != 2) {
-                for (final localTrack in downloadedTracks) {
-                  final sameFile = localTrack.start == null
-                      ? localTrack.index == track.index
-                      : (localTrack.start! - track.startOffset).abs() < 0.1 &&
-                            (localTrack.duration - track.duration).abs() < 0.1;
-                  if (sameFile) {
-                    final localUrl = localTrack.url;
-                    return localTrack.copyWith(
-                      url: localUrl != null && !Uri.parse(localUrl).hasScheme
-                          ? Uri.file(localUrl, windows: !kIsWeb && Platform.isWindows).toString()
-                          : localUrl,
-                      start: track.startOffset,
-                      end: track.startOffset + track.duration,
-                    );
-                  }
-                }
-              }
-              return track.toInternalTrack(api!.basePathOverride, _currentSession!.id);
-            }).toList(),
-      local: _isLocalSession,
-      saf: downloaded?.saf ?? false,
+      tracks: downloadPlaybackTracks(downloaded, ref.read(currentUserProvider).value?.server?.url),
+      local: true,
+      saf: downloaded.saf,
     );
 
     internalMedia.populateFields();
 
+    return internalMedia;
+  }
+
+  Future<InternalMedia?> _openBackendSession(
+    MediaBackend backend,
+    String itemId, {
+    InternalDownload? downloaded,
+    String? episodeId,
+    bool forceDirectPlay = false,
+    bool forceTranscode = false,
+    bool Function()? isCancelled,
+  }) async {
+    final userId = _activeUserId;
+    if (userId == null) {
+      logger(
+        'No active user available, cannot open backend session.',
+        tag: 'SessionRepository',
+        level: InfoLevel.warning,
+      );
+      return null;
+    }
+
+    if (itemId == _currentSession?.libraryItemId && episodeId == _currentSession?.episodeId) {
+      return null;
+    }
+
+    final deviceInfo = await PlayerUtils.getDeviceInfo();
+    final mimeTypes = await PlayerUtils.getSupportedMimeTypes();
+    if (_activeUserId != userId ||
+        !identical(backend, ref.read(activeBackendProvider)) ||
+        isCancelled?.call() == true) {
+      return null;
+    }
+
+    final handle = await backend.playback.startPlayback(
+      PlaybackStartRequest(
+        itemId: itemId,
+        episodeId: episodeId,
+        preferredPlayMode: forceTranscode
+            ? PreferredPlayMode.transcode
+            : (forceDirectPlay ? PreferredPlayMode.directPlay : PreferredPlayMode.auto),
+        supportedMimeTypes: mimeTypes,
+        deviceId: deviceInfo.deviceId,
+        clientName: deviceInfo.clientName,
+        clientVersion: deviceInfo.clientVersion,
+        manufacturer: deviceInfo.manufacturer,
+        deviceModel: deviceInfo.model,
+        sdkVersion: deviceInfo.sdkVersion,
+        mediaPlayer: '$appName just_audio',
+        deviceDisplayName: deviceInfo.model ?? deviceInfo.clientName ?? appName,
+      ),
+    );
+
+    if (_activeUserId != userId || isCancelled?.call() == true) {
+      if (handle.isStatefulServerSession) {
+        await backend.playback.closePlayback(handle);
+      }
+      return null;
+    }
+
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final playMethodCode = switch (handle.playMethod) {
+      PlayMethod.directPlay => 0,
+      PlayMethod.directStream => 1,
+      PlayMethod.transcode => 2,
+      PlayMethod.local => 3,
+    };
+    final localSessionId = handle.sessionId ?? 'local_${Uuid().v4()}';
+    final session = PlaybackSession(
+      id: localSessionId,
+      userId: userId,
+      libraryId: handle.libraryId,
+      libraryItemId: handle.itemId,
+      episodeId: handle.episodeId,
+      displayTitle: handle.title,
+      displayAuthor: handle.author,
+      duration: handle.durationSeconds,
+      playMethod: playMethodCode,
+      mediaPlayer: '$appName just_audio',
+      startTime: handle.startPositionSeconds,
+      currentTime: handle.startPositionSeconds,
+      startedAt: nowMs,
+      updatedAt: nowMs,
+    );
+
+    _currentSession = session;
+    _currentSessionHandle = handle;
+    _isLocalSession = false;
+    _playbackSessionId = localSessionId;
+    _streamSessionId = null;
+    _recordingStartedAt = DateTime.now();
+
+    final localTracks = downloaded == null || handle.playMethod == PlayMethod.transcode
+        ? const <InternalTrack>[]
+        : downloadPlaybackTracks(downloaded, null);
+    final tracks = handle.tracks
+        .map((track) {
+          for (final local in localTracks) {
+            final url = local.url;
+            final sameFile = local.start == null
+                ? local.index == track.index
+                : (local.start! - track.startOffsetSeconds).abs() < 0.1 &&
+                      (local.duration - track.durationSeconds).abs() < 0.1;
+            if (url != null && sameFile) {
+              final uri = Uri.parse(url);
+              return local.copyWith(
+                url: uri.hasScheme ? url : Uri.file(url, windows: !kIsWeb && Platform.isWindows).toString(),
+                start: track.startOffsetSeconds,
+                end: track.startOffsetSeconds + track.durationSeconds,
+              );
+            }
+          }
+          return InternalTrack(
+            index: track.index,
+            duration: track.durationSeconds,
+            url: track.streamUri,
+            mimeType: track.mimeType ?? 'audio/mpeg',
+            start: track.startOffsetSeconds,
+            end: track.startOffsetSeconds + track.durationSeconds,
+          );
+        })
+        .toList(growable: false);
+    final chapters = handle.chapters
+        .map((chapter) => InternalChapter(start: chapter.startSeconds, end: chapter.endSeconds, title: chapter.title))
+        .toList(growable: false);
+
+    final internalMedia = InternalMedia(
+      libraryId: handle.libraryId ?? '',
+      itemId: handle.itemId,
+      episodeId: handle.episodeId,
+      sessionId: localSessionId,
+      title: handle.title ?? handle.itemId,
+      author: handle.author,
+      coverAsset: handle.cover,
+      tracks: tracks,
+      chapters: chapters,
+      duration: handle.durationSeconds,
+      local: false,
+      saf: downloaded?.saf ?? false,
+    );
+    internalMedia.populateFields();
+
+    logger(
+      'Backend session opened: ${handle.sessionId} '
+      '(backend=${backend.typeId.value}, playMethod=${handle.playMethod.name}, '
+      'tracks=${tracks.length}, chapters=${chapters.length})',
+      tag: 'SessionRepository',
+    );
     return internalMedia;
   }
 
@@ -428,6 +556,7 @@ class SessionRepository {
     double currentTime,
     double timeListened, {
     required bool canReachServer,
+    bool queuedForListeningSync = false,
     DateTime? recordedAt,
   }) async {
     return _serializeSessionSync(
@@ -437,6 +566,7 @@ class SessionRepository {
         currentTime,
         timeListened,
         canReachServer: canReachServer,
+        queuedForListeningSync: queuedForListeningSync,
         recordedAt: recordedAt,
       ),
     );
@@ -459,6 +589,7 @@ class SessionRepository {
     double currentTime,
     double timeListened, {
     required bool canReachServer,
+    bool queuedForListeningSync = false,
     DateTime? recordedAt,
   }) async {
     final currentBoundSession = _currentSession?.id == binding.sessionId ? _currentSession : null;
@@ -483,6 +614,9 @@ class SessionRepository {
           .read(mediaProgressProvider.notifier)
           .updateMediaProgress(updatedSession.libraryItemId, currentTime, updatedSession);
 
+      if (queuedForListeningSync) {
+        return true;
+      }
       await _addLocal(
         currentTime,
         timeListened,
@@ -513,6 +647,9 @@ class SessionRepository {
     final updatedProgress = await ref
         .read(mediaProgressProvider.notifier)
         .updateMediaProgress(session.libraryItemId, currentTime, session);
+    if (queuedForListeningSync) {
+      return true;
+    }
     await _addLocal(
       currentTime,
       timeListened,
@@ -521,6 +658,41 @@ class SessionRepository {
       sessionLocal: false,
       recordedAt: recordedAt,
     );
+
+    final backend = ref.read(activeBackendProvider);
+    if (binding.handle != null) {
+      if (!canReachServer ||
+          backend == null ||
+          _activeUserId != session.userId ||
+          ref.read(activeAccountProvider).value?.localAccountId != session.userId ||
+          !backend.capabilities.playback.supportsProgressSync) {
+        PlayerHistoryHandler.addPlayerHistory(PlayerHistoryType.syncOffline);
+        return true;
+      }
+
+      final db = ref.read(appDatabaseProvider);
+      final pending = await db.getSync(binding.sessionId);
+      if (pending == null) {
+        return true;
+      }
+      if (pending.userId != session.userId ||
+          _activeUserId != session.userId ||
+          ref.read(activeAccountProvider).value?.localAccountId != session.userId ||
+          !identical(backend, ref.read(activeBackendProvider))) {
+        return false;
+      }
+
+      try {
+        await _pushStoredProgress(backend, pending, stateful: binding.isStatefulServerSession);
+        await db.deleteSyncIfUnchanged(pending);
+        PlayerHistoryHandler.addPlayerHistory(PlayerHistoryType.sync);
+        return true;
+      } on BackendException catch (error) {
+        logger('Failed to sync progress via backend: $error', tag: 'SessionRepository', level: InfoLevel.warning);
+        PlayerHistoryHandler.addPlayerHistory(PlayerHistoryType.syncOffline);
+        return false;
+      }
+    }
 
     final api = ref.read(absApiProvider);
     if (!canReachServer || api == null || api.user?.id != session.userId) {
@@ -618,7 +790,57 @@ class SessionRepository {
     });
   }
 
+  Future<void> _pushStoredProgress(MediaBackend backend, StoredSyncEntry pending, {required bool stateful}) async {
+    await backend.progress.pushProgress(
+      ProgressUpdateRequest(
+        itemId: pending.itemId,
+        episodeId: pending.episodeId,
+        sessionId: stateful ? pending.sessionId : null,
+        timed: TimedProgress(positionSeconds: pending.currentTime, durationSeconds: pending.duration),
+        timeListenedDeltaSeconds: pending.timeListened,
+        isFinished: pending.duration > 0 && pending.currentTime >= pending.duration,
+        updatedAtEpochMs: pending.lastUpdated.millisecondsSinceEpoch,
+      ),
+    );
+  }
+
   Future<bool> _replayStoredSync(StoredSyncEntry storedSync) async {
+    final backend = ref.read(activeBackendProvider);
+    if (backend == null ||
+        _activeUserId != storedSync.userId ||
+        ref.read(activeAccountProvider).value?.localAccountId != storedSync.userId) {
+      return false;
+    }
+
+    final playback = backend.capabilities.playback;
+    if (!playback.supportsProgressSync) {
+      return false;
+    }
+    if (playback.progressSyncMode == ProgressSyncMode.directProgressPut) {
+      try {
+        final remote = await backend.progress.fetchItemProgress(
+          itemId: storedSync.itemId,
+          episodeId: storedSync.episodeId,
+        );
+        if (!identical(backend, ref.read(activeBackendProvider)) || _activeUserId != storedSync.userId) {
+          return false;
+        }
+        final remoteUpdated = remote?.updatedAtEpochMs;
+        if (remoteUpdated != null && remoteUpdated >= storedSync.lastUpdated.millisecondsSinceEpoch) {
+          return true;
+        }
+
+        await _pushStoredProgress(backend, storedSync, stateful: false);
+        return true;
+      } on BackendException catch (error) {
+        logger('Progress replay failed: $error', tag: 'SessionRepository', level: InfoLevel.warning);
+        return false;
+      }
+    }
+    if (playback.progressSyncMode != ProgressSyncMode.statefulSession) {
+      return false;
+    }
+
     final ABSApi? api = ref.read(absApiProvider);
     if (api == null || api.user?.id != storedSync.userId) {
       logger(

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/components/common/expressive_tab_view.dart';
 import 'package:yaabsa/components/common/desktop_page_shortcuts.dart';
 import 'package:yaabsa/components/sessions/library_item_listening_sessions_tab.dart';
@@ -44,6 +45,11 @@ class PlayHistoryView extends ConsumerWidget {
     }
 
     final horizontalPadding = context.isMobile ? 12.0 : 24.0;
+    final supportsSessionsHistory = ref
+        .watch(effectiveCapabilitiesProvider)
+        .backend
+        .playback
+        .supportsListeningSessionsHistory;
 
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.navPlayHistory)),
@@ -66,22 +72,24 @@ class PlayHistoryView extends ConsumerWidget {
                     const SizedBox(height: 16),
                   ],
                   Expanded(
-                    child: ExpressiveTabView(
-                      tabBarScrollable: false,
-                      tabBarPadding: EdgeInsets.zero,
-                      tabs: [
-                        ExpressiveTabViewItem(
-                          id: 'activity',
-                          label: context.l10n.headingActivity,
-                          child: PlayHistoryLocalTab(itemId: resolvedItemId, episodeId: resolvedEpisodeId),
-                        ),
-                        ExpressiveTabViewItem(
-                          id: 'sessions',
-                          label: context.l10n.fieldSessions,
-                          child: _PlayHistorySessionsTab(itemId: resolvedItemId, episodeId: resolvedEpisodeId),
-                        ),
-                      ],
-                    ),
+                    child: supportsSessionsHistory
+                        ? ExpressiveTabView(
+                            tabBarScrollable: false,
+                            tabBarPadding: EdgeInsets.zero,
+                            tabs: [
+                              ExpressiveTabViewItem(
+                                id: 'activity',
+                                label: context.l10n.headingActivity,
+                                child: PlayHistoryLocalTab(itemId: resolvedItemId, episodeId: resolvedEpisodeId),
+                              ),
+                              ExpressiveTabViewItem(
+                                id: 'sessions',
+                                label: context.l10n.fieldSessions,
+                                child: _PlayHistorySessionsTab(itemId: resolvedItemId, episodeId: resolvedEpisodeId),
+                              ),
+                            ],
+                          )
+                        : PlayHistoryLocalTab(itemId: resolvedItemId, episodeId: resolvedEpisodeId),
                   ),
                 ],
               ),

@@ -1,15 +1,20 @@
 import 'dart:async';
 
+import 'package:backend_core/backend_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yaabsa/api/magic/magic_config.dart';
-import 'package:yaabsa/api/me/user.dart';
+import 'package:yaabsa/util/auth/magic_config.dart';
+import 'package:backend_abs/api/me/user.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
+import 'package:yaabsa/components/common/backend_brand_icon.dart';
+import 'package:yaabsa/components/settings/admin_users/device_pairing_dialog.dart';
 import 'package:yaabsa/components/settings/admin_users/magic_config_dialog.dart';
 import 'package:yaabsa/features/settings/presentation/settings_manage_accounts_sheet.dart';
 import 'package:yaabsa/features/settings/registry/settings_routes.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
+import 'package:yaabsa/ui/components/inputs/styled_form_fields.dart';
 import 'package:yaabsa/util/aaos_service.dart';
 import 'package:yaabsa/util/l10n.dart';
 import 'package:yaabsa/util/logger.dart';
@@ -59,10 +64,23 @@ class SettingsAccountHeader extends ConsumerWidget {
     );
   }
 
+  Future<void> _showChangePasswordDialog(BuildContext context, BackendAccountSecurityService security) async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _ChangePasswordDialog(security: security),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncCurrentUser = ref.watch(currentUserProvider);
     final asyncAllUsers = ref.watch(allStoredUsersProvider);
+    final backendTypesByUserId = ref.watch(storedUserBackendTypesProvider).asData?.value ?? const <String, String>{};
+    final registry = ref.watch(backendRegistryProvider);
+    final effectiveCaps = ref.watch(effectiveCapabilitiesProvider).backend;
+    final activeBackend = ref.watch(activeBackendProvider);
+    final devicePairing = activeBackend?.devicePairing;
+    final accountSecurity = activeBackend?.accountSecurity;
 
     return asyncCurrentUser.when(
       data: (currentUser) {
@@ -70,6 +88,8 @@ class SettingsAccountHeader extends ConsumerWidget {
         final otherUsers = currentUser != null
             ? allUsersList.where((user) => user.id != currentUser.id).toList()
             : allUsersList;
+        final showBackendIcons =
+            allUsersList.map((user) => backendTypesByUserId[user.id] ?? BackendTypeId.abs.value).toSet().length >= 2;
 
         final theme = Theme.of(context);
         final colorScheme = theme.colorScheme;
@@ -121,24 +141,69 @@ class SettingsAccountHeader extends ConsumerWidget {
                                     style: (compact ? theme.textTheme.titleMedium : theme.textTheme.headlineSmall)
                                         ?.copyWith(fontWeight: FontWeight.bold, color: colorScheme.onPrimaryContainer),
                                   ),
-                                  Text(
-                                    currentUser.server?.url ?? context.l10n.errorConnectionUnavailable,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: colorScheme.onPrimaryContainer.withValues(alpha: 0.8),
-                                    ),
-                                    overflow: TextOverflow.ellipsis,
-                                    maxLines: 1,
+                                  Row(
+                                    children: [
+                                      if (showBackendIcons) ...[
+                                        BackendBrandIcon(
+                                          descriptor: registry.descriptorFor(
+                                            BackendTypeId(
+                                              backendTypesByUserId[currentUser.id] ?? BackendTypeId.abs.value,
+                                            ),
+                                          ),
+                                          size: 16,
+                                          fallbackColor: colorScheme.onPrimaryContainer.withValues(alpha: 0.8),
+                                          showTooltip: true,
+                                        ),
+                                        const SizedBox(width: 6),
+                                      ],
+                                      Expanded(
+                                        child: Text(
+                                          currentUser.server?.url ?? context.l10n.errorConnectionUnavailable,
+                                          style: theme.textTheme.bodySmall?.copyWith(
+                                            color: colorScheme.onPrimaryContainer.withValues(alpha: 0.8),
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                          maxLines: 1,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
                             ),
                             const SizedBox(width: 4),
-                            IconButton(
-                              onPressed: () => _showOwnMagicConfig(context, ref, currentUser),
-                              icon: const Icon(Icons.qr_code_2_rounded),
-                              color: colorScheme.onPrimaryContainer,
-                              tooltip: context.l10n.settingsCreateAuthenticationCode,
-                            ),
+                            if (effectiveCaps.auth.supportsMagicConfig)
+                              IconButton(
+                                onPressed: () => _showOwnMagicConfig(context, ref, currentUser),
+                                icon: const Icon(Icons.qr_code_2_rounded),
+                                color: colorScheme.onPrimaryContainer,
+                                tooltip: context.l10n.settingsCreateAuthenticationCode,
+                              )
+                            else if (effectiveCaps.auth.supportsDevicePairingGeneration && devicePairing != null)
+                              IconButton(
+                                onPressed: () {
+                                  final serverUrl = currentUser.server?.url ?? '';
+                                  if (serverUrl.isNotEmpty) {
+                                    unawaited(
+                                      showDevicePairingDialogForService(
+                                        context,
+                                        pairingService: devicePairing,
+                                        serverUrl: serverUrl,
+                                      ),
+                                    );
+                                  }
+                                },
+                                icon: const Icon(Icons.qr_code_2_rounded),
+                                color: colorScheme.onPrimaryContainer,
+                                tooltip: context.l10n.pairingDialogTitle,
+                              ),
+                            if (effectiveCaps.auth.supportsPasswordChange && accountSecurity != null)
+                              IconButton(
+                                onPressed: () => unawaited(_showChangePasswordDialog(context, accountSecurity)),
+                                icon: const Icon(Icons.password_rounded),
+                                color: colorScheme.onPrimaryContainer,
+                                tooltip: '${context.l10n.actionChange}: ${context.l10n.fieldPassword}',
+                              ),
                             if (!compact)
                               IconButton(
                                 tooltip: context.l10n.settingsServerConnection,
@@ -177,6 +242,7 @@ class SettingsAccountHeader extends ConsumerWidget {
                           ref: ref,
                           currentUser: currentUser,
                           otherUsers: otherUsers,
+                          backendTypesByUserId: backendTypesByUserId,
                         ),
                       ),
                     ),
@@ -216,6 +282,136 @@ class SettingsAccountHeader extends ConsumerWidget {
         padding: const EdgeInsets.all(16.0),
         child: Text(context.l10n.errorCouldNotLoadUser, style: TextStyle(color: Theme.of(context).colorScheme.error)),
       ),
+    );
+  }
+}
+
+class _ChangePasswordDialog extends StatefulWidget {
+  const _ChangePasswordDialog({required this.security});
+
+  final BackendAccountSecurityService security;
+
+  @override
+  State<_ChangePasswordDialog> createState() => _ChangePasswordDialogState();
+}
+
+class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
+  final _currentController = TextEditingController();
+  final _newController = TextEditingController();
+  final _confirmController = TextEditingController();
+  bool _submitting = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _currentController.dispose();
+    _newController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final l10n = context.l10n;
+    final currentPassword = _currentController.text;
+    final newPassword = _newController.text;
+    final confirmPassword = _confirmController.text;
+
+    if (currentPassword.isEmpty) {
+      setState(() {
+        _error = l10n.validationPasswordRequiredForCredentialUpdate;
+      });
+      return;
+    }
+
+    if (newPassword.isEmpty) {
+      setState(() {
+        _error = l10n.authInitialPasswordRequired;
+      });
+      return;
+    }
+
+    if (newPassword != confirmPassword) {
+      setState(() {
+        _error = l10n.authPasswordsDoNotMatch;
+      });
+      return;
+    }
+
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+
+    try {
+      await widget.security.changePassword(currentPassword: currentPassword, newPassword: newPassword);
+      if (!mounted) {
+        return;
+      }
+
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.fieldPassword), behavior: SnackBarBehavior.floating));
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _submitting = false;
+        _error = l10n.errorOperationFailed(l10n.fieldPassword, error.toString());
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return AlertDialog(
+      title: Text('${l10n.actionChange}: ${l10n.fieldPassword}'),
+      content: SizedBox(
+        width: 360,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            StyledTextField(
+              controller: _currentController,
+              enabled: !_submitting,
+              obscureText: true,
+              label: l10n.fieldPassword,
+            ),
+            const SizedBox(height: 12),
+            StyledTextField(
+              controller: _newController,
+              enabled: !_submitting,
+              obscureText: true,
+              label: l10n.fieldNewPassword,
+            ),
+            const SizedBox(height: 12),
+            StyledTextField(
+              controller: _confirmController,
+              enabled: !_submitting,
+              obscureText: true,
+              label: l10n.authConfirmPassword,
+              onSubmitted: (_) {
+                if (!_submitting) {
+                  unawaited(_submit());
+                }
+              },
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(_error!, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colorScheme.error)),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: _submitting ? null : () => Navigator.of(context).pop(), child: Text(l10n.actionCancel)),
+        FilledButton(onPressed: _submitting ? null : _submit, child: Text(l10n.actionSave)),
+      ],
     );
   }
 }

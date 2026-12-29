@@ -1,3 +1,6 @@
+import 'package:backend_core/backend_core.dart' show BackendFeature;
+import 'package:yaabsa/backend/backend_model_adapters.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/util/l10n.dart';
 import 'package:yaabsa/components/common/screen_refresh_indicator.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,9 +8,9 @@ import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:yaabsa/api/library/request/library_filter.dart';
-import 'package:yaabsa/api/library/request/library_sort.dart';
-import 'package:yaabsa/api/library_items/series.dart';
+import 'package:backend_abs/api/library/request/library_filter.dart';
+import 'package:backend_abs/api/library/request/library_sort.dart';
+import 'package:backend_abs/api/library_items/series.dart';
 import 'package:yaabsa/components/app/item/editor/library_item_edit_overlay.dart';
 import 'package:yaabsa/components/app/library/library_grid_layout_builder.dart';
 import 'package:yaabsa/components/app/library/library_multi_select_host.dart';
@@ -50,19 +53,21 @@ class SeriesDetailView extends HookConsumerWidget {
     final selectedLibrary = ref.watch(selectedLibraryProvider);
     final currentUser = ref.watch(currentUserProvider).value;
     final serverReachable = ref.watch(serverStatusProvider).value ?? false;
+    final capabilities = ref.watch(effectiveCapabilitiesProvider);
     final managementPreferences = readServerManagementPreferences(ref, currentUser?.id);
     final renameSeriesEnabled = watchSettingDefinition(ref, AppSettingDefs.toolsRenameSeries, userId: currentUser?.id);
-    final canRenameSeries = renameSeriesEnabled && (currentUser?.permissions.update ?? false);
+    final canRenameSeries = renameSeriesEnabled && capabilities.canRenameSeries;
     if (selectedLibrary == null) {
       return Center(child: Text(context.l10n.errorNoLibrarySelected));
     }
 
-    if (selectedLibrary.mediaType != 'book') {
+    if (selectedLibrary.legacyMediaType != 'book') {
       return Center(child: Text(context.l10n.errorBookLibrariesOnly));
     }
 
     final api = ref.watch(absApiProvider);
-    if (api == null) {
+    final backend = ref.watch(activeBackendProvider);
+    if (api == null && backend == null) {
       return ConnectionIssueView.offline();
     }
 
@@ -86,7 +91,7 @@ class SeriesDetailView extends HookConsumerWidget {
       skipLoadingOnReload: true,
       data: (state) {
         final sortLabel = buildLibrarySortLabel(
-          libraryMediaType: selectedLibrary.mediaType,
+          libraryMediaType: selectedLibrary.legacyMediaType,
           activeFilter: seriesFilterQuery,
           activeSort: state.sort,
           activeDesc: state.desc,
@@ -101,7 +106,7 @@ class SeriesDetailView extends HookConsumerWidget {
             context: context,
             showDragHandle: true,
             builder: (context) => LibrarySortSheet(
-              libraryMediaType: selectedLibrary.mediaType,
+              libraryMediaType: selectedLibrary.legacyMediaType,
               activeFilter: seriesFilterQuery,
               activeSort: state.sort,
               activeSortDesc: state.desc,
@@ -126,12 +131,13 @@ class SeriesDetailView extends HookConsumerWidget {
           }
         }
 
-        final canManageBooks = selectedLibrary.mediaType == 'book';
-        final hasUpdatePermission = currentUser?.permissions.update ?? false;
-        final hasDeletePermission = currentUser?.permissions.delete ?? false;
-        final canEditItems = hasUpdatePermission && managementPreferences.editItemsEnabled;
+        final canManageBooks = selectedLibrary.legacyMediaType == 'book';
+        final canEditItems = capabilities.canEditMetadata && managementPreferences.editItemsEnabled;
         final canQuickMatchItems =
-            canManageBooks && canEditItems && managementPreferences.allowMatchesQuickMatchesEnabled;
+            canManageBooks &&
+            canEditItems &&
+            capabilities.featureGate(BackendFeature.metadataMatch).isAllowed &&
+            managementPreferences.allowMatchesQuickMatchesEnabled;
 
         final editableItemIds = state.items
             .where((item) => item.collapsedSeries == null)
@@ -149,10 +155,14 @@ class SeriesDetailView extends HookConsumerWidget {
           libraryId: libraryId,
           visibleItems: state.items,
           enableShiftRange: true,
-          canAddToPlaylist: canManageBooks && currentUser != null,
-          canAddToCollection: canManageBooks && hasUpdatePermission && managementPreferences.collectionsEnabled,
+          canAddToPlaylist: canManageBooks && capabilities.canShowPlaylists && currentUser != null,
+          canAddToCollection:
+              canManageBooks &&
+              capabilities.canShowCollections &&
+              capabilities.canEditMetadata &&
+              managementPreferences.collectionsEnabled,
           canQuickMatchItems: canQuickMatchItems,
-          canDeleteItems: canManageBooks && hasDeletePermission && managementPreferences.deleteItemsEnabled,
+          canDeleteItems: canManageBooks && capabilities.canDeleteItems && managementPreferences.deleteItemsEnabled,
           currentUserId: currentUser?.id,
           onAfterDelete: () => ref.read(seriesBooksProvider(booksArgs).notifier).refresh(),
           builder: (context, selection) {
@@ -220,7 +230,12 @@ class SeriesDetailView extends HookConsumerWidget {
                                       child: AlignedGridView.count(
                                         controller: scrollController,
                                         physics: const AlwaysScrollableScrollPhysics(),
-                                        padding: EdgeInsets.fromLTRB(horizontalPadding, 0, horizontalPadding, 16),
+                                        padding: EdgeInsets.fromLTRB(
+                                          horizontalPadding,
+                                          0,
+                                          horizontalPadding,
+                                          16 + MediaQuery.paddingOf(context).bottom,
+                                        ),
                                         crossAxisCount: gridLayout.crossAxisCount,
                                         mainAxisSpacing: appGridSpacing,
                                         crossAxisSpacing: appGridSpacing,

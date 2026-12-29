@@ -14,6 +14,7 @@ class SettingsPageScaffold extends StatelessWidget {
     this.showEmbeddedTitle = true,
     this.showEmbeddedBackButton = false,
     this.embeddedBackFallbackRoute,
+    this.actions = const <Widget>[],
   });
 
   final String title;
@@ -24,6 +25,7 @@ class SettingsPageScaffold extends StatelessWidget {
   final bool showEmbeddedTitle;
   final bool showEmbeddedBackButton;
   final String? embeddedBackFallbackRoute;
+  final List<Widget> actions;
 
   void _handleEmbeddedBack(BuildContext context, SettingsPaneScope? paneScope) {
     if (paneScope?.onNavigateBack != null) {
@@ -80,6 +82,7 @@ class SettingsPageScaffold extends StatelessWidget {
             Expanded(
               child: Text(title, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600)),
             ),
+            ...actions,
           ],
         ),
       ],
@@ -168,6 +171,7 @@ class SettingsPageScaffold extends StatelessWidget {
                           style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
                         ),
                       ),
+                      ...actions,
                     ],
                   ),
                 ],
@@ -189,7 +193,7 @@ class SettingsPageScaffold extends StatelessWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(title: Text(title), actions: actions),
       body: SafeArea(top: false, child: content),
     );
   }

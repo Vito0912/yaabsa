@@ -145,8 +145,8 @@ void main() {
         final sortSurface = find.descendant(of: sortField, matching: find.byType(Material)).first;
 
         expect(tester.takeException(), isNull, reason: '$width wide at ${textScale}x text');
-        expect(_findFieldText('In Progress'), findsOneWidget);
-        expect(_findFieldText('Oldest'), findsOneWidget);
+        expect(_findFieldText('In progress'), findsOneWidget);
+        expect(_findFieldText('Oldest first'), findsOneWidget);
         expect(find.textContaining('Filter:'), findsNothing);
         expect(find.textContaining('Sort:'), findsNothing);
 
@@ -206,7 +206,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(selectedFilter, PodcastEpisodeProgressFilter.incomplete);
 
-    await tester.tap(_findFieldText('Newest').first);
+    await tester.tap(_findFieldText('Newest first').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Title A-Z').last);
     await tester.pumpAndSettle();

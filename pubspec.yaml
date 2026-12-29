@@ -8,7 +8,25 @@ version: 1.20.0+180
 environment:
   sdk: ^3.14.0
 
+workspace:
+  - packages/backend_core
+  - packages/backend_http
+  - packages/backend_abs
+  - packages/backend_audiosilo
+  - packages/backend_storyteller
+
 dependencies:
+  backend_core:
+    path: ./packages/backend_core
+  backend_http:
+    path: ./packages/backend_http
+  backend_abs:
+    path: ./packages/backend_abs
+  backend_audiosilo:
+    path: ./packages/backend_audiosilo
+  backend_storyteller:
+    path: ./packages/backend_storyteller
+
   flutter:
     sdk: flutter
   flutter_localizations:
@@ -151,6 +169,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/backends/
     - assets/browse_icons/
     - CHANGELOG.md
     - assets/logo_blue_fill.png

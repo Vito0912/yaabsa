@@ -25,13 +25,14 @@ void main() {
       ),
     );
 
-    expect(find.byTooltip('Connect to a cast device'), findsOneWidget);
-    expect(find.byTooltip('Manage cast device'), findsOneWidget);
+    expect(find.byTooltip('Cast devices'), findsNWidgets(2));
+    expect(find.byIcon(Icons.cast), findsOneWidget);
+    expect(find.byIcon(Icons.cast_connected), findsNWidgets(2));
     expect(find.text('The Distant Shore'), findsOneWidget);
     expect(find.text('Living Room Speaker'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Connect to a cast device'));
-    await tester.tap(find.byTooltip('Manage cast device'));
+    await tester.tap(find.byIcon(Icons.cast));
+    await tester.tap(find.byIcon(Icons.cast_connected).first);
     await tester.tap(find.text('Living Room Speaker'));
 
     expect(connectCount, 1);

@@ -1,3 +1,5 @@
+import 'package:backend_core/backend_core.dart' as core show MediaItem, PodcastEpisodeItem;
+import 'package:backend_core/backend_core.dart' show BackendPlayQueueService, CoverAsset, PlayMethod, PlayQueueEntry;
 import 'package:yaabsa/util/browse/audio_browse_policy.dart';
 import 'package:yaabsa/models/playback_feature.dart';
 // ignore_for_file: unused_element_parameter
@@ -10,30 +12,34 @@ import 'dart:math' as math;
 import 'package:audio_service/audio_service.dart';
 import 'package:yaabsa/util/android_cover_cache.dart';
 import 'package:yaabsa/util/library_icons.dart';
+import 'package:yaabsa/components/common/library_item_api_cover_widget.dart';
 import 'package:yaabsa/util/local_cover_path.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:background_downloader/background_downloader.dart' show TaskRecord, TaskStatus;
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb, visibleForTesting;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb, listEquals, visibleForTesting;
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter/services.dart' show MethodChannel, PlatformException;
 import 'package:yaabsa/util/cast/cast_backend.dart';
 import 'package:yaabsa/util/cast/cast_service.dart';
 import 'package:yaabsa/util/cast/cast_track_resolver.dart';
-import 'package:yaabsa/api/library/filter_data/library_filter_data.dart';
-import 'package:yaabsa/api/library/library.dart';
-import 'package:yaabsa/api/library/personalized_library.dart';
-import 'package:yaabsa/api/library/request/library_filter.dart';
-import 'package:yaabsa/api/library/request/library_items_request.dart';
-import 'package:yaabsa/api/library/search_library.dart';
-import 'package:yaabsa/api/library_items/episode.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/library_items/series.dart';
-import 'package:yaabsa/api/routes/abs_api.dart';
-import 'package:yaabsa/api/me/user.dart';
-import 'package:yaabsa/api/list/collection.dart';
-import 'package:yaabsa/api/list/playlist.dart';
-import 'package:yaabsa/api/list/response/library_list_page.dart';
+import 'package:backend_abs/api/library/filter_data/library_filter_data.dart';
+import 'package:backend_abs/api/library/library.dart';
+import 'package:backend_abs/api/library/library_settings.dart';
+import 'package:backend_abs/api/library/personalized_library.dart';
+import 'package:backend_abs/api/library/request/library_filter.dart';
+import 'package:backend_abs/api/library/request/library_items_request.dart';
+import 'package:backend_abs/api/library/search_library.dart';
+import 'package:backend_abs/api/library_items/episode.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/series.dart';
+import 'package:backend_abs/api/routes/abs_api.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
+import 'package:backend_abs/api/me/user.dart';
+import 'package:backend_abs/api/list/collection.dart';
+import 'package:backend_abs/api/list/playlist.dart';
+import 'package:backend_abs/api/list/response/library_list_page.dart';
 import 'package:yaabsa/database/app_database.dart';
 import 'package:yaabsa/database/settings_manager.dart';
 import 'package:yaabsa/models/internal_download.dart';
@@ -41,6 +47,7 @@ import 'package:yaabsa/provider/common/library_provider.dart';
 import 'package:yaabsa/provider/common/library_item_provider.dart';
 import 'package:yaabsa/provider/common/library_item_events.dart';
 import 'package:yaabsa/models/internal_media.dart';
+import 'package:yaabsa/util/audio_handler/playback_request_headers.dart';
 import 'package:yaabsa/models/epub_narration_clip.dart';
 import 'package:yaabsa/util/reader/reader_speech_engine.dart';
 import 'package:yaabsa/util/reader/reader_speech_playback.dart';
@@ -87,6 +94,7 @@ part 'bg_audio_handler_runtime.dart';
 part 'bg_audio_handler_resume.dart';
 part 'bg_audio_handler_sleep_timer.dart';
 part 'bg_audio_handler_queue.dart';
+part 'bg_audio_handler_server_queue.dart';
 part 'bg_audio_handler_preferences.dart';
 part 'bg_audio_handler_keep_alive.dart';
 part 'bg_audio_handler_audio_session.dart';
@@ -273,6 +281,15 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   PlayableRef? _restoredQueueAnchor;
   bool _skipQueueIntentPersistence = false;
   Timer? _queueIntentPersistenceTimer;
+  String? _queueOwnerId;
+  Future<void> _queueAccountTransition = Future<void>.value();
+
+  String? _directQueuePlaybackEntryId;
+  List<_ServerQueueChange>? _serverQueueChanges;
+  Timer? _serverQueueSyncTimer;
+  bool _serverQueueSyncRunning = false;
+  late final AppLifecycleListener _serverQueueLifecycle;
+  late final ProviderSubscription<BackendPlayQueueService?> _serverQueueServiceSubscription;
   DateTime? _pausedAt;
   String? _pausedItemId;
   String? _pausedEpisodeId;
@@ -474,11 +491,10 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     );
   }
 
-  Stream<PlayerState> get playerControlStateStream {
-    return _playerControlStateSubject.stream.distinct(
-      (previous, next) => previous.playing == next.playing && previous.processingState == next.processingState,
-    );
-  }
+  late final Stream<PlayerState> _playerControlStateStream = _playerControlStateSubject.stream.distinct(
+    (previous, next) => previous.playing == next.playing && previous.processingState == next.processingState,
+  );
+  Stream<PlayerState> get playerControlStateStream => _playerControlStateStream;
 
   PlayerState get playerControlState => _playerControlStateSubject.value;
   bool supportsFeature(PlaybackFeature feature) => casting.features.value.contains(feature);
@@ -487,7 +503,8 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     return casting.features.map((available) => available.contains(feature)).distinct();
   }
 
-  Stream<bool> get castControlActiveStream => _castControlActiveSubject.stream.distinct();
+  late final Stream<bool> _castControlActiveStream = _castControlActiveSubject.stream.distinct();
+  Stream<bool> get castControlActiveStream => _castControlActiveStream;
   bool get isCastControlActive => _castControlActiveSubject.value;
 
   bool get _supportsCastPlatform => CastService.isSupportedPlatform;
@@ -563,15 +580,30 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     _manualQueueSessionPending = false;
     _restoredQueueSource = null;
     _restoredQueueAnchor = null;
-    queueList = [];
+    _directQueuePlaybackEntryId = null;
+    if (_hasServerQueue) {
+      final upcoming = queueList.where((entry) => !entry.autoQueued);
+      final target = PlayerQueueEntry(
+        id: 'q_${_queueEntryCounter++}',
+        item: item,
+        displayInfo: displayInfo,
+        autoQueued: true,
+      );
+      _directQueuePlaybackEntryId = target.id;
+      queueList = [target, ...upcoming];
+    } else {
+      queueList = [];
+      _enqueueItem(item, displayInfo: displayInfo);
+    }
     _originalQueueList.clear();
-    _enqueueItem(item, displayInfo: displayInfo);
     _forceQueueSwitchOnNextPlay = true;
     _emitQueueState();
     _persistQueueIntentSoon();
   }
 
   void clearQueue() {
+    final before = _serverQueueItemIds();
+
     _clearAutoQueueState();
     _activeMusicLibraryId = null;
     _activeMusicLibraryFilter = null;
@@ -580,9 +612,11 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     _restoredQueueSource = null;
     _restoredQueueAnchor = null;
     queueList.clear();
+    _directQueuePlaybackEntryId = null;
     _originalQueueList.clear();
     _forceQueueSwitchOnNextPlay = false;
     _emitQueueState();
+    _recordServerQueueChange(before);
     _persistQueueIntentSoon();
   }
 
@@ -603,6 +637,8 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     bool allowCurrent = false,
     bool markAsManual = true,
   }) {
+    final before = _serverQueueItemIds();
+
     if (markAsManual) {
       final generatedMatch = queueList
           .where(
@@ -623,7 +659,12 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
       }
     }
 
-    final didAdd = _enqueueItem(item, displayInfo: displayInfo, allowCurrent: allowCurrent);
+    final didAdd = _enqueueItem(
+      item,
+      displayInfo: displayInfo,
+      allowCurrent: allowCurrent,
+      autoQueued: !markAsManual && _hasServerQueue,
+    );
     final hasMatchingManualEntry = queueList.any(
       (entry) =>
           !entry.autoQueued &&
@@ -641,6 +682,7 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     }
 
     _emitQueueState();
+    _recordServerQueueChange(before);
     _persistQueueIntentSoon();
   }
 
@@ -673,6 +715,7 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   }
 
   void removeFromQueueByItemId(String itemId, {String? episodeId}) {
+    final before = _serverQueueItemIds();
     for (final entry in queueList) {
       final matches = episodeId == null
           ? entry.item.itemId == itemId
@@ -692,6 +735,7 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
 
     _removeFromQueueByItemIdInternal(itemId, episodeId: episodeId);
     _clearManualQueueSessionPendingIfNeeded();
+    _recordServerQueueChange(before);
     _persistQueueIntentSoon();
   }
 
@@ -700,6 +744,7 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   }
 
   void removeQueueEntry(String queueEntryId) {
+    final before = _serverQueueItemIds();
     final removedEntry = queueList.where((entry) => entry.id == queueEntryId).firstOrNull;
     final nextQueue = queueList.where((entry) => entry.id != queueEntryId).toList();
 
@@ -718,10 +763,12 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
 
     _clearManualQueueSessionPendingIfNeeded();
     _emitQueueState();
+    _recordServerQueueChange(before);
     _persistQueueIntentSoon();
   }
 
   void reorderQueue(int oldIndex, int newIndex) {
+    final before = _serverQueueItemIds();
     final movedEntry = oldIndex >= 0 && oldIndex < queueList.length ? queueList[oldIndex] : null;
     final didReorder = _reorderQueueInternal(oldIndex, newIndex);
 
@@ -729,6 +776,7 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
       _manualQueueSessionPending = true;
     }
 
+    _recordServerQueueChange(before);
     _persistQueueIntentSoon();
   }
 
@@ -767,6 +815,8 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     disableAutoQueueForCurrentSession();
   }
 
+  void refreshServerQueue() => _scheduleServerQueueSync();
+
   Future<void> loadMoreAutoQueue() {
     return _loadMoreAutoQueue();
   }
@@ -779,13 +829,13 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   }
 
   Future<void> _persistQueueIntent() async {
-    if (isReaderNarration) {
+    if (isReaderNarration && !_hasServerQueue) {
       return;
     }
 
-    final userId = _ref.read(currentUserProvider).value?.id;
+    final userId = _queueOwnerId;
 
-    if (userId == null || userId.isEmpty || _isDisposing || _skipQueueIntentPersistence) {
+    if (userId == null || _skipQueueIntentPersistence) {
       return;
     }
 
@@ -802,11 +852,12 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
           ),
         )
         .toList(growable: false);
-    final anchor = _currentMediaItem == null
+    final anchorMedia = isReaderNarration ? null : _currentMediaItem;
+    final anchor = anchorMedia == null
         ? sourceState == null
               ? null
               : _playableRefFromKey(sourceState.currentItemReferenceKey)
-        : PlayableRef(itemId: _currentMediaItem!.itemId, episodeId: _currentMediaItem!.episodeId);
+        : PlayableRef(itemId: anchorMedia.itemId, episodeId: anchorMedia.episodeId);
 
     final snapshot = QueueIntentSnapshot(
       manualEntries: manualEntries,
@@ -819,10 +870,14 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
       sourceRevision: null,
     );
 
+    final json = snapshot.toJson();
+    final pendingServerChanges = _serverQueueChanges;
+    if (pendingServerChanges != null) {
+      json[_serverQueueChangesKey] = pendingServerChanges.map((change) => change.toJson()).toList();
+    }
+
     try {
-      await _ref
-          .read(appDatabaseProvider)
-          .setUserSetting(userId, SettingKeys.queueIntent, jsonEncode(snapshot.toJson()));
+      await _ref.read(appDatabaseProvider).setUserSetting(userId, SettingKeys.queueIntent, jsonEncode(json));
     } catch (e, s) {
       logger('Failed to persist queue intent: $e\n$s', tag: 'AudioHandler', level: InfoLevel.warning);
     }
@@ -835,7 +890,7 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
 
     final raw = (await _ref.read(appDatabaseProvider).getUserSetting(userId, SettingKeys.queueIntent))?.value;
 
-    if (raw == null || raw.trim().isEmpty) {
+    if (_isDisposing || _observedActiveUserId != userId || raw == null || raw.trim().isEmpty) {
       return;
     }
 
@@ -846,7 +901,12 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
         return;
       }
 
-      final snapshot = QueueIntentSnapshot.fromJson(Map<String, dynamic>.from(decoded));
+      final json = Map<String, dynamic>.from(decoded);
+      final snapshot = QueueIntentSnapshot.fromJson(json);
+      final changes = json[_serverQueueChangesKey];
+      if (changes is List) {
+        _serverQueueChanges = changes.whereType<Map<String, dynamic>>().map(_ServerQueueChange.fromJson).toList();
+      }
 
       _autoQueueSuppressedReferences
         ..clear()
@@ -860,6 +920,7 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
         _enqueueItem(
           QueueItem(itemId: entry.ref.itemId, episodeId: entry.ref.episodeId),
           displayInfo: QueueDisplayInfo(title: entry.title, subtitle: entry.subtitle, author: entry.author),
+          allowCurrent: true,
         );
       }
 
@@ -913,6 +974,7 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   }
 
   void toggleMix() {
+    final before = _serverQueueItemIds();
     final manager = _ref.read(settingsManagerProvider.notifier);
     final currentMix = manager.getGlobalSetting<bool>(SettingKeys.mixQueue, defaultValue: false);
     final nextMix = !currentMix;
@@ -934,6 +996,7 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     }
 
     _emitQueueState();
+    _recordServerQueueChange(before);
     _persistQueueIntentSoon();
   }
 
@@ -1254,6 +1317,48 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     return _useDownloadedAudio(itemId, userId);
   }
 
+  Future<void> playMediaItemFromLink(core.MediaItem item, {core.PodcastEpisodeItem? episode}) async {
+    final backend = _ref.read(activeBackendProvider);
+    if (backend == null) {
+      return;
+    }
+    if (isReaderNarration) {
+      await stop();
+    }
+
+    if (!identical(backend, _ref.read(activeBackendProvider))) {
+      return;
+    }
+    _activeMusicLibraryId = null;
+    final target = QueueItem(itemId: item.id, episodeId: episode?.id);
+    final episodeTitle = episode?.title.trim();
+    final display = QueueDisplayInfo(
+      title: episodeTitle == null || episodeTitle.isEmpty ? item.title : episodeTitle,
+      subtitle: episode == null ? item.subtitle : episode.subtitle ?? item.title,
+      author: item.creatorDisplay,
+    );
+    setQueue(target, displayInfo: display);
+    await play();
+
+    if (!identical(backend, _ref.read(activeBackendProvider)) ||
+        episode != null ||
+        _currentMediaItem?.itemId != item.id ||
+        _currentMediaItem?.episodeId != null) {
+      return;
+    }
+    if (_startMusicQueueIfEnabled(libraryId: item.libraryId, itemId: item.id)) {
+      return;
+    }
+    final seriesId = item.primarySeries?.id;
+    if (!_isAutoQueueEnabled || !_isSeriesFallbackAutoQueueEnabled || seriesId == null || seriesId.isEmpty) {
+      return;
+    }
+    final context = await _seriesContextForIds(libraryId: item.libraryId, seriesId: seriesId, itemId: item.id);
+    if (context != null && _currentMediaItem?.itemId == item.id) {
+      unawaited(_startAutoQueue(context, target));
+    }
+  }
+
   Future<void> playLibraryItem(
     LibraryItem item, {
     AutoQueueStart? autoQueueStart,
@@ -1425,10 +1530,16 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
             rightItemId: _currentMediaItem!.itemId,
             rightEpisodeId: _currentMediaItem!.episodeId,
           )) {
-        final removed = queueList.removeAt(0);
-
-        _originalQueueList.removeWhere((e) => e.id == removed.id);
-        _emitQueueState();
+        final entry = queueList.first;
+        if (_hasServerQueue && _isServerQueueEntry(entry)) {
+          _markManualQueueItemPlayed(entry);
+          removeQueueEntry(entry.id);
+        } else {
+          queueList = queueList.skip(1).toList();
+          _originalQueueList.removeWhere((queued) => queued.id == entry.id);
+          _emitQueueState();
+        }
+        _completeDirectQueuePlayback(entry);
         _maybePrefetchAutoQueue();
       }
 
@@ -1446,11 +1557,15 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
       return Future.value();
     }
 
-    PlayerQueueEntry? nextEntry = queueList.isNotEmpty ? queueList.removeAt(0) : null;
+    final nextEntry = queueList.firstOrNull;
+    final keepUntilLoaded = nextEntry != null && _hasServerQueue && _isServerQueueEntry(nextEntry);
     final isPendingManualEntry = nextEntry != null && !nextEntry.autoQueued && _manualQueueSessionPending;
 
     if (nextEntry != null) {
-      _originalQueueList.removeWhere((e) => e.id == nextEntry.id);
+      if (!keepUntilLoaded) {
+        queueList = queueList.skip(1).toList();
+        _originalQueueList.removeWhere((entry) => entry.id == nextEntry.id);
+      }
       _forceQueueSwitchOnNextPlay = false;
       _emitQueueState();
 
@@ -1495,6 +1610,7 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
       return Future.value();
     }
 
+    final queueOwner = _queueOwnerId;
     _setQueueTransitionTargetItem(nextItem);
     _setQueueTransitionLoading(true);
     _clearSmartRewindPauseMarker();
@@ -1547,12 +1663,16 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
         tag: 'AudioHandler',
         level: InfoLevel.debug,
       );
+      if (nextEntry != null && _queueOwnerId == queueOwner && _observedActiveUserId == queueOwner) {
+        _markManualQueueItemPlayed(nextEntry);
+        if (keepUntilLoaded) {
+          removeQueueEntry(nextEntry.id);
+        }
+        _completeDirectQueuePlayback(nextEntry);
+      }
+
       _setQueueTransitionLoading(false);
       await _syncedPlay(restoreProgress: !ignoreProgress);
-
-      if (nextEntry != null) {
-        _markManualQueueItemPlayed(nextEntry);
-      }
 
       if (nextEntry == null) {
         unawaited(_setupAutoQueueOnResume(itemId: nextItem.itemId, episodeId: nextItem.episodeId));
@@ -1660,11 +1780,16 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
       _activeMusicLibraryId = null;
       _autoQueueSuppressedReferences.clear();
       _autoQueueDisabledForCurrentSession = false;
-      _manualQueueSessionPending = false;
       _restoredQueueSource = null;
       _restoredQueueAnchor = null;
-      queueList.clear();
+      if (_hasServerQueue && !_skipQueueIntentPersistence) {
+        queueList = queueList.where((entry) => !entry.autoQueued).toList();
+      } else {
+        queueList.clear();
+      }
+      _directQueuePlaybackEntryId = null;
       _originalQueueList.clear();
+      _manualQueueSessionPending = queueList.isNotEmpty;
       _forceQueueSwitchOnNextPlay = false;
       _emitQueueState();
       _persistQueueIntentSoon();
@@ -2150,22 +2275,8 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
         if (newTrackIndex != _currentTrackIndex) {
           _currentTrackIndex = newTrackIndex;
           await _player.seek(relativeTrackPosition, index: _currentTrackIndex);
-
-          if (!kIsWeb && Platform.isLinux) {
-            unawaited(
-              _player.playerStateStream
-                  .firstWhere((state) => state.processingState == ProcessingState.ready)
-                  .then((_) async {
-                    if (identical(_currentMediaItem, seekMedia) &&
-                        seekRequestGeneration == _sleepTimerSeekRequestGeneration) {
-                      await _player.seek(relativeTrackPosition, index: _currentTrackIndex);
-                    }
-                  })
-                  .catchError((Object _) {}),
-            );
-          }
         } else {
-          await _player.seek(relativeTrackPosition, index: _currentTrackIndex);
+          await _player.seek(relativeTrackPosition);
         }
       } catch (error) {
         logger('Player seek to $boundedPosition failed: $error', tag: 'AudioHandler', level: InfoLevel.warning);
@@ -2247,27 +2358,13 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
       return;
     }
 
-    late MediaItem nextMediaItem;
-    final artHeaders = _artRequestHeadersInternal;
-
+    var nextMediaItem = currentItem.toMediaItem(artHeaders: _artRequestHeadersInternal);
     if (_chapterNotificationEnabled) {
       final searchPos = customPosition ?? position;
       final chapter = currentItem.getChapterForDuration(searchPos);
+      final title = chapter?.title ?? currentItem.title;
 
-      nextMediaItem = MediaItem(
-        id: currentItem.id,
-        album: currentItem.toMediaItem().album,
-        title: chapter?.title ?? currentItem.title,
-        displayTitle: chapter?.title ?? currentItem.title,
-        artist: currentItem.author,
-        displaySubtitle: currentItem.subtitle,
-        duration: _chapterNotificationDuration,
-        isLive: false,
-        artUri: notificationArtworkUri(currentItem.cover),
-        artHeaders: artHeaders.isEmpty ? null : artHeaders,
-      );
-    } else {
-      nextMediaItem = currentItem.toMediaItem(artHeaders: artHeaders);
+      nextMediaItem = nextMediaItem.copyWith(title: title, displayTitle: title, duration: _chapterNotificationDuration);
     }
 
     if (_androidAutoIsAutomotiveSystemCache == true) {
@@ -2328,20 +2425,29 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
             return;
           }
 
-          if (activeUserId == null || activeUserId.isEmpty) {
-            _observedActiveUserId = null;
-            unawaited(_androidAutoHandleSignedOutIfAutomotive());
+          final userId = activeUserId == null || activeUserId.isEmpty ? null : activeUserId;
+          final stopPlayback = _hasObservedActiveUserId && _observedActiveUserId != userId;
+          _hasObservedActiveUserId = _hasObservedActiveUserId || userId != null;
+          _observedActiveUserId = userId;
 
-            return;
-          }
+          _queueAccountTransition = _queueAccountTransition.then((_) async {
+            if (_isDisposing || _observedActiveUserId != userId) {
+              return;
+            }
 
-          final isInitialUser = !_hasObservedActiveUserId;
-
-          _hasObservedActiveUserId = true;
-          _observedActiveUserId = activeUserId;
-
-          unawaited(_handleActiveUserIdEmission(activeUserId, stopPlayback: !isInitialUser));
+            try {
+              await _handleActiveUserIdEmission(userId, stopPlayback: stopPlayback);
+            } catch (error, stack) {
+              logger('Failed to restore playback state: $error\n$stack', tag: 'AudioHandler', level: InfoLevel.warning);
+            }
+          });
         });
+
+    _serverQueueServiceSubscription = _ref.listen(
+      activeBackendProvider.select((backend) => backend?.playQueue),
+      (_, _) => _scheduleServerQueueSync(),
+    );
+    _serverQueueLifecycle = AppLifecycleListener(onResume: refreshServerQueue);
 
     _androidAutoApiSubscription = _ref.listen<ABSApi?>(absApiProvider, (previous, next) {
       if (_isDisposing || identical(previous, next)) {
@@ -2358,6 +2464,7 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
         return;
       }
 
+      _scheduleServerQueueSync();
       unawaited(_androidAutoHandleServerReachabilityChanged(this));
     });
 
@@ -2916,6 +3023,14 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
 
   Map<String, String> get currentRequestHeaders => _currentRequestHeadersInternal;
 
+  Map<String, String> get currentArtworkRequestHeaders {
+    if (_currentMediaItem != null) {
+      return _artRequestHeadersInternal;
+    }
+
+    return _artRequestHeadersFor(lastPlayedMiniPlayerSnapshot?.coverAsset);
+  }
+
   Future<void> _updatePlaybackState() async {
     final lockMediaNotification = _ref
         .read(settingsManagerProvider.notifier)
@@ -3187,6 +3302,12 @@ class BGAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
 
   Future<void> dispose() async {
     _isDisposing = true;
+    _serverQueueLifecycle.dispose();
+    _serverQueueServiceSubscription.close();
+    _serverQueueSyncTimer?.cancel();
+    _queueIntentPersistenceTimer?.cancel();
+    await _queueAccountTransition;
+    await _persistQueueIntent();
     await _disposePlaybackKeepAlive();
 
     await _disposeReaderSpeech();

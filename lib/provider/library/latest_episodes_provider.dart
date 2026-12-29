@@ -1,5 +1,5 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:yaabsa/api/library_items/episode.dart';
+import 'package:backend_abs/api/library_items/episode.dart';
 import 'package:yaabsa/provider/common/library_item_events.dart';
 import 'package:yaabsa/provider/core/user_providers.dart';
 

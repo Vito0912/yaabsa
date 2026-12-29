@@ -27,10 +27,6 @@ class DeclarativeSettingsPage extends ConsumerWidget {
       );
     }
 
-    if (page.isCustomPage) {
-      return page.customPageBuilder!(context, focusEntryId: focusEntryId);
-    }
-
     return SettingsContextScope(
       builder: (context, ref, settingsContext) {
         final pageAvailability = registry.resolvePageAvailability(page, settingsContext);
@@ -59,6 +55,10 @@ class DeclarativeSettingsPage extends ConsumerWidget {
             embeddedBackFallbackRoute: parentRoute,
             children: const <Widget>[],
           );
+        }
+
+        if (page.isCustomPage) {
+          return page.customPageBuilder!(context, focusEntryId: focusEntryId);
         }
 
         final visibleSections = <Widget>[];

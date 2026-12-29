@@ -5,6 +5,46 @@ extension _ReaderCoreHelpers on _ReaderState {
     final requestToken = ++_progressRefreshToken;
     final itemId = widget.itemId;
     final userId = _api?.user?.id;
+    final backendEbooks = _api == null ? ref.read(activeBackendProvider)?.ebooks : null;
+
+    if (backendEbooks != null) {
+      EbookAsset? resolvedAsset;
+      String? remoteLocation;
+      int? remoteVersion;
+
+      try {
+        resolvedAsset = await backendEbooks.resolveEbookAsset(itemId);
+      } catch (e, s) {
+        logger('Failed to resolve backend ebook asset for $itemId: $e\n$s', tag: 'Reader', level: InfoLevel.warning);
+      }
+
+      try {
+        final readingProgress = await backendEbooks.fetchReadingProgress(itemId);
+        if (readingProgress != null) {
+          remoteVersion = readingProgress.version;
+          if (readingProgress.location.trim().isNotEmpty) {
+            remoteLocation = readingProgress.location;
+          }
+        }
+      } catch (e, s) {
+        logger('Failed to fetch backend reading progress for $itemId: $e\n$s', tag: 'Reader', level: InfoLevel.warning);
+      }
+
+      if (!mounted || requestToken != _progressRefreshToken) {
+        return;
+      }
+
+      _readerSetState(() {
+        _resolvedEbookAsset = resolvedAsset ?? _resolvedEbookAsset;
+        _resolvedEbookProgressVersion = remoteVersion ?? _resolvedEbookProgressVersion;
+        if (remoteLocation != null) {
+          _resolvedEbookLocation = remoteLocation;
+        }
+        _loadingEbookAsset = false;
+      });
+      return;
+    }
+
     final pendingLocation = userId == null ? null : await audioHandler.pendingEpubLocation(userId, itemId);
 
     if (!mounted || requestToken != _progressRefreshToken) {
@@ -36,6 +76,13 @@ extension _ReaderCoreHelpers on _ReaderState {
   }
 
   String _ebookUrl(User user) {
+    if (_api == null) {
+      final assetUrl = _resolvedEbookAsset?.downloadUri;
+      if (assetUrl != null && assetUrl.isNotEmpty) {
+        return assetUrl;
+      }
+    }
+
     return '${user.server!.url}/api/items/${widget.itemId}/ebook';
   }
 
@@ -46,9 +93,11 @@ extension _ReaderCoreHelpers on _ReaderState {
   _ReaderRenderMode _resolveReaderMode(LibraryItem item) {
     final bookMedia = item.media?.bookMedia;
     final candidates = <String?>[
+      if (_api == null) _resolvedEbookAsset?.format,
       bookMedia?.ebookFile?.ebookFormat,
       bookMedia?.ebookFormat,
       bookMedia?.ebookFile?.metadata.ext,
+      if (_api != null) _resolvedEbookAsset?.format,
     ];
 
     for (final candidate in candidates) {
@@ -129,41 +178,6 @@ extension _ReaderCoreHelpers on _ReaderState {
     final alpha = (opacity.clamp(0.0, 1.0) * 255).round();
 
     return color.withAlpha(alpha);
-  }
-
-  Map<String, dynamic> _annotationToCompactJson(InternalAnnotation annotation) {
-    final compact = Map<String, dynamic>.from(annotation.toJson());
-
-    compact.removeWhere((key, value) {
-      if (value == null) {
-        return true;
-      }
-
-      return key == 'text' && value is String && value.trim().isEmpty;
-    });
-
-    return compact;
-  }
-
-  Future<List<Bookmark>> _fetchLatestBookmarks() async {
-    final ABSApi? api = ref.read(absApiProvider);
-
-    if (api == null) {
-      throw Exception('API not available');
-    }
-
-    if (!serverSupportsMediaProgressAndBookmarkRoutes(ref.read(serverVersionProvider))) {
-      final userResponse = await api.getMeApi().getUser();
-
-      return userResponse.data?.bookmarks
-              ?.where((bookmark) => bookmark.libraryItemId == widget.itemId)
-              .toList(growable: false) ??
-          const <Bookmark>[];
-    }
-
-    final bookmarksResponse = await api.getMeApi().getBookmarksForLibraryItem(widget.itemId);
-
-    return bookmarksResponse.data?.bookmarks ?? const <Bookmark>[];
   }
 
   void _scheduleAutoAnnotationSync({required bool isEpubMode}) {

@@ -3,6 +3,9 @@ part of 'collection_provider.dart';
 mixin _CollectionMembershipMutations on _$CollectionsNotifier {
   int get membershipRevision;
 
+  BackendCollectionManagementService? _collectionManagementOrNull();
+  Future<Collection> _toLegacyCollectionWithItems(MediaCollection collection);
+
   void applyServerUpdate(Collection item);
 
   Future<void> refresh({
@@ -36,7 +39,9 @@ mixin _CollectionMembershipMutations on _$CollectionsNotifier {
 
     final hasRemovals = changes.containsValue(false);
     final api = ref.read(absApiProvider);
-    if (api == null) {
+    final management = api == null ? _collectionManagementOrNull() : null;
+    final collectionsService = api == null ? ref.read(activeBackendProvider)?.collections : null;
+    if (api == null && (management == null || collectionsService == null)) {
       throw Exception('API not available.');
     }
 
@@ -49,10 +54,17 @@ mixin _CollectionMembershipMutations on _$CollectionsNotifier {
       if (hasRemovals) {
         final validationRevision = membershipRevision;
         for (final id in changes.keys) {
-          final current = (await api.getListApi().getCollection(
-            id,
-            extra: const {'noCache': true, 'skipCacheOnError': true},
-          )).data;
+          final Collection? current;
+          if (api != null) {
+            current = (await api.getListApi().getCollection(
+              id,
+              extra: const {'noCache': true, 'skipCacheOnError': true},
+            )).data;
+          } else {
+            final fetched = await collectionsService!.getCollection(id, forceRefresh: true);
+            current = fetched == null ? null : await _toLegacyCollectionWithItems(fetched);
+          }
+
           if (!ref.mounted || validationRevision != membershipRevision) {
             throw Exception('Collections changed during validation. Reload before retrying.');
           }
@@ -88,10 +100,18 @@ mixin _CollectionMembershipMutations on _$CollectionsNotifier {
       final collection = currentById[edit.key]!;
       try {
         checkPermission();
-        final response = edit.value
-            ? await api.getListApi().addBooksToCollection(edit.key, bookIds: [bookId])
-            : await api.getListApi().removeBooksFromCollection(edit.key, bookIds: [bookId]);
-        final updated = response.data;
+        final Collection? updated;
+        if (api != null) {
+          final response = edit.value
+              ? await api.getListApi().addBooksToCollection(edit.key, bookIds: [bookId])
+              : await api.getListApi().removeBooksFromCollection(edit.key, bookIds: [bookId]);
+          updated = response.data;
+        } else {
+          final saved = edit.value
+              ? await management!.addCollectionItems(edit.key, <String>[bookId])
+              : await management!.removeCollectionItems(edit.key, <String>[bookId]);
+          updated = await _toLegacyCollectionWithItems(saved);
+        }
         if (updated == null ||
             updated.id != edit.key ||
             updated.libraryId != libraryId ||

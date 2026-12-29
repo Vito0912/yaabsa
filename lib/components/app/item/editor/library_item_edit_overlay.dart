@@ -1,3 +1,11 @@
+import 'package:backend_core/backend_core.dart'
+    show BookField, BackendAlignmentReports, BackendBookFields, BackendFeature;
+import 'package:yaabsa/features/library/tools/book_tools.dart';
+import 'package:yaabsa/backend/backend_model_adapters.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
+import 'package:yaabsa/provider/library/item_statuses_provider.dart';
+import 'package:yaabsa/components/app/item/editor/metadata_match_tab.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -5,11 +13,11 @@ import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:yaabsa/api/library/filter_data/library_filter_data.dart';
-import 'package:yaabsa/api/library_items/audio_file.dart';
-import 'package:yaabsa/api/library_items/chapter.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
-import 'package:yaabsa/api/tasks/abs_task.dart';
+import 'package:backend_abs/api/library/filter_data/library_filter_data.dart';
+import 'package:backend_abs/api/library_items/audio_file.dart';
+import 'package:backend_abs/api/library_items/chapter.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:backend_abs/api/tasks/abs_task.dart';
 import 'package:yaabsa/components/app/item/editor/library_item_embedding_view.dart';
 import 'package:yaabsa/components/app/item/editor/chapters/library_item_chapter_editor.dart';
 import 'package:yaabsa/components/app/item/editor/library_item_encoder_view.dart';
@@ -29,7 +37,7 @@ import 'package:yaabsa/util/server_management_preferences.dart';
 import 'package:yaabsa/util/l10n.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
 
-enum LibraryItemEditorTab { details, chapters, match, embedding, encoder }
+enum LibraryItemEditorTab { details, chapters, match, alignment, embedding, encoder }
 
 class LibraryItemEditOverlay extends ConsumerStatefulWidget {
   const LibraryItemEditOverlay({
@@ -166,6 +174,8 @@ class _LibraryItemEditOverlayState extends ConsumerState<LibraryItemEditOverlay>
         return l10n.navChapters;
       case LibraryItemEditorTab.match:
         return l10n.navMatch;
+      case LibraryItemEditorTab.alignment:
+        return l10n.bookAlignment;
       case LibraryItemEditorTab.embedding:
         return l10n.navEmbedding;
       case LibraryItemEditorTab.encoder:
@@ -620,6 +630,86 @@ class _LibraryItemEditOverlayState extends ConsumerState<LibraryItemEditOverlay>
     }
   }
 
+  Future<Map<BookField, String>>? _fields;
+  (Object, String)? _fieldKey;
+
+  Future<void> _refreshBook(String id) async {
+    final backend = ref.read(activeBackendProvider);
+    if (backend == null) {
+      return;
+    }
+    ref.invalidate(backendItemDetailsProvider(id));
+    ref.invalidate(libraryItemProvider(id));
+    _fields = null;
+    try {
+      final fresh = await backend.libraries.getItemDetails(id, forceRefresh: true);
+      if (!mounted || !identical(ref.read(activeBackendProvider), backend)) {
+        return;
+      }
+      final updated = fresh.toLegacyLibraryItem();
+      await processLibraryItemUpdate(container: ProviderScope.containerOf(context, listen: false), item: updated);
+      if (mounted && identical(ref.read(activeBackendProvider), backend)) {
+        await widget.onItemSaved(id, updated);
+      }
+    } catch (_) {
+      if (mounted && identical(ref.read(activeBackendProvider), backend)) {
+        ref.invalidate(libraryItemsProvider);
+      }
+    }
+  }
+
+  Widget _bookDetails(LibraryItem item, BackendBookFields service) {
+    final key = (service, item.id);
+    if (_fieldKey != key) {
+      _fieldKey = key;
+      _fields = null;
+    }
+    _fields ??= service.bookFields(item.id);
+    return FutureBuilder<Map<BookField, String>>(
+      key: ValueKey(key),
+      future: _fields,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Center(child: Text(context.l10n.toolsFailed));
+        }
+        if (!snapshot.hasData) {
+          return const Center(child: YaabsaCircularProgressIndicator());
+        }
+        return LibraryItemEditorForm(
+          key: ValueKey(_fields),
+          item: item,
+          isSaving: _isSaving,
+          bookFields: snapshot.requireData,
+          onClose: () => unawaited(_requestClose()),
+          onSaveFields: (changes) async {
+            setState(() {
+              _isSaving = true;
+            });
+            try {
+              await service.patchBook(item.id, changes);
+              if (!mounted || !identical(ref.read(activeBackendProvider)?.libraries, service)) {
+                return false;
+              }
+              await _refreshBook(item.id);
+              return true;
+            } catch (_) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.toolsFailed)));
+              }
+              return false;
+            } finally {
+              if (mounted) {
+                setState(() {
+                  _isSaving = false;
+                });
+              }
+            }
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final currentUserAsync = ref.watch(currentUserProvider);
@@ -668,7 +758,49 @@ class _LibraryItemEditOverlayState extends ConsumerState<LibraryItemEditOverlay>
     final canEditItems = (currentUser?.permissions.update ?? false) && managementPreferences.editItemsEnabled;
     final canUseMatchTools = canEditItems && managementPreferences.allowMatchesQuickMatchesEnabled;
 
-    final availableTabs = _availableTabsForItem(activeItem, currentUserType, canUseMatchTools, canEditItems);
+    final backend = ref.watch(activeBackendProvider);
+    final capabilities = ref.watch(effectiveCapabilitiesProvider);
+    final fieldEditor = capabilities.backend.management.supportsBookFields;
+    final library = backend?.libraries;
+    final metadata = backend?.metadataProviders;
+    final access = fieldEditor ? ref.watch(itemLibraryAccessProvider) : null;
+    if (fieldEditor) {
+      if (access!.isLoading) {
+        return const Center(child: YaabsaCircularProgressIndicator());
+      }
+      if (library is! BackendBookFields ||
+          !capabilities.permissions.canUpdate ||
+          access.asData?.value?.update != true ||
+          !managementPreferences.editItemsEnabled) {
+        return Center(
+          child: TextButton(onPressed: widget.onClose, child: Text(context.l10n.actionClose)),
+        );
+      }
+    }
+    final canProcess = access?.asData?.value?.process == true;
+    final hasAudio = activeItem?.media?.bookMedia?.audioFiles?.isNotEmpty == true;
+    final hasBook =
+        activeItem?.media?.bookMedia?.ebookFile != null || activeItem?.media?.bookMedia?.ebookFormat != null;
+    final canStartAlignment =
+        hasAudio &&
+        hasBook &&
+        capabilities.featureGate(BackendFeature.mediaProcessing).isAllowed &&
+        backend?.mediaProcessing != null;
+    final canShowAlignment =
+        canProcess &&
+        (canStartAlignment ||
+            (capabilities.backend.management.supportsAlignmentReports && library is BackendAlignmentReports) ||
+            (capabilities.backend.management.supportsAlignmentDecisions && backend?.alignmentDecisions != null));
+    final availableTabs = fieldEditor
+        ? [
+            LibraryItemEditorTab.details,
+            if (metadata != null &&
+                capabilities.featureGate(BackendFeature.metadataMatch).isAllowed &&
+                managementPreferences.allowMatchesQuickMatchesEnabled)
+              LibraryItemEditorTab.match,
+            if (canShowAlignment) LibraryItemEditorTab.alignment,
+          ]
+        : _availableTabsForItem(activeItem, currentUserType, canUseMatchTools, canEditItems);
     final selectedTab = availableTabs.contains(_selectedTab) ? _selectedTab : availableTabs.first;
 
     if (activeItem != null && selectedTab == LibraryItemEditorTab.embedding) {
@@ -777,6 +909,9 @@ class _LibraryItemEditOverlayState extends ConsumerState<LibraryItemEditOverlay>
 
                                     switch (selectedTab) {
                                       case LibraryItemEditorTab.details:
+                                        if (fieldEditor) {
+                                          return _bookDetails(item, library as BackendBookFields);
+                                        }
                                         return LibraryItemEditorForm(
                                           key: ValueKey(item.id),
                                           item: item,
@@ -797,6 +932,23 @@ class _LibraryItemEditOverlayState extends ConsumerState<LibraryItemEditOverlay>
                                           },
                                         );
                                       case LibraryItemEditorTab.match:
+                                        if (fieldEditor && metadata != null) {
+                                          return MetadataMatchTab(
+                                            key: ValueKey((metadata, item.id)),
+                                            itemId: item.id,
+                                            service: metadata,
+                                            initialQuery: item.title,
+                                            autoSearch: true,
+                                            onMatched: () async {
+                                              await _refreshBook(item.id);
+                                              if (mounted) {
+                                                setState(() {
+                                                  _selectedTab = LibraryItemEditorTab.details;
+                                                });
+                                              }
+                                            },
+                                          );
+                                        }
                                         return LibraryItemManualMatchView(
                                           key: ValueKey('${item.id}-match'),
                                           item: item,
@@ -815,6 +967,11 @@ class _LibraryItemEditOverlayState extends ConsumerState<LibraryItemEditOverlay>
                                               _selectedTab = LibraryItemEditorTab.details;
                                             });
                                           },
+                                        );
+                                      case LibraryItemEditorTab.alignment:
+                                        return SingleChildScrollView(
+                                          padding: const EdgeInsets.all(16),
+                                          child: AlignmentActions(id: item.id, canStart: canStartAlignment),
                                         );
                                       case LibraryItemEditorTab.embedding:
                                         return LibraryItemEmbeddingView(
@@ -920,6 +1077,8 @@ class _LibraryItemEditOverlayState extends ConsumerState<LibraryItemEditOverlay>
         return Icons.format_list_numbered_rounded;
       case LibraryItemEditorTab.match:
         return Icons.manage_search_rounded;
+      case LibraryItemEditorTab.alignment:
+        return Icons.graphic_eq_rounded;
       case LibraryItemEditorTab.embedding:
         return Icons.playlist_add_check_rounded;
       case LibraryItemEditorTab.encoder:

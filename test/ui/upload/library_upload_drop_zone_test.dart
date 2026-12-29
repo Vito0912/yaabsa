@@ -31,7 +31,7 @@ void main() {
     final filesRect = tester.getRect(find.text('Choose files'));
     final folderRect = tester.getRect(find.text('Choose folder'));
     expect(folderRect.top, greaterThan(filesRect.bottom));
-    expect(find.text('Drop files or folders here, or choose them below.'), findsOneWidget);
+    expect(find.text('Drop files or folders here, or choose them below'), findsOneWidget);
 
     await tester.tap(find.text('Choose files'));
     await tester.tap(find.text('Choose folder'));
@@ -56,7 +56,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Choose files or a folder below.'), findsOneWidget);
+    expect(find.text('Choose files or a folder below'), findsOneWidget);
     expect(find.byType(FilledButton), findsOneWidget);
     expect(find.byType(OutlinedButton), findsOneWidget);
     expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);

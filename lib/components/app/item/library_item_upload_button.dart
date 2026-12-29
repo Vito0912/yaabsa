@@ -1,7 +1,9 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yaabsa/features/upload/item_upload_destination.dart';
-import 'package:yaabsa/api/library/library.dart';
+import 'package:backend_abs/api/library/library.dart';
+import 'package:yaabsa/backend/backend_model_adapters.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/features/upload/library_upload_panel.dart';
 import 'package:yaabsa/provider/common/library_item_provider.dart';
 import 'package:yaabsa/provider/common/library_provider.dart';
@@ -17,7 +19,7 @@ class LibraryItemUploadButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider).value;
     final api = ref.watch(absApiProvider);
-    if (user == null || !user.permissions.upload || api == null) {
+    if (user == null || !ref.watch(effectiveCapabilitiesProvider).canUpload || api == null) {
       return const SizedBox.shrink();
     }
 
@@ -27,7 +29,7 @@ class LibraryItemUploadButton extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    final library = libraries.where((library) => library.id == item.libraryId).firstOrNull;
+    final library = libraries.where((library) => library.id == item.libraryId).firstOrNull?.toLegacyLibrary();
     if (library == null) {
       return const SizedBox.shrink();
     }

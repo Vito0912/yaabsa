@@ -131,11 +131,13 @@ extension _ReaderNarration on _ReaderState {
         return;
       }
 
+      final resolvedCover = Uri.tryParse(ref.read(activeBackendProvider)?.resolveItemCover(item.id)?.uri ?? '');
+
       await audioHandler.playReaderNarration(
         item: item,
         clips: clips,
         chapterTitles: chapterTitles,
-        cover: _api?.getLibraryItemApi().getCoverUri(item.id, item: item),
+        cover: resolvedCover,
       );
     } catch (_) {
       if (mounted && !_isDisposed) {

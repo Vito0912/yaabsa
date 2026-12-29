@@ -6,14 +6,14 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:yaabsa/components/app/item/item_delete_actions.dart';
 import 'package:yaabsa/components/app/item/item_progress_actions.dart';
-import 'package:yaabsa/api/library_items/library_item.dart';
+import 'package:backend_abs/api/library_items/library_item.dart';
+import 'package:yaabsa/backend/backend_providers.dart';
 import 'package:yaabsa/components/app/library/library_multi_select_actions.dart';
 import 'package:yaabsa/provider/common/media_progress_provider.dart';
 import 'package:yaabsa/provider/common/download_task_provider.dart';
 import 'package:yaabsa/provider/common/library_item_provider.dart';
 import 'package:yaabsa/provider/core/multi_select_app_bar_provider.dart';
 import 'package:yaabsa/provider/core/socket_provider.dart';
-import 'package:yaabsa/provider/core/user_providers.dart';
 import 'package:yaabsa/components/app/downloads/download_helper.dart';
 import 'package:yaabsa/util/l10n.dart';
 
@@ -93,8 +93,13 @@ class LibraryMultiSelectHost extends HookConsumerWidget {
 
     final focusNode = useFocusNode(debugLabel: 'multi-select-esc');
 
-    final currentUser = ref.watch(currentUserProvider).value;
-    final canDownload = currentUser?.permissions.download ?? false;
+    final canDownload = ref.watch(effectiveCapabilitiesProvider).canDownload;
+    final activeBackend = ref.watch(activeBackendProvider);
+    final canMergeItems =
+        activeBackend?.itemMerge != null &&
+        ref.watch(effectiveCapabilitiesProvider).backend.management.supportsMergeItems;
+    final canSetReadingStatus = activeBackend?.itemStatuses != null;
+    final canBulkEditTags = activeBackend?.catalogBulk != null;
 
     useEffect(() {
       if (selectionMode.value) {
@@ -115,11 +120,13 @@ class LibraryMultiSelectHost extends HookConsumerWidget {
       return null;
     }, <Object?>[scopeKey]);
 
-    final itemIndexById = <String, int>{
-      for (var i = 0; i < visibleItems.length; i++) libraryItemSelectionKey(visibleItems[i]): i,
-    };
-    final visibleIds = itemIndexById.keys.toSet();
-    final effectiveSelectedItemIds = selectedItemIds.value.where(visibleIds.contains).toSet();
+    final itemIndexById = useMemoized(
+      () => <String, int>{for (var i = 0; i < visibleItems.length; i++) libraryItemSelectionKey(visibleItems[i]): i},
+      <Object?>[visibleItems],
+    );
+    final effectiveSelectedItemIds = selectedItemIds.value.isEmpty
+        ? const <String>{}
+        : selectedItemIds.value.where(itemIndexById.containsKey).toSet();
 
     if (effectiveSelectedItemIds.length != selectedItemIds.value.length) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -220,6 +227,7 @@ class LibraryMultiSelectHost extends HookConsumerWidget {
           (item) => ref.watch(mediaProgressByKeyProvider(libraryItemSelectionKey(item)))?.isFinished ?? false,
         );
     final hasDeletableSelectedItems = selectedItems.any(isAudiobookLibraryItem);
+    final uniqueSelectedCount = selectedItems.map((item) => item.id).toSet().length;
 
     final downloadedItemIds = <String>{};
     final downloadingItemIds = <String>{};
@@ -320,6 +328,54 @@ class LibraryMultiSelectHost extends HookConsumerWidget {
             );
           },
         ),
+      if (canSetReadingStatus && uniqueSelectedCount >= 1)
+        MultiSelectAppBarAction(
+          icon: Icons.bookmark_outline_rounded,
+          tooltip: context.l10n.fieldReadingStatus,
+          enabled: !selectionBusy.value,
+          onPressed: () {
+            runAction(
+              () => setSelectedLibraryItemsStatus(
+                context: context,
+                ref: ref,
+                selectedItems: selectedItems,
+                onSuccess: clearSelection,
+              ),
+            );
+          },
+        ),
+      if (canBulkEditTags && uniqueSelectedCount >= 1)
+        MultiSelectAppBarAction(
+          icon: Icons.label_outline_rounded,
+          tooltip: context.l10n.fieldTags,
+          enabled: !selectionBusy.value,
+          onPressed: () {
+            runAction(
+              () => editSelectedLibraryItemsTags(
+                context: context,
+                ref: ref,
+                selectedItems: selectedItems,
+                onSuccess: clearSelection,
+              ),
+            );
+          },
+        ),
+      if (canMergeItems && uniqueSelectedCount >= 2)
+        MultiSelectAppBarAction(
+          icon: Icons.merge_rounded,
+          tooltip: context.l10n.actionMergeItems,
+          enabled: !selectionBusy.value,
+          onPressed: () {
+            runAction(
+              () => mergeSelectedLibraryItems(
+                context: context,
+                ref: ref,
+                selectedItems: selectedItems,
+                onSuccess: clearSelection,
+              ),
+            );
+          },
+        ),
       MultiSelectAppBarAction(
         icon: allSelectedFinished ? Icons.remove_done_rounded : Icons.task_alt_rounded,
         tooltip: allSelectedFinished ? context.l10n.actionMarkAsUnfinished : context.l10n.actionMarkAsFinished,
@@ -413,6 +469,9 @@ class LibraryMultiSelectHost extends HookConsumerWidget {
         allSelectedFinished,
         downloadableSelectedItems.map(libraryItemSelectionKey).join(','),
         canDownload,
+        canMergeItems,
+        canSetReadingStatus,
+        uniqueSelectedCount,
         actions.length,
         canAddToPlaylist,
         canAddToCollection,

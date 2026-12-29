@@ -17,10 +17,11 @@ import 'package:yaabsa/util/globals.dart' show BreakpointContextX;
 import 'package:yaabsa/util/l10n.dart';
 
 class WearBrowseScreen extends ConsumerStatefulWidget {
-  const WearBrowseScreen({required this.title, required this.query, super.key});
+  const WearBrowseScreen({required this.title, required this.query, this.nowOverride, super.key});
 
   final String title;
   final CompactBrowseQuery query;
+  final DateTime? nowOverride;
 
   @override
   ConsumerState<WearBrowseScreen> createState() => _WearBrowseScreenState();
@@ -40,8 +41,10 @@ class _WearBrowseScreenState extends ConsumerState<WearBrowseScreen> {
     final Widget screen;
     if (destination != null) {
       screen = WearBrowseScreen(title: entry.title, query: destination);
-    } else {
+    } else if (entry.itemId != null) {
       screen = WearItemScreen(entry: entry, handler: wearAudioHandler);
+    } else {
+      return;
     }
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
   }
@@ -106,6 +109,7 @@ class _WearBrowseScreenState extends ConsumerState<WearBrowseScreen> {
 
     return WearBrowseScaffold(
       title: widget.title,
+      nowOverride: widget.nowOverride,
       onLoadMore:
           !result.isLoading &&
               !result.hasError &&
@@ -134,6 +138,7 @@ class _WearBrowseScreenState extends ConsumerState<WearBrowseScreen> {
 
         return WearBrowseButton(
           title: entry.title,
+          titleLines: 2,
           subtitle: entry.subtitle,
           leading: _entryIcon(entry),
           onPressed: () => _open(entry),
