@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:backend_abs/api/library/stats/user_listening_stats.dart';
 import 'package:yaabsa/models/advanced_listening_analytics_state.dart';
+import 'package:yaabsa/models/listening_activity_stats.dart';
 import 'package:yaabsa/screens/main/stats/stats_formatters.dart';
 import 'package:yaabsa/ui/components/feedback/progress_indicators.dart';
 import 'package:yaabsa/util/l10n.dart';
@@ -262,11 +263,13 @@ class StatsAchievementsSection extends StatelessWidget {
   }
 
   int _journeyDays(int? firstSessionAt, int? lastSessionAt) {
-    if (firstSessionAt == null || lastSessionAt == null || lastSessionAt < firstSessionAt) return 0;
-    return DateTime.fromMillisecondsSinceEpoch(lastSessionAt)
-            .difference(DateTime.fromMillisecondsSinceEpoch(firstSessionAt))
-            .inDays +
-        1;
+    if (firstSessionAt == null || lastSessionAt == null || lastSessionAt < firstSessionAt) {
+      return 0;
+    }
+
+    final first = DateTime.fromMillisecondsSinceEpoch(firstSessionAt);
+    final last = DateTime.fromMillisecondsSinceEpoch(lastSessionAt);
+    return dayKeyFromDate(last) - dayKeyFromDate(first) + 1;
   }
 }
 

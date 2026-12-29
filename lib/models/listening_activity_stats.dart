@@ -19,12 +19,11 @@ class ListeningActivityStats {
       return 0;
     }
 
-    final end = _normalizeLocalDay(reference ?? DateTime.now());
+    final end = dayKeyFromDate(reference ?? DateTime.now());
     var total = 0.0;
 
     for (var offset = 0; offset < days; offset++) {
-      final day = end.subtract(Duration(days: offset));
-      total += dailyListeningSeconds[dayKeyFromDate(day)] ?? 0;
+      total += dailyListeningSeconds[end - offset] ?? 0;
     }
 
     return total;
@@ -35,26 +34,22 @@ class ListeningActivityStats {
       return const <double>[];
     }
 
-    final end = _normalizeLocalDay(reference ?? DateTime.now());
-    final start = end.subtract(Duration(days: days - 1));
+    final end = dayKeyFromDate(reference ?? DateTime.now());
+    final start = end - days + 1;
 
     return List<double>.generate(days, (index) {
-      final day = start.add(Duration(days: index));
-      return dailyListeningSeconds[dayKeyFromDate(day)] ?? 0;
+      return dailyListeningSeconds[start + index] ?? 0;
     }, growable: false);
   }
 }
 
 int dayKeyFromDate(DateTime value) {
-  final day = _normalizeLocalDay(value);
-  return day.millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
+  final local = value.toLocal();
+  final date = DateTime.utc(local.year, local.month, local.day);
+  return date.millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
 }
 
 DateTime dayFromKey(int key) {
-  return DateTime.fromMillisecondsSinceEpoch(key * Duration.millisecondsPerDay);
-}
-
-DateTime _normalizeLocalDay(DateTime value) {
-  final local = value.toLocal();
-  return DateTime(local.year, local.month, local.day);
+  final date = DateTime.fromMillisecondsSinceEpoch(key * Duration.millisecondsPerDay, isUtc: true);
+  return DateTime(date.year, date.month, date.day);
 }

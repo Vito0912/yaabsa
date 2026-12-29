@@ -75,6 +75,12 @@ void main() {
       expect(find.text('18 / 42'), findsOneWidget);
       expect(find.text('Transcode all books'), findsOneWidget);
       expect(find.text('/library/incoming'), findsOneWidget);
+      final sectionStorage = PageStorage.of(tester.element(find.byType(ServerOperations)));
+      final scrollables = find.descendant(of: find.byType(ExpansionTile), matching: find.byType(ListView));
+      expect(scrollables, findsWidgets);
+      for (final element in scrollables.evaluate()) {
+        expect(PageStorage.of(element), isNot(same(sectionStorage)));
+      }
       expect(tester.takeException(), isNull);
       await expectLater(
         find.byKey(boundary),

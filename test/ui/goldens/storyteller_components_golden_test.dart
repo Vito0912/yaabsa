@@ -517,6 +517,12 @@ void main() {
       expect(find.text('Admin server settings'), findsOneWidget);
       expect(find.text('reader@example.com'), findsOneWidget);
       expect(find.text('/media/books'), findsOneWidget);
+      final sectionStorage = PageStorage.of(tester.element(find.byType(ServerAdminTools)));
+      final scrollables = find.descendant(of: find.byType(ExpansionTile), matching: find.byType(EditableText));
+      expect(scrollables, findsWidgets);
+      for (final element in scrollables.evaluate()) {
+        expect(PageStorage.of(element), isNot(same(sectionStorage)));
+      }
       expect(tester.takeException(), isNull);
       await expectLater(
         find.byKey(boundary),

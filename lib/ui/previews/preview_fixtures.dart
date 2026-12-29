@@ -1,3 +1,4 @@
+import 'package:material_ui/material_ui.dart' show DateUtils;
 import 'package:backend_abs/api/library_items/library_file.dart';
 import 'package:backend_abs/api/library_items/library_file_metadata.dart';
 import 'package:yaabsa/backend/effective_capabilities.dart';
@@ -259,7 +260,7 @@ InternalMedia previewInternalMedia() {
 UserListeningStats previewUserListeningStats() {
   final days = <String, double>{};
   for (var offset = 0; offset < 14; offset++) {
-    final date = previewReferenceDate.subtract(Duration(days: offset));
+    final date = DateUtils.addDaysToDate(previewReferenceDate, -offset);
     days['${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}'] =
         offset % 4 == 0 ? 0 : (offset + 1) * 1800;
   }
@@ -402,7 +403,7 @@ ListeningActivityStats previewListeningActivity({int days = 365}) {
       continue;
     }
 
-    final day = previewReferenceDate.subtract(Duration(days: offset));
+    final day = DateUtils.addDaysToDate(previewReferenceDate, -offset);
     final minutes = 18 + ((offset * 23) % 132);
     listeningByDay[dayKeyFromDate(day)] = minutes * 60;
   }

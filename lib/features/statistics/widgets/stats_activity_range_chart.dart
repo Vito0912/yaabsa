@@ -29,7 +29,7 @@ class _StatsActivityRangeChartState extends State<StatsActivityRangeChart> {
   Widget build(BuildContext context) {
     final now = widget.referenceDate ?? DateTime.now();
     final end = DateTime(now.year, now.month, now.day);
-    final start = end.subtract(Duration(days: _selectedRange - 1));
+    final start = DateUtils.addDaysToDate(end, 1 - _selectedRange);
     final values = widget.activity.valuesForLastDays(_selectedRange, reference: end);
     final total = values.fold<double>(0, (sum, value) => sum + value);
     final average = values.isEmpty ? 0.0 : total / values.length;
@@ -171,7 +171,7 @@ class _SevenDayBarChart extends StatelessWidget {
             fitInsideVertically: true,
             getTooltipColor: (_) => colors.surfaceContainerHighest,
             getTooltipItem: (group, groupIndex, rod, rodIndex) {
-              final date = start.add(Duration(days: group.x));
+              final date = DateUtils.addDaysToDate(start, group.x);
               return BarTooltipItem(
                 context.l10n.statsDateAndListeningTime(date, formatListeningSeconds(rod.toY)),
                 Theme.of(context).textTheme.labelSmall ?? const TextStyle(),
@@ -250,7 +250,7 @@ class _ListeningLineChart extends StatelessWidget {
               for (final spot in spots)
                 LineTooltipItem(
                   context.l10n.statsDateAndListeningTime(
-                    start.add(Duration(days: spot.x.round())),
+                    DateUtils.addDaysToDate(start, spot.x.round()),
                     formatListeningSeconds(spot.y),
                   ),
                   Theme.of(context).textTheme.labelSmall ?? const TextStyle(),
@@ -304,7 +304,7 @@ FlTitlesData _chartTitles(
             return const SizedBox.shrink();
           }
 
-          final date = start.add(Duration(days: index));
+          final date = DateUtils.addDaysToDate(start, index);
           final label = showWeekday ? formatCompactWeekday(date) : formatShortDate(date);
           return SideTitleWidget(
             meta: meta,

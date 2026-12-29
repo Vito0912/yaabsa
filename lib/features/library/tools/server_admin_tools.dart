@@ -578,6 +578,7 @@ class _AdminSectionData<T> extends StatefulWidget {
 }
 
 class _AdminSectionDataState<T> extends State<_AdminSectionData<T>> {
+  final _contentStorage = PageStorageBucket();
   late Future<T> _future = widget.load();
 
   void _retry() {
@@ -609,7 +610,10 @@ class _AdminSectionDataState<T> extends State<_AdminSectionData<T>> {
           );
         }
 
-        return widget.content(context, snapshot.requireData);
+        return PageStorage(
+          bucket: _contentStorage,
+          child: widget.content(context, snapshot.requireData),
+        );
       },
     );
   }

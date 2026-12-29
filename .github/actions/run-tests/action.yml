@@ -32,6 +32,26 @@ runs:
       shell: bash
       run: flutter pub get
 
+    - name: Identify Flutter revision for widget tests
+      if: inputs.suite == 'widget'
+      id: widget-sdk
+      shell: bash
+      run: |
+        set -euo pipefail
+        revision=$(flutter --version --machine | jq -er '.frameworkRevision')
+        echo "revision=$revision" >> "$GITHUB_OUTPUT"
+
+    - name: Cache widget test compiler and native hooks
+      if: inputs.suite == 'widget'
+      uses: actions/cache@cdf6c1fa76f9f475f3d7449005a359c84ca0f306
+      with:
+        path: |
+          build/test_cache
+          .dart_tool/hooks_runner
+          !.dart_tool/hooks_runner/**/stdout.txt
+          !.dart_tool/hooks_runner/**/stderr.txt
+        key: widget-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.widget-sdk.outputs.revision }}-${{ hashFiles('pubspec.lock', 'pubspec.yaml', 'packages/**/pubspec.yaml') }}
+
     - name: Analyze standalone backend packages
       if: inputs.suite == 'unit'
       shell: bash

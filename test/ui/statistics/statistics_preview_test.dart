@@ -1,12 +1,38 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yaabsa/features/statistics/widgets/stats_activity_range_chart.dart';
+import 'package:yaabsa/models/listening_activity_stats.dart';
 import 'package:yaabsa/screens/main/stats/stats_formatters.dart';
 import 'package:yaabsa/ui/previews/statistics_previews.dart';
 import 'package:yaabsa/ui/previews/preview_fixtures.dart';
 import 'package:yaabsa/ui/previews/preview_theme.dart';
 
 void main() {
+  test('daily listening counts each local calendar date once across clock changes', () {
+    for (final end in [DateTime(2026, 3, 31), DateTime(2026, 10, 27), DateTime(2026, 11, 3)]) {
+      final dates = List.generate(5, (i) => DateTime(end.year, end.month, end.day - 4 + i));
+      final activity = ListeningActivityStats(
+        dailyListeningSeconds: {for (final (i, date) in dates.indexed) dayKeyFromDate(date): i + 1.0},
+        loadedPages: 1,
+        loadedSessions: 5,
+      );
+
+      expect(dates.map(dayKeyFromDate).map(dayFromKey), dates);
+      expect(activity.valuesForLastDays(5, reference: end), [1, 2, 3, 4, 5]);
+      expect(activity.totalForLastDays(5, reference: end), 15);
+    }
+  });
+
+  test('annual statistics preview has the same calendar days and total in every time zone', () {
+    final activity = previewListeningActivity();
+    final values = activity.valuesForLastDays(365, reference: previewReferenceDate);
+    const expectedSeconds = (403 * 60 + 2) * 60;
+
+    expect(values.where((value) => value > 0), hasLength(292));
+    expect(values.reduce((a, b) => a + b), expectedSeconds);
+    expect(activity.totalForLastDays(365, reference: previewReferenceDate), expectedSeconds);
+  });
+
   for (final size in const [
     Size(320, 640),
     Size(390, 844),

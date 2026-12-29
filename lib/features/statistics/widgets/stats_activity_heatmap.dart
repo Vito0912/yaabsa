@@ -32,7 +32,7 @@ class _StatsActivityHeatmapState extends State<StatsActivityHeatmap> {
     final days = math.max(widget.days, 1);
     final now = widget.referenceDate ?? DateTime.now();
     final end = DateTime(now.year, now.month, now.day);
-    final start = end.subtract(Duration(days: days - 1));
+    final start = DateUtils.addDaysToDate(end, 1 - days);
     final values = widget.activity.valuesForLastDays(days, reference: end);
     final maxValue = values.fold<double>(0, math.max);
     final palette = _palette(Theme.of(context).colorScheme);
@@ -222,18 +222,18 @@ class _DesktopHeatmap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final firstWeekStart = start.subtract(Duration(days: start.weekday - 1));
+    final firstWeekStart = DateUtils.addDaysToDate(start, 1 - start.weekday);
     final weeks = <List<DateTime?>>[];
     var cursor = firstWeekStart;
     while (!cursor.isAfter(end)) {
       weeks.add([
         for (var weekday = 0; weekday < 7; weekday++)
-          switch (cursor.add(Duration(days: weekday))) {
+          switch (DateUtils.addDaysToDate(cursor, weekday)) {
             final day when !day.isBefore(start) && !day.isAfter(end) => day,
             _ => null,
           },
       ]);
-      cursor = cursor.add(const Duration(days: 7));
+      cursor = DateUtils.addDaysToDate(cursor, 7);
     }
 
     return LayoutBuilder(

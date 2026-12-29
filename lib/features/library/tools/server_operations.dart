@@ -278,6 +278,7 @@ class _OperationData<T> extends StatefulWidget {
 }
 
 class _OperationDataState<T> extends State<_OperationData<T>> {
+  final _contentStorage = PageStorageBucket();
   late Future<T> _load = widget.load();
   @override
   Widget build(BuildContext context) {
@@ -293,7 +294,10 @@ class _OperationDataState<T> extends State<_OperationData<T>> {
         if (!snapshot.hasData) {
           return const YaabsaCircularProgressIndicator();
         }
-        return widget.content(snapshot.requireData);
+        return PageStorage(
+          bucket: _contentStorage,
+          child: widget.content(snapshot.requireData),
+        );
       },
     );
   }
