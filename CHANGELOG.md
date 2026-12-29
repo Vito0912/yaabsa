@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.21.0
+
+### Added
+
+- Added multi-backend support for AudioSilo and Storyteller servers alongside Audiobookshelf, including automatic server detection and multi-account switching
+- Added support for favourites, up next queue, upcoming releases with calendar feeds, household listening shelves, dynamic shelves and server layout sync where supported
+- Added book ratings, reading statuses and external companion work metadata matching on item details
+- Added Storyteller read-aloud alignment tools, send to e-reader support and server import rules
+- Added bulk tagging, item merging, library facet filtering and resumable book uploads
+
+### Changed
+
+- Reworked library, player, reader, upload and settings workflows around capability-driven backend adapters so available controls match the active server
+- Improved account switching
+- Improved book detail layout, pinned and favourite shelf handling and compact upload workspace spacing
+
+### Fixed
+
+- Fixed drag-only seek bar mode triggering seeks on tap and cleaned up pending seek timers on disposal
+- Fixed startup offline sync replay dropping work before the active account finished loading
+
 ## 1.20.0
 
 ### Added
