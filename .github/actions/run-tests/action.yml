@@ -1,14 +1,21 @@
 name: Run tests
-description: Run the unit or golden test suite
+description: Run the unit, widget or golden test suite
 
 inputs:
   suite:
-    description: Test suite to run (unit or golden)
+    description: Test suite to run (unit, widget or golden)
     required: true
 
 runs:
   using: composite
   steps:
+    - name: Check out pinned golden baselines
+      if: inputs.suite == 'golden'
+      shell: bash
+      run: |
+        git -c url."https://github.com/".insteadOf=git@github.com: \
+          submodule update --init --checkout -- test/ui/goldens/baselines
+
     - name: Set up Flutter
       uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
       with:
@@ -35,19 +42,48 @@ runs:
           dart analyze "$pkg"
         done
 
-    - name: Run non-golden tests
-      if: inputs.suite == 'unit'
+    - name: Run ${{ inputs.suite }} tests
+      if: inputs.suite == 'unit' || inputs.suite == 'widget'
       shell: bash
+      env:
+        SUITE: ${{ inputs.suite }}
       run: |
         set -euo pipefail
-        mapfile -t test_files < <(find test -name '*_test.dart' ! -path 'test/ui/goldens/*' | sort)
+        shopt -s globstar nullglob
+        test_files=()
+        for file in test/**/*_test.dart; do
+          if [[ "$file" == test/ui/goldens/* ]]; then
+            continue
+          fi
+          
+          suite=unit
+          if grep -qw testWidgets "$file"; then
+            suite=widget
+          elif [[ $? -ne 1 ]]; then
+            exit 1
+          fi
+
+          if [[ "$suite" == "$SUITE" ]]; then
+            test_files+=("$file")
+          fi
+        done
+
+        echo "Selected ${#test_files[@]} $SUITE test files"
         if [[ ${#test_files[@]} -eq 0 ]]; then
-          echo "No non-golden test files found."
-          exit 0
+          exit 1
         fi
         flutter test --no-pub "${test_files[@]}"
 
     - name: Run golden tests
+      id: goldens
       if: inputs.suite == 'golden'
       shell: bash
       run: flutter test --no-pub test/ui/goldens
+
+    - name: Upload golden test failures
+      if: failure() && steps.goldens.outcome == 'failure'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: golden-test-failures
+        path: test/ui/goldens/failures/*.png
+        if-no-files-found: warn
