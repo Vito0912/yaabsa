@@ -1,5 +1,10 @@
 name: Run tests
-description: Analyze backend packages and run all non-golden tests
+description: Run the unit or golden test suite
+
+inputs:
+  suite:
+    description: Test suite to run (unit or golden)
+    required: true
 
 runs:
   using: composite
@@ -10,11 +15,18 @@ runs:
         channel: stable
         cache: true
 
+    - name: Install Linux native build dependencies
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y pkg-config libgtk-3-dev libx11-dev libxi-dev
+
     - name: Install dependencies
       shell: bash
       run: flutter pub get
 
     - name: Analyze standalone backend packages
+      if: inputs.suite == 'unit'
       shell: bash
       run: |
         set -euo pipefail
@@ -24,6 +36,7 @@ runs:
         done
 
     - name: Run non-golden tests
+      if: inputs.suite == 'unit'
       shell: bash
       run: |
         set -euo pipefail
@@ -33,3 +46,8 @@ runs:
           exit 0
         fi
         flutter test --no-pub "${test_files[@]}"
+
+    - name: Run golden tests
+      if: inputs.suite == 'golden'
+      shell: bash
+      run: flutter test --no-pub test/ui/goldens

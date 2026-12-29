@@ -375,6 +375,10 @@ jobs:
         uses: ./.github/actions/check-requirements
 
   run-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [unit, golden]
     runs-on: ubuntu-latest
     needs: changes
     if: ${{ (github.event_name == 'workflow_dispatch' || needs.changes.outputs.any == 'true' || needs.changes.outputs.version_bumped == 'true') && needs.changes.outputs.build_skip != 'true' }}
@@ -389,6 +393,8 @@ jobs:
 
       - name: Run tests
         uses: ./.github/actions/run-tests
+        with:
+          suite: ${{ matrix.suite }}
       
   build-linux:
     strategy:
