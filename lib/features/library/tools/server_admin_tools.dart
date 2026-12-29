@@ -610,10 +610,7 @@ class _AdminSectionDataState<T> extends State<_AdminSectionData<T>> {
           );
         }
 
-        return PageStorage(
-          bucket: _contentStorage,
-          child: widget.content(context, snapshot.requireData),
-        );
+        return PageStorage(bucket: _contentStorage, child: widget.content(context, snapshot.requireData));
       },
     );
   }

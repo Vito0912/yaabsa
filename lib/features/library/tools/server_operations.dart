@@ -294,10 +294,7 @@ class _OperationDataState<T> extends State<_OperationData<T>> {
         if (!snapshot.hasData) {
           return const YaabsaCircularProgressIndicator();
         }
-        return PageStorage(
-          bucket: _contentStorage,
-          child: widget.content(snapshot.requireData),
-        );
+        return PageStorage(bucket: _contentStorage, child: widget.content(snapshot.requireData));
       },
     );
   }
