@@ -1750,7 +1750,7 @@ jobs:
           /usr/local/itms/bin/iTMSTransporter -help
 
       - name: Set up Ruby for macOS TestFlight upload
-        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b
         if: ${{ needs.changes.outputs.publish_macos == 'true' && needs.changes.outputs.build_skip != 'true' }}
         with:
           ruby-version: '3.3'
