@@ -6,9 +6,11 @@ An unofficial cross-platform app for Audiobookshelf, AudioSilo and Storyteller
 
 ## Supported Backends
 
+Starting 1.21.0, yaabsa supports multiple backends. The following backends are supported:
+
 * <img src="./assets/backends/audiobookshelf.svg" width="20" height="20" alt="Audiobookshelf" align="absmiddle" /> [**Audiobookshelf**](https://audiobookshelf.org)
-* <img src="./assets/backends/audiosilo.svg" width="20" height="20" alt="AudioSilo" align="absmiddle" /> [**AudioSilo**](https://github.com/KodeStar/audiosilo-server)
-* <img src="./assets/backends/storyteller.png" width="20" height="20" alt="Storyteller" align="absmiddle" /> [**Storyteller**](https://gitlab.com/storyteller-platform/storyteller)
+* <img src="./assets/backends/audiosilo.svg" width="20" height="20" alt="AudioSilo" align="absmiddle" /> [**AudioSilo**](https://github.com/KodeStar/audiosilo-server) (alpha)
+* <img src="./assets/backends/storyteller.png" width="20" height="20" alt="Storyteller" align="absmiddle" /> [**Storyteller**](https://gitlab.com/storyteller-platform/storyteller) (alpha)
 
 <sub>The backend icons are part of their respective licenses (see [licenses](./assets/backends/LICENSES.md)) and yaabsa is not affiliated with any supported backend</sub>
 

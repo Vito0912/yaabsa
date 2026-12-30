@@ -6658,6 +6658,14 @@
   "@settingMaxBufferSizeDescription": {
     "description": "Supporting text explaining max buffer size in settings search results and on its settings page"
   },
+  "settingPreventSleep": "Prevent sleep",
+  "@settingPreventSleep": {
+    "description": "Switch title in desktop player background settings and search for preventing automatic system sleep during playback."
+  },
+  "settingPreventSleepDescription": "Keep the computer awake during playback",
+  "@settingPreventSleepDescription": {
+    "description": "Switch subtitle in desktop player background settings explaining that playback can continue with the display off."
+  },
   "settingKeepScreenOn": "Keep screen on",
   "@settingKeepScreenOn": {
     "description": "Label for keep screen on in settings search results and on its settings page"

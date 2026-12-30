@@ -1270,6 +1270,8 @@
   "settingLanguageDescription": "Anzeigesprache der App festlegen",
   "settingMaxBufferSize": "Maximale Puffergröße",
   "settingMaxBufferSizeDescription": "Maximalgröße des Audiopuffers in Byte als Hinweis für das Betriebssystem",
+  "settingPreventSleep": "Ruhezustand verhindern",
+  "settingPreventSleepDescription": "Während der Wiedergabe bleibt der Computer aktiv",
   "settingKeepScreenOn": "Bildschirm eingeschaltet lassen",
   "settingKeepScreenOnDescription": "Bildschirm während der Wiedergabe vor dem Ausschalten schützen",
   "settingLockMediaNotification": "Medienbenachrichtigung fixieren",

@@ -6505,6 +6505,8 @@
     "@settingMaxBufferSizeDescription": {
         "description": "Supporting text explaining max buffer size in settings search results and on its settings page"
     },
+    "settingPreventSleep": "Impedisci la sospensione",
+    "settingPreventSleepDescription": "Mantieni attivo il computer durante la riproduzione",
     "settingKeepScreenOn": "Mantieni schermo acceso",
     "@settingKeepScreenOn": {
         "description": "Label for keep screen on in settings search results and on its settings page"

@@ -90,6 +90,7 @@ dependencies:
   sensors_plus: ^7.1.1 # Should be setup for Android, iOS, macOS, Windows | Testing needed for iOS, macOS, Windows | https://pub.dev/packages/sensors_plus
   vibration: ^3.2.1
   wakelock_plus: ^1.8.2
+  dbus: ^0.8.0
   flutter_widget_from_html_core: ^0.18.0
   flutter_quill: ^11.6.0
   html: ^0.15.8

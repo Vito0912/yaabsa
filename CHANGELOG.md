@@ -12,6 +12,7 @@
 
 ### Changed
 
+- Updated Prevent sleep on desktop to keep the computer awake during playback while allowing the screen to turn off or lock
 - Reworked library, player, reader, upload and settings workflows around capability-driven backend adapters so available controls match the active server
 - Improved account switching
 - Improved book detail layout, pinned and favourite shelf handling and compact upload workspace spacing

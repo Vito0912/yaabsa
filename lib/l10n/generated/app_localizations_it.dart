@@ -4725,6 +4725,12 @@ class AppLocalizationsIt extends AppLocalizations {
       'Dimensione massima del buffer audio in byte (suggerimento per il sistema operativo)';
 
   @override
+  String get settingPreventSleep => 'Impedisci la sospensione';
+
+  @override
+  String get settingPreventSleepDescription => 'Mantieni attivo il computer durante la riproduzione';
+
+  @override
   String get settingKeepScreenOn => 'Mantieni schermo acceso';
 
   @override

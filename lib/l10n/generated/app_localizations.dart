@@ -7721,6 +7721,18 @@ abstract class AppLocalizations {
   /// **'Maximum size of the audio buffer in bytes (hint for the OS)'**
   String get settingMaxBufferSizeDescription;
 
+  /// Switch title in desktop player background settings and search for preventing automatic system sleep during playback.
+  ///
+  /// In en, this message translates to:
+  /// **'Prevent sleep'**
+  String get settingPreventSleep;
+
+  /// Switch subtitle in desktop player background settings explaining that playback can continue with the display off.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the computer awake during playback'**
+  String get settingPreventSleepDescription;
+
   /// Label for keep screen on in settings search results and on its settings page
   ///
   /// In en, this message translates to:

@@ -4761,6 +4761,12 @@ class AppLocalizationsDe extends AppLocalizations {
       'Maximalgröße des Audiopuffers in Byte als Hinweis für das Betriebssystem';
 
   @override
+  String get settingPreventSleep => 'Ruhezustand verhindern';
+
+  @override
+  String get settingPreventSleepDescription => 'Während der Wiedergabe bleibt der Computer aktiv';
+
+  @override
   String get settingKeepScreenOn => 'Bildschirm eingeschaltet lassen';
 
   @override

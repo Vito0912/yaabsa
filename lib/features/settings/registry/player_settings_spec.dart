@@ -194,8 +194,11 @@ SettingsPageSpec _buildPlayerStartupBackgroundPage() {
           ),
           SettingsToggleEntry(
             id: 'keep_screen_on',
-            title: (ctx) => ctx.l10n.settingKeepScreenOn,
-            description: (ctx) => ctx.l10n.settingKeepScreenOnDescription,
+            title: (ctx) =>
+                ctx.isMobilePlatform || ctx.isWeb ? ctx.l10n.settingKeepScreenOn : ctx.l10n.settingPreventSleep,
+            description: (ctx) => ctx.isMobilePlatform || ctx.isWeb
+                ? ctx.l10n.settingKeepScreenOnDescription
+                : ctx.l10n.settingPreventSleepDescription,
             keywords: (l10n) => <String>['screen', 'awake', 'display'],
             definition: AppSettingDefs.keepScreenOn,
           ),

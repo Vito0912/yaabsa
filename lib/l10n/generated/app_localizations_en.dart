@@ -4662,6 +4662,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingMaxBufferSizeDescription => 'Maximum size of the audio buffer in bytes (hint for the OS)';
 
   @override
+  String get settingPreventSleep => 'Prevent sleep';
+
+  @override
+  String get settingPreventSleepDescription => 'Keep the computer awake during playback';
+
+  @override
   String get settingKeepScreenOn => 'Keep screen on';
 
   @override
