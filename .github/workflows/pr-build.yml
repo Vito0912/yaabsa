@@ -47,7 +47,9 @@ jobs:
               event_payload = json.load(event_file)
 
           action = event_payload.get('action') or ''
-          pr_body = (event_payload.get('pull_request') or {}).get('body') or ''
+          pr = event_payload.get('pull_request') or {}
+          pr_body = pr.get('body') or ''
+          is_dependabot = (pr.get('user') or {}).get('login') == 'dependabot[bot]'
 
           expected_labels = {
               'linux': 'Linux',
@@ -68,6 +70,10 @@ jobs:
 
           def parse_platforms(body):
               selected = {key: False for key in expected_labels}
+              if is_dependabot:
+                  selected['linux'] = True
+                  return selected, True, True, ''
+
               seen_expected_labels = set()
               for match in checkbox_pattern.finditer(body):
                   normalized_label = match.group('label').strip().casefold()
@@ -172,14 +178,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - arch: x86_64
-            runner: ubuntu-26.04
-            flutter_arch: x64
-          - arch: aarch64
-            runner: ubuntu-26.04-arm
-            flutter_arch: arm64
-    runs-on: ${{ matrix.runner }}
+        flutter_arch: ${{ fromJSON(github.event.pull_request.user.login == 'dependabot[bot]' && '["x64"]' || '["x64","arm64"]') }}
+    runs-on: ${{ matrix.flutter_arch == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
     needs: [detect-targets, check-requirements, run-tests]
     if: ${{ needs.detect-targets.outputs.should_run == 'true' && needs.detect-targets.outputs.linux == 'true' }}
     permissions:

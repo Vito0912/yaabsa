@@ -2,7 +2,10 @@ version: 2
 
 updates:
   - package-ecosystem: "pub"
-    directory: "/"
+    directories:
+      - "/"
+      - "/packages/foliate_reader"
+      - "/packages/yaabsa_flutter_tts_windows"
     schedule:
       interval: "daily"
 
