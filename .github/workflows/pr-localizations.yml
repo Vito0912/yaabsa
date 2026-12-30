@@ -51,6 +51,12 @@ jobs:
           for file in ../pr/l10n/*.arb; do
             [[ ! -L ../pr/l10n && -f "$file" && ! -L "$file" ]]
             [[ ${file##*/} =~ ^[a-zA-Z0-9_-]+\.arb$ ]]
+            if [[ ${file##*/} != app_en.arb ]]; then
+              jq -e 'all(keys[]; . == "@@locale" or (startswith("@") | not))' "$file" >/dev/null || {
+                echo "::error file=${file#../pr/}::Only @@locale is allowed as metadata outside app_en.arb"
+                exit 1
+              }
+            fi
             cp -- "$file" l10n/
           done
           printf 'formatter:\n  page_width: 120\n' > analysis_options.yaml

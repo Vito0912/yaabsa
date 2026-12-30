@@ -57,8 +57,9 @@ Translations use Flutter's built-in `gen_l10n` with `.arb` files stored in `l10n
 
 When adding or updating translations:
 - Include `"@@locale"` in every `.arb` file (for example `"@@locale": "en"`).
-- Add a clear `"description"` for every key explaining its meaning and UI context.
-- Define `"type"`, `"description"`, `"example"`, and `"format"` (when applicable) for every placeholder.
+- In translated files, `"@@locale"` is the only allowed key starting with `@`.
+- In `app_en.arb`, add a clear `"description"` for every key explaining its meaning and UI context.
+- In `app_en.arb`, define `"type"`, `"description"`, `"example"`, and `"format"` (when applicable) for every placeholder.
 - Use ICU `plural` and `select` syntax inside `.arb` files instead of building singular/plural strings in Dart.
 - Regenerate localization classes after editing `.arb` files:
 
