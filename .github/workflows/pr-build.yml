@@ -49,7 +49,9 @@ jobs:
           action = event_payload.get('action') or ''
           pr = event_payload.get('pull_request') or {}
           pr_body = pr.get('body') or ''
-          is_dependabot = (pr.get('user') or {}).get('login') == 'dependabot[bot]'
+          author = pr.get('user') or {}
+          is_dependabot = author.get('login') == 'dependabot[bot]' and author.get('id') == 49699333
+          branch = (pr.get('head') or {}).get('ref') or ''
 
           expected_labels = {
               'linux': 'Linux',
@@ -71,8 +73,11 @@ jobs:
           def parse_platforms(body):
               selected = {key: False for key in expected_labels}
               if is_dependabot:
-                  selected['linux'] = True
-                  return selected, True, True, ''
+                  if branch.startswith('dependabot/pub/'):
+                      return dict.fromkeys(expected_labels, True), True, True, ''
+                  if branch.startswith('dependabot/github_actions/'):
+                      return selected, True, False, ''
+                  return selected, False, False, 'unknown_dependabot_ecosystem'
 
               seen_expected_labels = set()
               for match in checkbox_pattern.finditer(body):
@@ -178,7 +183,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        flutter_arch: ${{ fromJSON(github.event.pull_request.user.login == 'dependabot[bot]' && '["x64"]' || '["x64","arm64"]') }}
+        flutter_arch: ${{ fromJSON(github.event.pull_request.user.id == 49699333 && '["x64"]' || '["x64","arm64"]') }}
     runs-on: ${{ matrix.flutter_arch == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
     needs: [detect-targets, check-requirements, run-tests]
     if: ${{ needs.detect-targets.outputs.should_run == 'true' && needs.detect-targets.outputs.linux == 'true' }}
@@ -250,17 +255,14 @@ jobs:
         run: flutter build linux --debug
 
   build-windows:
+    name: build-windows (${{ matrix.mode }})
     runs-on: windows-latest
     needs: [detect-targets, check-requirements, run-tests]
     if: ${{ needs.detect-targets.outputs.should_run == 'true' && needs.detect-targets.outputs.windows == 'true' }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - mode: debug
-            configuration: Debug
-          - mode: release
-            configuration: Release
+        mode: ${{ fromJSON(github.event.pull_request.user.id == 49699333 && '["release"]' || '["debug","release"]') }}
     permissions:
       contents: read
     steps:
@@ -294,7 +296,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: windows-${{ matrix.mode }}-bundle
-          path: build/windows/x64/runner/${{ matrix.configuration }}/
+          path: build/windows/x64/runner/${{ matrix.mode == 'release' && 'Release' || 'Debug' }}/
           retention-days: 1
 
   build-android-auto:

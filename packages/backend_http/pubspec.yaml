@@ -9,8 +9,7 @@ environment:
 resolution: workspace
 
 dependencies:
-  backend_core:
-    path: ../backend_core
+  backend_core: ^0.1.0
   dio: ^5.11.1
   meta: ^1.16.0
 

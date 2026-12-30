@@ -1,0 +1,37 @@
+name: Merge tested Dependabot updates
+
+on:
+  workflow_run:
+    workflows: ["PR builds"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.actor.id == 49699333 &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      github.event.workflow_run.actor.type == 'Bot' &&
+      github.event.workflow_run.run_attempt == 1 &&
+      github.event.workflow_run.path == '.github/workflows/pr-build.yml' &&
+      github.event.workflow_run.head_repository.id == github.event.repository.id &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/scripts/merge_dependabot.py
+      - run: python3 -I .github/scripts/merge_dependabot.py
+        env:
+          GH_TOKEN: ${{ github.token }}

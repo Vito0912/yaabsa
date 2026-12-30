@@ -9,10 +9,8 @@ environment:
 resolution: workspace
 
 dependencies:
-  backend_core:
-    path: ../backend_core
-  backend_http:
-    path: ../backend_http
+  backend_core: ^0.1.0
+  backend_http: ^0.1.0
   dio: ^5.11.1
   freezed_annotation: ^3.1.0
   json_annotation: ^4.12.0

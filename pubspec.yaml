@@ -14,18 +14,15 @@ workspace:
   - packages/backend_abs
   - packages/backend_audiosilo
   - packages/backend_storyteller
+  - packages/audio_service/audio_service_platform_interface
+  - packages/just_audio/just_audio_platform_interface
 
 dependencies:
-  backend_core:
-    path: ./packages/backend_core
-  backend_http:
-    path: ./packages/backend_http
-  backend_abs:
-    path: ./packages/backend_abs
-  backend_audiosilo:
-    path: ./packages/backend_audiosilo
-  backend_storyteller:
-    path: ./packages/backend_storyteller
+  backend_core: ^0.1.0
+  backend_http: ^0.1.0
+  backend_abs: ^0.1.0
+  backend_audiosilo: ^0.1.0
+  backend_storyteller: ^0.1.0
 
   flutter:
     sdk: flutter
@@ -159,10 +156,6 @@ dev_dependencies:
 
 
 dependency_overrides:
-  audio_service_platform_interface:
-    path: ./packages/audio_service/audio_service_platform_interface
-  just_audio_platform_interface:
-    path: ./packages/just_audio/just_audio_platform_interface
   dbus: ^0.8.0
 
 flutter:
