@@ -2,8 +2,21 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yaabsa/util/player_utils.dart';
+import 'package:yaabsa/util/sleep_lock.dart' as fallback;
 
 void main() {
+  test('web and mobile wake lock stays enabled until release', () async {
+    final states = <bool>[];
+    final release = await fallback.acquireSleepLock(
+      toggle: ({required bool enable}) async {
+        states.add(enable);
+      },
+    );
+    expect(states, [true]);
+    await release();
+    expect(states, [true, false]);
+  });
+
   test('playback and uploads share a lock until both stop', () async {
     final calls = <String>[];
     final inhibitor = SleepInhibitor(() async {
