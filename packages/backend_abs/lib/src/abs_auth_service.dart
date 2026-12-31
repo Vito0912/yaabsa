@@ -5,7 +5,11 @@ import 'package:backend_core/backend_core.dart';
 import 'package:backend_http/backend_http.dart';
 
 class AbsAuthService implements BackendAuthService {
-  AbsAuthService({required this._client, required this._baseUrlProvider, required this._onServerVersionUpdated});
+  AbsAuthService({
+    required this._client,
+    required this._baseUrlProvider,
+    required this._onServerVersionUpdated,
+  });
 
   final BackendDioClient _client;
   final String Function() _baseUrlProvider;
@@ -32,17 +36,21 @@ class AbsAuthService implements BackendAuthService {
 
   @override
   Future<ServerProbeResult> probeServer() async {
-    final response = await _client.request>(
-      '/status',
-      method: 'GET',
-      noCache: true,
-      extra: const <String, dynamic>{'skip_auth_refresh': true},
-    );
+    final response =
+        await _client.request >
+        (
+          '/status',
+          method: 'GET',
+          noCache: true,
+          extra: const <String, dynamic>{'skip_auth_refresh': true},
+        );
     final rawStatus = response.data ?? const <String, dynamic>{};
     final dto = AbsServerStatusDto.fromJson(rawStatus);
 
     if ((dto.app ?? '').toLowerCase() != 'audiobookshelf') {
-      throw BackendValidationException('Server at ${_baseUrlProvider()} is not Audiobookshelf');
+      throw BackendValidationException(
+        'Server at ${_baseUrlProvider()} is not Audiobookshelf',
+      );
     }
 
     _onServerVersionUpdated(dto.serverVersion);
@@ -60,7 +68,10 @@ class AbsAuthService implements BackendAuthService {
       serverVersion: dto.serverVersion,
       serverName: 'Audiobookshelf',
       isInitialized: dto.isInit,
-      capabilities: buildAbsCapabilities(serverVersion: dto.serverVersion, authMethods: dto.authMethods),
+      capabilities: buildAbsCapabilities(
+        serverVersion: dto.serverVersion,
+        authMethods: dto.authMethods,
+      ),
       extras: extras,
     );
   }
@@ -73,7 +84,10 @@ class AbsAuthService implements BackendAuthService {
           '/login',
           method: 'POST',
           fromJson: AbsLoginResponseDto.fromJson,
-          data: <String, dynamic>{'username': username.trim(), 'password': password},
+          data: <String, dynamic>{
+            'username': username.trim(),
+            'password': password,
+          },
           headers: const <String, dynamic>{'x-return-tokens': 'true'},
           noCache: true,
           extra: const <String, dynamic>{'skip_auth_refresh': true},
@@ -101,7 +115,11 @@ class AbsAuthService implements BackendAuthService {
           noCache: true,
           extra: const <String, dynamic>{'skip_auth_refresh': true},
         );
-        return _toAuthResult(dto, overrideAccessToken: accessToken, overrideRefreshToken: refreshToken);
+        return _toAuthResult(
+          dto,
+          overrideAccessToken: accessToken,
+          overrideRefreshToken: refreshToken,
+        );
     }
   }
 
@@ -158,7 +176,9 @@ class AbsAuthService implements BackendAuthService {
   }) {
     final userDto = dto.user;
     if (userDto == null) {
-      throw const BackendServerException('Authentication response missing user object');
+      throw const BackendServerException(
+        'Authentication response missing user object',
+      );
     }
 
     final serverVersion = dto.serverSettings?.version;
@@ -167,11 +187,15 @@ class AbsAuthService implements BackendAuthService {
     }
 
     final apiKey = explicitApiKey ?? userDto.apiKey;
-    final accessToken = overrideAccessToken ?? userDto.accessToken ?? userDto.token;
+    final accessToken =
+        overrideAccessToken ?? userDto.accessToken ?? userDto.token;
     final refreshToken = overrideRefreshToken ?? userDto.refreshToken;
     final AuthTokenBundle tokens = (apiKey != null && apiKey.isNotEmpty)
         ? ApiKeyTokenBundle(apiKey: apiKey)
-        : SessionTokenBundle(accessToken: accessToken ?? '', refreshToken: refreshToken);
+        : SessionTokenBundle(
+            accessToken: accessToken ?? '',
+            refreshToken: refreshToken,
+          );
 
     return AuthResult(
       account: mapAbsUserDtoToAccountProfile(userDto),
