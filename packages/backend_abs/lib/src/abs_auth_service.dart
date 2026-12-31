@@ -32,26 +32,19 @@ class AbsAuthService implements BackendAuthService {
 
   @override
   Future<ServerProbeResult> probeServer() async {
-    final response = await _client.request(
+    final dto = await _client.requestObject<AbsServerStatusDto>(
       '/status',
       method: 'GET',
+      fromJson: AbsServerStatusDto.fromJson,
       noCache: true,
       extra: const <String, dynamic>{'skip_auth_refresh': true},
     );
-    final rawStatus = response.data ?? const <String, dynamic>{};
-    final dto = AbsServerStatusDto.fromJson(rawStatus);
 
     if ((dto.app ?? '').toLowerCase() != 'audiobookshelf') {
       throw BackendValidationException('Server at ${_baseUrlProvider()} is not Audiobookshelf');
     }
 
     _onServerVersionUpdated(dto.serverVersion);
-
-    final extras = <String, Object?>{
-      ...rawStatus,
-      ...dto.toJson(),
-      'language': (rawStatus['language'] as String?) ?? 'en',
-    };
 
     return ServerProbeResult(
       backendType: BackendTypeId.abs.value,
@@ -61,7 +54,7 @@ class AbsAuthService implements BackendAuthService {
       serverName: 'Audiobookshelf',
       isInitialized: dto.isInit,
       capabilities: buildAbsCapabilities(serverVersion: dto.serverVersion, authMethods: dto.authMethods),
-      extras: extras,
+      extras: Map<String, Object?>.from(dto.toJson()),
     );
   }
 
