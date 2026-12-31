@@ -1,3 +1,4 @@
+import 'package:backend_abs/api/me/status.dart';
 import 'package:backend_http/backend_http.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
@@ -66,11 +67,16 @@ abstract class AbsLoginResponseDto with _$AbsLoginResponseDto {
 
 @freezed
 abstract class AbsServerStatusDto with _$AbsServerStatusDto {
+  @JsonSerializable(explicitToJson: true)
   const factory AbsServerStatusDto({
     @JsonKey(name: 'app', fromJson: jsonStringFromDynamic) String? app,
     @JsonKey(name: 'serverVersion', fromJson: jsonStringFromDynamic) String? serverVersion,
     @JsonKey(name: 'isInit', fromJson: jsonBoolRequiredFromDynamic) @Default(true) bool isInit,
+    @JsonKey(name: 'language', fromJson: jsonStringFromDynamic) String? language,
+    @JsonKey(name: 'authFormData') AuthFormData? authFormData,
     @JsonKey(name: 'authMethods', fromJson: jsonStringListFromDynamic) @Default(<String>[]) List<String> authMethods,
+    @JsonKey(name: 'ConfigPath', fromJson: jsonStringFromDynamic) String? configPath,
+    @JsonKey(name: 'MetadataPath', fromJson: jsonStringFromDynamic) String? metadataPath,
   }) = _AbsServerStatusDto;
 
   factory AbsServerStatusDto.fromJson(Map<String, dynamic> json) => _$AbsServerStatusDtoFromJson(json);

@@ -259,15 +259,16 @@ class SignIn extends HookConsumerWidget {
         }
 
         if (probed != null) {
-          probeResult.value = probed;
           if (probed.capabilities.auth.supportsMagicConfig) {
             final absStatus = ServerStatus.fromJson(Map<String, dynamic>.from(probed.extras));
+            probeResult.value = probed;
             status.value = absStatus;
             lastCheckedServer.value = normalizedServer;
             statusError.value = null;
             return absStatus;
           }
 
+          probeResult.value = probed;
           status.value = null;
           lastCheckedServer.value = normalizedServer;
           statusError.value = null;

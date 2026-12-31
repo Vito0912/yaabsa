@@ -5,6 +5,7 @@ part 'status.g.dart';
 
 @freezed
 abstract class ServerStatus with _$ServerStatus {
+  @JsonSerializable(explicitToJson: true)
   const factory ServerStatus({
     @JsonKey(name: 'app') required String app,
     @JsonKey(name: 'serverVersion') required String serverVersion,

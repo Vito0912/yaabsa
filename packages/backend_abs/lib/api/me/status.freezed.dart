@@ -231,8 +231,8 @@ return $default(_that.app,_that.serverVersion,_that.isInit,_that.language,_that.
 }
 
 /// @nodoc
-@JsonSerializable()
 
+@JsonSerializable(explicitToJson: true)
 class _ServerStatus implements ServerStatus {
   const _ServerStatus({@JsonKey(name: 'app') required this.app, @JsonKey(name: 'serverVersion') required this.serverVersion, @JsonKey(name: 'isInit') required this.isInit, @JsonKey(name: 'language') required this.language, @JsonKey(name: 'authMethods')  List<String> authMethods = const <String>[], @JsonKey(name: 'authFormData') this.authFormData, @JsonKey(name: 'ConfigPath') this.configPath, @JsonKey(name: 'MetadataPath') this.metadataPath}): _authMethods = authMethods;
   factory _ServerStatus.fromJson(Map<String, dynamic> json) => _$ServerStatusFromJson(json);

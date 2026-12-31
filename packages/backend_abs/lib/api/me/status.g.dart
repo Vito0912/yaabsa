@@ -25,7 +25,7 @@ Map<String, dynamic> _$ServerStatusToJson(_ServerStatus instance) => <String, dy
   'isInit': instance.isInit,
   'language': instance.language,
   'authMethods': instance.authMethods,
-  'authFormData': instance.authFormData,
+  'authFormData': instance.authFormData?.toJson(),
   'ConfigPath': instance.configPath,
   'MetadataPath': instance.metadataPath,
 };

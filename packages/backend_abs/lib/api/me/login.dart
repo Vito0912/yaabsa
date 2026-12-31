@@ -9,9 +9,9 @@ part 'login.g.dart';
 abstract class Login with _$Login {
   const factory Login({
     @JsonKey(name: "user") required User user,
-    @JsonKey(name: "userDefaultLibraryId") required String userDefaultLibraryId,
+    @JsonKey(name: "userDefaultLibraryId") String? userDefaultLibraryId,
     @JsonKey(name: "serverSettings") required ServerSettings serverSettings,
-    @JsonKey(name: "Source") required String source,
+    @JsonKey(name: "Source") String? source,
   }) = _Login;
 
   factory Login.fromJson(Map<String, dynamic> json) => _$LoginFromJson(json);

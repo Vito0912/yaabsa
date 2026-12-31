@@ -1228,7 +1228,7 @@ $AbsServerSettingsDtoCopyWith<$Res>? get serverSettings {
 /// @nodoc
 mixin _$AbsServerStatusDto {
 
-@JsonKey(name: 'app', fromJson: jsonStringFromDynamic) String? get app;@JsonKey(name: 'serverVersion', fromJson: jsonStringFromDynamic) String? get serverVersion;@JsonKey(name: 'isInit', fromJson: jsonBoolRequiredFromDynamic) bool get isInit;@JsonKey(name: 'authMethods', fromJson: jsonStringListFromDynamic) List<String> get authMethods;
+@JsonKey(name: 'app', fromJson: jsonStringFromDynamic) String? get app;@JsonKey(name: 'serverVersion', fromJson: jsonStringFromDynamic) String? get serverVersion;@JsonKey(name: 'isInit', fromJson: jsonBoolRequiredFromDynamic) bool get isInit;@JsonKey(name: 'language', fromJson: jsonStringFromDynamic) String? get language;@JsonKey(name: 'authFormData') AuthFormData? get authFormData;@JsonKey(name: 'authMethods', fromJson: jsonStringListFromDynamic) List<String> get authMethods;@JsonKey(name: 'ConfigPath', fromJson: jsonStringFromDynamic) String? get configPath;@JsonKey(name: 'MetadataPath', fromJson: jsonStringFromDynamic) String? get metadataPath;
 /// Create a copy of AbsServerStatusDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1242,20 +1242,20 @@ $AbsServerStatusDtoCopyWith<AbsServerStatusDto> get copyWith => _$AbsServerStatu
 @override
 bool operator ==(Object other) {
   final _this = this as AbsServerStatusDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AbsServerStatusDto&&(identical(other.app, _this.app) || other.app == _this.app)&&(identical(other.serverVersion, _this.serverVersion) || other.serverVersion == _this.serverVersion)&&(identical(other.isInit, _this.isInit) || other.isInit == _this.isInit)&&const DeepCollectionEquality().equals(other.authMethods, _this.authMethods));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AbsServerStatusDto&&(identical(other.app, _this.app) || other.app == _this.app)&&(identical(other.serverVersion, _this.serverVersion) || other.serverVersion == _this.serverVersion)&&(identical(other.isInit, _this.isInit) || other.isInit == _this.isInit)&&(identical(other.language, _this.language) || other.language == _this.language)&&(identical(other.authFormData, _this.authFormData) || other.authFormData == _this.authFormData)&&const DeepCollectionEquality().equals(other.authMethods, _this.authMethods)&&(identical(other.configPath, _this.configPath) || other.configPath == _this.configPath)&&(identical(other.metadataPath, _this.metadataPath) || other.metadataPath == _this.metadataPath));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as AbsServerStatusDto;
-  return Object.hash(runtimeType,_this.app,_this.serverVersion,_this.isInit,const DeepCollectionEquality().hash(_this.authMethods));
+  return Object.hash(runtimeType,_this.app,_this.serverVersion,_this.isInit,_this.language,_this.authFormData,const DeepCollectionEquality().hash(_this.authMethods),_this.configPath,_this.metadataPath);
 }
 
 @override
 String toString() {
   final _this = this as AbsServerStatusDto;
-  return 'AbsServerStatusDto(app: ${_this.app}, serverVersion: ${_this.serverVersion}, isInit: ${_this.isInit}, authMethods: ${_this.authMethods})';
+  return 'AbsServerStatusDto(app: ${_this.app}, serverVersion: ${_this.serverVersion}, isInit: ${_this.isInit}, language: ${_this.language}, authFormData: ${_this.authFormData}, authMethods: ${_this.authMethods}, configPath: ${_this.configPath}, metadataPath: ${_this.metadataPath})';
 }
 
 
@@ -1266,11 +1266,11 @@ abstract mixin class $AbsServerStatusDtoCopyWith<$Res>  {
   factory $AbsServerStatusDtoCopyWith(AbsServerStatusDto value, $Res Function(AbsServerStatusDto) _then) = _$AbsServerStatusDtoCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'app', fromJson: jsonStringFromDynamic) String? app,@JsonKey(name: 'serverVersion', fromJson: jsonStringFromDynamic) String? serverVersion,@JsonKey(name: 'isInit', fromJson: jsonBoolRequiredFromDynamic) bool isInit,@JsonKey(name: 'authMethods', fromJson: jsonStringListFromDynamic) List<String> authMethods
+@JsonKey(name: 'app', fromJson: jsonStringFromDynamic) String? app,@JsonKey(name: 'serverVersion', fromJson: jsonStringFromDynamic) String? serverVersion,@JsonKey(name: 'isInit', fromJson: jsonBoolRequiredFromDynamic) bool isInit,@JsonKey(name: 'language', fromJson: jsonStringFromDynamic) String? language,@JsonKey(name: 'authFormData') AuthFormData? authFormData,@JsonKey(name: 'authMethods', fromJson: jsonStringListFromDynamic) List<String> authMethods,@JsonKey(name: 'ConfigPath', fromJson: jsonStringFromDynamic) String? configPath,@JsonKey(name: 'MetadataPath', fromJson: jsonStringFromDynamic) String? metadataPath
 });
 
 
-
+$AuthFormDataCopyWith<$Res>? get authFormData;
 
 }
 /// @nodoc
@@ -1283,16 +1283,32 @@ class _$AbsServerStatusDtoCopyWithImpl<$Res>
 
 /// Create a copy of AbsServerStatusDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? app = freezed,Object? serverVersion = freezed,Object? isInit = null,Object? authMethods = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? app = freezed,Object? serverVersion = freezed,Object? isInit = null,Object? language = freezed,Object? authFormData = freezed,Object? authMethods = null,Object? configPath = freezed,Object? metadataPath = freezed,}) {
   return _then(AbsServerStatusDto(
 app: freezed == app ? _self.app : app // ignore: cast_nullable_to_non_nullable
 as String?,serverVersion: freezed == serverVersion ? _self.serverVersion : serverVersion // ignore: cast_nullable_to_non_nullable
 as String?,isInit: null == isInit ? _self.isInit : isInit // ignore: cast_nullable_to_non_nullable
-as bool,authMethods: null == authMethods ? _self.authMethods : authMethods // ignore: cast_nullable_to_non_nullable
-as List<String>,
+as bool,language: freezed == language ? _self.language : language // ignore: cast_nullable_to_non_nullable
+as String?,authFormData: freezed == authFormData ? _self.authFormData : authFormData // ignore: cast_nullable_to_non_nullable
+as AuthFormData?,authMethods: null == authMethods ? _self.authMethods : authMethods // ignore: cast_nullable_to_non_nullable
+as List<String>,configPath: freezed == configPath ? _self.configPath : configPath // ignore: cast_nullable_to_non_nullable
+as String?,metadataPath: freezed == metadataPath ? _self.metadataPath : metadataPath // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
+/// Create a copy of AbsServerStatusDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$AuthFormDataCopyWith<$Res>? get authFormData {
+    if (_self.authFormData == null) {
+    return null;
+  }
 
+  return $AuthFormDataCopyWith<$Res>(_self.authFormData!, (value) {
+    return _then(_self.copyWith(authFormData: value));
+  });
+}
 }
 
 
@@ -1374,10 +1390,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'app', fromJson: jsonStringFromDynamic)  String? app, @JsonKey(name: 'serverVersion', fromJson: jsonStringFromDynamic)  String? serverVersion, @JsonKey(name: 'isInit', fromJson: jsonBoolRequiredFromDynamic)  bool isInit, @JsonKey(name: 'authMethods', fromJson: jsonStringListFromDynamic)  List<String> authMethods)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'app', fromJson: jsonStringFromDynamic)  String? app, @JsonKey(name: 'serverVersion', fromJson: jsonStringFromDynamic)  String? serverVersion, @JsonKey(name: 'isInit', fromJson: jsonBoolRequiredFromDynamic)  bool isInit, @JsonKey(name: 'language', fromJson: jsonStringFromDynamic)  String? language, @JsonKey(name: 'authFormData')  AuthFormData? authFormData, @JsonKey(name: 'authMethods', fromJson: jsonStringListFromDynamic)  List<String> authMethods, @JsonKey(name: 'ConfigPath', fromJson: jsonStringFromDynamic)  String? configPath, @JsonKey(name: 'MetadataPath', fromJson: jsonStringFromDynamic)  String? metadataPath)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AbsServerStatusDto() when $default != null:
-return $default(_that.app,_that.serverVersion,_that.isInit,_that.authMethods);case _:
+return $default(_that.app,_that.serverVersion,_that.isInit,_that.language,_that.authFormData,_that.authMethods,_that.configPath,_that.metadataPath);case _:
   return orElse();
 
 }
@@ -1395,10 +1411,10 @@ return $default(_that.app,_that.serverVersion,_that.isInit,_that.authMethods);ca
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'app', fromJson: jsonStringFromDynamic)  String? app, @JsonKey(name: 'serverVersion', fromJson: jsonStringFromDynamic)  String? serverVersion, @JsonKey(name: 'isInit', fromJson: jsonBoolRequiredFromDynamic)  bool isInit, @JsonKey(name: 'authMethods', fromJson: jsonStringListFromDynamic)  List<String> authMethods)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'app', fromJson: jsonStringFromDynamic)  String? app, @JsonKey(name: 'serverVersion', fromJson: jsonStringFromDynamic)  String? serverVersion, @JsonKey(name: 'isInit', fromJson: jsonBoolRequiredFromDynamic)  bool isInit, @JsonKey(name: 'language', fromJson: jsonStringFromDynamic)  String? language, @JsonKey(name: 'authFormData')  AuthFormData? authFormData, @JsonKey(name: 'authMethods', fromJson: jsonStringListFromDynamic)  List<String> authMethods, @JsonKey(name: 'ConfigPath', fromJson: jsonStringFromDynamic)  String? configPath, @JsonKey(name: 'MetadataPath', fromJson: jsonStringFromDynamic)  String? metadataPath)  $default,) {final _that = this;
 switch (_that) {
 case _AbsServerStatusDto():
-return $default(_that.app,_that.serverVersion,_that.isInit,_that.authMethods);case _:
+return $default(_that.app,_that.serverVersion,_that.isInit,_that.language,_that.authFormData,_that.authMethods,_that.configPath,_that.metadataPath);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1415,10 +1431,10 @@ return $default(_that.app,_that.serverVersion,_that.isInit,_that.authMethods);ca
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'app', fromJson: jsonStringFromDynamic)  String? app, @JsonKey(name: 'serverVersion', fromJson: jsonStringFromDynamic)  String? serverVersion, @JsonKey(name: 'isInit', fromJson: jsonBoolRequiredFromDynamic)  bool isInit, @JsonKey(name: 'authMethods', fromJson: jsonStringListFromDynamic)  List<String> authMethods)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'app', fromJson: jsonStringFromDynamic)  String? app, @JsonKey(name: 'serverVersion', fromJson: jsonStringFromDynamic)  String? serverVersion, @JsonKey(name: 'isInit', fromJson: jsonBoolRequiredFromDynamic)  bool isInit, @JsonKey(name: 'language', fromJson: jsonStringFromDynamic)  String? language, @JsonKey(name: 'authFormData')  AuthFormData? authFormData, @JsonKey(name: 'authMethods', fromJson: jsonStringListFromDynamic)  List<String> authMethods, @JsonKey(name: 'ConfigPath', fromJson: jsonStringFromDynamic)  String? configPath, @JsonKey(name: 'MetadataPath', fromJson: jsonStringFromDynamic)  String? metadataPath)?  $default,) {final _that = this;
 switch (_that) {
 case _AbsServerStatusDto() when $default != null:
-return $default(_that.app,_that.serverVersion,_that.isInit,_that.authMethods);case _:
+return $default(_that.app,_that.serverVersion,_that.isInit,_that.language,_that.authFormData,_that.authMethods,_that.configPath,_that.metadataPath);case _:
   return null;
 
 }
@@ -1427,15 +1443,17 @@ return $default(_that.app,_that.serverVersion,_that.isInit,_that.authMethods);ca
 }
 
 /// @nodoc
-@JsonSerializable()
 
+@JsonSerializable(explicitToJson: true)
 class _AbsServerStatusDto implements AbsServerStatusDto {
-  const _AbsServerStatusDto({@JsonKey(name: 'app', fromJson: jsonStringFromDynamic) this.app, @JsonKey(name: 'serverVersion', fromJson: jsonStringFromDynamic) this.serverVersion, @JsonKey(name: 'isInit', fromJson: jsonBoolRequiredFromDynamic) this.isInit = true, @JsonKey(name: 'authMethods', fromJson: jsonStringListFromDynamic)  List<String> authMethods = const <String>[]}): _authMethods = authMethods;
+  const _AbsServerStatusDto({@JsonKey(name: 'app', fromJson: jsonStringFromDynamic) this.app, @JsonKey(name: 'serverVersion', fromJson: jsonStringFromDynamic) this.serverVersion, @JsonKey(name: 'isInit', fromJson: jsonBoolRequiredFromDynamic) this.isInit = true, @JsonKey(name: 'language', fromJson: jsonStringFromDynamic) this.language, @JsonKey(name: 'authFormData') this.authFormData, @JsonKey(name: 'authMethods', fromJson: jsonStringListFromDynamic)  List<String> authMethods = const <String>[], @JsonKey(name: 'ConfigPath', fromJson: jsonStringFromDynamic) this.configPath, @JsonKey(name: 'MetadataPath', fromJson: jsonStringFromDynamic) this.metadataPath}): _authMethods = authMethods;
   factory _AbsServerStatusDto.fromJson(Map<String, dynamic> json) => _$AbsServerStatusDtoFromJson(json);
 
 @override@JsonKey(name: 'app', fromJson: jsonStringFromDynamic) final  String? app;
 @override@JsonKey(name: 'serverVersion', fromJson: jsonStringFromDynamic) final  String? serverVersion;
 @override@JsonKey(name: 'isInit', fromJson: jsonBoolRequiredFromDynamic) final  bool isInit;
+@override@JsonKey(name: 'language', fromJson: jsonStringFromDynamic) final  String? language;
+@override@JsonKey(name: 'authFormData') final  AuthFormData? authFormData;
  final  List<String> _authMethods;
 @override@JsonKey(name: 'authMethods', fromJson: jsonStringListFromDynamic) List<String> get authMethods {
   if (_authMethods is EqualUnmodifiableListView) return _authMethods;
@@ -1443,6 +1461,8 @@ class _AbsServerStatusDto implements AbsServerStatusDto {
   return EqualUnmodifiableListView(_authMethods);
 }
 
+@override@JsonKey(name: 'ConfigPath', fromJson: jsonStringFromDynamic) final  String? configPath;
+@override@JsonKey(name: 'MetadataPath', fromJson: jsonStringFromDynamic) final  String? metadataPath;
 
 /// Create a copy of AbsServerStatusDto
 /// with the given fields replaced by the non-null parameter values.
@@ -1457,18 +1477,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AbsServerStatusDto&&(identical(other.app, app) || other.app == app)&&(identical(other.serverVersion, serverVersion) || other.serverVersion == serverVersion)&&(identical(other.isInit, isInit) || other.isInit == isInit)&&const DeepCollectionEquality().equals(other.authMethods, _authMethods));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AbsServerStatusDto&&(identical(other.app, app) || other.app == app)&&(identical(other.serverVersion, serverVersion) || other.serverVersion == serverVersion)&&(identical(other.isInit, isInit) || other.isInit == isInit)&&(identical(other.language, language) || other.language == language)&&(identical(other.authFormData, authFormData) || other.authFormData == authFormData)&&const DeepCollectionEquality().equals(other.authMethods, _authMethods)&&(identical(other.configPath, configPath) || other.configPath == configPath)&&(identical(other.metadataPath, metadataPath) || other.metadataPath == metadataPath));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,app,serverVersion,isInit,const DeepCollectionEquality().hash(_authMethods));
+    return Object.hash(runtimeType,app,serverVersion,isInit,language,authFormData,const DeepCollectionEquality().hash(_authMethods),configPath,metadataPath);
 }
 
 @override
 String toString() {
-    return 'AbsServerStatusDto(app: $app, serverVersion: $serverVersion, isInit: $isInit, authMethods: $authMethods)';
+    return 'AbsServerStatusDto(app: $app, serverVersion: $serverVersion, isInit: $isInit, language: $language, authFormData: $authFormData, authMethods: $authMethods, configPath: $configPath, metadataPath: $metadataPath)';
 }
 
 
@@ -1479,11 +1499,11 @@ abstract mixin class _$AbsServerStatusDtoCopyWith<$Res> implements $AbsServerSta
   factory _$AbsServerStatusDtoCopyWith(_AbsServerStatusDto value, $Res Function(_AbsServerStatusDto) _then) = __$AbsServerStatusDtoCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'app', fromJson: jsonStringFromDynamic) String? app,@JsonKey(name: 'serverVersion', fromJson: jsonStringFromDynamic) String? serverVersion,@JsonKey(name: 'isInit', fromJson: jsonBoolRequiredFromDynamic) bool isInit,@JsonKey(name: 'authMethods', fromJson: jsonStringListFromDynamic) List<String> authMethods
+@JsonKey(name: 'app', fromJson: jsonStringFromDynamic) String? app,@JsonKey(name: 'serverVersion', fromJson: jsonStringFromDynamic) String? serverVersion,@JsonKey(name: 'isInit', fromJson: jsonBoolRequiredFromDynamic) bool isInit,@JsonKey(name: 'language', fromJson: jsonStringFromDynamic) String? language,@JsonKey(name: 'authFormData') AuthFormData? authFormData,@JsonKey(name: 'authMethods', fromJson: jsonStringListFromDynamic) List<String> authMethods,@JsonKey(name: 'ConfigPath', fromJson: jsonStringFromDynamic) String? configPath,@JsonKey(name: 'MetadataPath', fromJson: jsonStringFromDynamic) String? metadataPath
 });
 
 
-
+@override $AuthFormDataCopyWith<$Res>? get authFormData;
 
 }
 /// @nodoc
@@ -1496,17 +1516,33 @@ class __$AbsServerStatusDtoCopyWithImpl<$Res>
 
 /// Create a copy of AbsServerStatusDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? app = freezed,Object? serverVersion = freezed,Object? isInit = null,Object? authMethods = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? app = freezed,Object? serverVersion = freezed,Object? isInit = null,Object? language = freezed,Object? authFormData = freezed,Object? authMethods = null,Object? configPath = freezed,Object? metadataPath = freezed,}) {
   return _then(_AbsServerStatusDto(
 app: freezed == app ? _self.app : app // ignore: cast_nullable_to_non_nullable
 as String?,serverVersion: freezed == serverVersion ? _self.serverVersion : serverVersion // ignore: cast_nullable_to_non_nullable
 as String?,isInit: null == isInit ? _self.isInit : isInit // ignore: cast_nullable_to_non_nullable
-as bool,authMethods: null == authMethods ? _self._authMethods : authMethods // ignore: cast_nullable_to_non_nullable
-as List<String>,
+as bool,language: freezed == language ? _self.language : language // ignore: cast_nullable_to_non_nullable
+as String?,authFormData: freezed == authFormData ? _self.authFormData : authFormData // ignore: cast_nullable_to_non_nullable
+as AuthFormData?,authMethods: null == authMethods ? _self._authMethods : authMethods // ignore: cast_nullable_to_non_nullable
+as List<String>,configPath: freezed == configPath ? _self.configPath : configPath // ignore: cast_nullable_to_non_nullable
+as String?,metadataPath: freezed == metadataPath ? _self.metadataPath : metadataPath // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
+/// Create a copy of AbsServerStatusDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$AuthFormDataCopyWith<$Res>? get authFormData {
+    if (_self.authFormData == null) {
+    return null;
+  }
 
+  return $AuthFormDataCopyWith<$Res>(_self.authFormData!, (value) {
+    return _then(_self.copyWith(authFormData: value));
+  });
+}
 }
 
 // dart format on

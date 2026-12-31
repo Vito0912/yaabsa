@@ -92,12 +92,22 @@ _AbsServerStatusDto _$AbsServerStatusDtoFromJson(Map<String, dynamic> json) => _
   app: jsonStringFromDynamic(json['app']),
   serverVersion: jsonStringFromDynamic(json['serverVersion']),
   isInit: json['isInit'] == null ? true : jsonBoolRequiredFromDynamic(json['isInit']),
+  language: jsonStringFromDynamic(json['language']),
+  authFormData: json['authFormData'] == null
+      ? null
+      : AuthFormData.fromJson(json['authFormData'] as Map<String, dynamic>),
   authMethods: json['authMethods'] == null ? const <String>[] : jsonStringListFromDynamic(json['authMethods']),
+  configPath: jsonStringFromDynamic(json['ConfigPath']),
+  metadataPath: jsonStringFromDynamic(json['MetadataPath']),
 );
 
 Map<String, dynamic> _$AbsServerStatusDtoToJson(_AbsServerStatusDto instance) => <String, dynamic>{
   'app': instance.app,
   'serverVersion': instance.serverVersion,
   'isInit': instance.isInit,
+  'language': instance.language,
+  'authFormData': instance.authFormData?.toJson(),
   'authMethods': instance.authMethods,
+  'ConfigPath': instance.configPath,
+  'MetadataPath': instance.metadataPath,
 };

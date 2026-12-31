@@ -46,6 +46,10 @@ class AbsAuthService implements BackendAuthService {
 
     _onServerVersionUpdated(dto.serverVersion);
 
+    final extras = Map<String, Object?>.from(dto.toJson());
+    extras['language'] ??= 'en';
+    extras['serverVersion'] ??= '';
+
     return ServerProbeResult(
       backendType: BackendTypeId.abs.value,
       displayName: 'Audiobookshelf',
@@ -54,7 +58,7 @@ class AbsAuthService implements BackendAuthService {
       serverName: 'Audiobookshelf',
       isInitialized: dto.isInit,
       capabilities: buildAbsCapabilities(serverVersion: dto.serverVersion, authMethods: dto.authMethods),
-      extras: Map<String, Object?>.from(dto.toJson()),
+      extras: extras,
     );
   }
 

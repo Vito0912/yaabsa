@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Login {
 
-@JsonKey(name: "user") User get user;@JsonKey(name: "userDefaultLibraryId") String get userDefaultLibraryId;@JsonKey(name: "serverSettings") ServerSettings get serverSettings;@JsonKey(name: "Source") String get source;
+@JsonKey(name: "user") User get user;@JsonKey(name: "userDefaultLibraryId") String? get userDefaultLibraryId;@JsonKey(name: "serverSettings") ServerSettings get serverSettings;@JsonKey(name: "Source") String? get source;
 /// Create a copy of Login
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -54,7 +54,7 @@ abstract mixin class $LoginCopyWith<$Res>  {
   factory $LoginCopyWith(Login value, $Res Function(Login) _then) = _$LoginCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: "user") User user,@JsonKey(name: "userDefaultLibraryId") String userDefaultLibraryId,@JsonKey(name: "serverSettings") ServerSettings serverSettings,@JsonKey(name: "Source") String source
+@JsonKey(name: "user") User user,@JsonKey(name: "userDefaultLibraryId") String? userDefaultLibraryId,@JsonKey(name: "serverSettings") ServerSettings serverSettings,@JsonKey(name: "Source") String? source
 });
 
 
@@ -71,13 +71,13 @@ class _$LoginCopyWithImpl<$Res>
 
 /// Create a copy of Login
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? user = null,Object? userDefaultLibraryId = null,Object? serverSettings = null,Object? source = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? user = null,Object? userDefaultLibraryId = freezed,Object? serverSettings = null,Object? source = freezed,}) {
   return _then(Login(
 user: null == user ? _self.user : user // ignore: cast_nullable_to_non_nullable
-as User,userDefaultLibraryId: null == userDefaultLibraryId ? _self.userDefaultLibraryId : userDefaultLibraryId // ignore: cast_nullable_to_non_nullable
-as String,serverSettings: null == serverSettings ? _self.serverSettings : serverSettings // ignore: cast_nullable_to_non_nullable
-as ServerSettings,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
-as String,
+as User,userDefaultLibraryId: freezed == userDefaultLibraryId ? _self.userDefaultLibraryId : userDefaultLibraryId // ignore: cast_nullable_to_non_nullable
+as String?,serverSettings: null == serverSettings ? _self.serverSettings : serverSettings // ignore: cast_nullable_to_non_nullable
+as ServerSettings,source: freezed == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 /// Create a copy of Login
@@ -180,7 +180,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: "user")  User user, @JsonKey(name: "userDefaultLibraryId")  String userDefaultLibraryId, @JsonKey(name: "serverSettings")  ServerSettings serverSettings, @JsonKey(name: "Source")  String source)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: "user")  User user, @JsonKey(name: "userDefaultLibraryId")  String? userDefaultLibraryId, @JsonKey(name: "serverSettings")  ServerSettings serverSettings, @JsonKey(name: "Source")  String? source)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Login() when $default != null:
 return $default(_that.user,_that.userDefaultLibraryId,_that.serverSettings,_that.source);case _:
@@ -201,7 +201,7 @@ return $default(_that.user,_that.userDefaultLibraryId,_that.serverSettings,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: "user")  User user, @JsonKey(name: "userDefaultLibraryId")  String userDefaultLibraryId, @JsonKey(name: "serverSettings")  ServerSettings serverSettings, @JsonKey(name: "Source")  String source)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: "user")  User user, @JsonKey(name: "userDefaultLibraryId")  String? userDefaultLibraryId, @JsonKey(name: "serverSettings")  ServerSettings serverSettings, @JsonKey(name: "Source")  String? source)  $default,) {final _that = this;
 switch (_that) {
 case _Login():
 return $default(_that.user,_that.userDefaultLibraryId,_that.serverSettings,_that.source);case _:
@@ -221,7 +221,7 @@ return $default(_that.user,_that.userDefaultLibraryId,_that.serverSettings,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: "user")  User user, @JsonKey(name: "userDefaultLibraryId")  String userDefaultLibraryId, @JsonKey(name: "serverSettings")  ServerSettings serverSettings, @JsonKey(name: "Source")  String source)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: "user")  User user, @JsonKey(name: "userDefaultLibraryId")  String? userDefaultLibraryId, @JsonKey(name: "serverSettings")  ServerSettings serverSettings, @JsonKey(name: "Source")  String? source)?  $default,) {final _that = this;
 switch (_that) {
 case _Login() when $default != null:
 return $default(_that.user,_that.userDefaultLibraryId,_that.serverSettings,_that.source);case _:
@@ -236,13 +236,13 @@ return $default(_that.user,_that.userDefaultLibraryId,_that.serverSettings,_that
 @JsonSerializable()
 
 class _Login implements Login {
-  const _Login({@JsonKey(name: "user") required this.user, @JsonKey(name: "userDefaultLibraryId") required this.userDefaultLibraryId, @JsonKey(name: "serverSettings") required this.serverSettings, @JsonKey(name: "Source") required this.source});
+  const _Login({@JsonKey(name: "user") required this.user, @JsonKey(name: "userDefaultLibraryId") this.userDefaultLibraryId, @JsonKey(name: "serverSettings") required this.serverSettings, @JsonKey(name: "Source") this.source});
   factory _Login.fromJson(Map<String, dynamic> json) => _$LoginFromJson(json);
 
 @override@JsonKey(name: "user") final  User user;
-@override@JsonKey(name: "userDefaultLibraryId") final  String userDefaultLibraryId;
+@override@JsonKey(name: "userDefaultLibraryId") final  String? userDefaultLibraryId;
 @override@JsonKey(name: "serverSettings") final  ServerSettings serverSettings;
-@override@JsonKey(name: "Source") final  String source;
+@override@JsonKey(name: "Source") final  String? source;
 
 /// Create a copy of Login
 /// with the given fields replaced by the non-null parameter values.
@@ -279,7 +279,7 @@ abstract mixin class _$LoginCopyWith<$Res> implements $LoginCopyWith<$Res> {
   factory _$LoginCopyWith(_Login value, $Res Function(_Login) _then) = __$LoginCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: "user") User user,@JsonKey(name: "userDefaultLibraryId") String userDefaultLibraryId,@JsonKey(name: "serverSettings") ServerSettings serverSettings,@JsonKey(name: "Source") String source
+@JsonKey(name: "user") User user,@JsonKey(name: "userDefaultLibraryId") String? userDefaultLibraryId,@JsonKey(name: "serverSettings") ServerSettings serverSettings,@JsonKey(name: "Source") String? source
 });
 
 
@@ -296,13 +296,13 @@ class __$LoginCopyWithImpl<$Res>
 
 /// Create a copy of Login
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? user = null,Object? userDefaultLibraryId = null,Object? serverSettings = null,Object? source = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? user = null,Object? userDefaultLibraryId = freezed,Object? serverSettings = null,Object? source = freezed,}) {
   return _then(_Login(
 user: null == user ? _self.user : user // ignore: cast_nullable_to_non_nullable
-as User,userDefaultLibraryId: null == userDefaultLibraryId ? _self.userDefaultLibraryId : userDefaultLibraryId // ignore: cast_nullable_to_non_nullable
-as String,serverSettings: null == serverSettings ? _self.serverSettings : serverSettings // ignore: cast_nullable_to_non_nullable
-as ServerSettings,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
-as String,
+as User,userDefaultLibraryId: freezed == userDefaultLibraryId ? _self.userDefaultLibraryId : userDefaultLibraryId // ignore: cast_nullable_to_non_nullable
+as String?,serverSettings: null == serverSettings ? _self.serverSettings : serverSettings // ignore: cast_nullable_to_non_nullable
+as ServerSettings,source: freezed == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
