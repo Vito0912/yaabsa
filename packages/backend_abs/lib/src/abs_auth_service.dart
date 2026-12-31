@@ -36,14 +36,12 @@ class AbsAuthService implements BackendAuthService {
 
   @override
   Future<ServerProbeResult> probeServer() async {
-    final response =
-        await _client.request >
-        (
-          '/status',
-          method: 'GET',
-          noCache: true,
-          extra: const <String, dynamic>{'skip_auth_refresh': true},
-        );
+    final response = await _client.request(
+      '/status',
+      method: 'GET',
+      noCache: true,
+      extra: const <String, dynamic>{'skip_auth_refresh': true},
+    );
     final rawStatus = response.data ?? const <String, dynamic>{};
     final dto = AbsServerStatusDto.fromJson(rawStatus);
 
