@@ -32,12 +32,13 @@ class AbsAuthService implements BackendAuthService {
 
   @override
   Future<ServerProbeResult> probeServer() async {
-    final rawStatus = await _client.requestMap(
+    final response = await _client.request>(
       '/status',
       method: 'GET',
       noCache: true,
       extra: const <String, dynamic>{'skip_auth_refresh': true},
     );
+    final rawStatus = response.data ?? const <String, dynamic>{};
     final dto = AbsServerStatusDto.fromJson(rawStatus);
 
     if ((dto.app ?? '').toLowerCase() != 'audiobookshelf') {
