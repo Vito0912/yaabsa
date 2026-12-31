@@ -4,14 +4,12 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yaabsa/util/logger.dart';
 import 'package:backend_abs/api/library_items/device_info.dart';
-import 'package:yaabsa/database/settings_manager.dart'
-    show settingsManagerProvider;
+import 'package:yaabsa/database/settings_manager.dart' show settingsManagerProvider;
 import 'package:yaabsa/util/globals.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:yaabsa/util/setting_key.dart';
 
-import 'package:yaabsa/util/sleep_lock.dart'
-    if (dart.library.ffi) 'package:yaabsa/util/sleep_lock_native.dart';
+import 'package:yaabsa/util/sleep_lock.dart' if (dart.library.ffi) 'package:yaabsa/util/sleep_lock_native.dart';
 
 export 'package:yaabsa/util/sleep_lock.dart' show ReleaseSleepLock;
 
@@ -22,9 +20,7 @@ class PlayerUtils {
   static final _inhibitor = SleepInhibitor(acquireSleepLock);
 
   static void enableWakelock(ProviderContainer ref) {
-    final keepScreenOn = ref
-        .read(settingsManagerProvider.notifier)
-        .getGlobalSetting<bool>(SettingKeys.keepScreenOn);
+    final keepScreenOn = ref.read(settingsManagerProvider.notifier).getGlobalSetting<bool>(SettingKeys.keepScreenOn);
     if (keepScreenOn == true) {
       _inhibitor.enable(_playbackWakelockReason);
     }
@@ -78,9 +74,7 @@ class PlayerUtils {
       manufacturer = 'Linux';
       model = linuxInfo.name;
     } else {
-      throw UnsupportedError(
-        'Unsupported platform: ${Platform.operatingSystem}',
-      );
+      throw UnsupportedError('Unsupported platform: ${Platform.operatingSystem}');
     }
 
     return DeviceInfo(
@@ -137,11 +131,7 @@ class SleepInhibitor {
           _release ??= await _acquire();
         }
       } catch (error) {
-        logger(
-          'Could not update sleep inhibitor: $error',
-          tag: 'SleepInhibitor',
-          level: InfoLevel.warning,
-        );
+        logger('Could not update sleep inhibitor: $error', tag: 'SleepInhibitor', level: InfoLevel.warning);
       }
     });
     return _pending;
