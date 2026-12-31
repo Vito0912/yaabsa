@@ -9,8 +9,7 @@ import 'package:yaabsa/util/globals.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:yaabsa/util/setting_key.dart';
 
-import 'package:yaabsa/util/sleep_lock.dart'
-    if (dart.library.ffi) 'package:yaabsa/util/sleep_lock_native.dart';
+import 'package:yaabsa/util/sleep_lock.dart' if (dart.library.ffi) 'package:yaabsa/util/sleep_lock_native.dart';
 
 export 'package:yaabsa/util/sleep_lock.dart' show ReleaseSleepLock;
 
